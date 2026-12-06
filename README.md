@@ -43,6 +43,13 @@ broaden the skill to iOS and other stacks as new case studies are run.
 npx skills add jjjardev/the-artifact-method
 ```
 
+The latest `skills` CLI requires **Node.js 22.20 or newer**. On Node 20, use
+`npx skills@1.5.6 add jjjardev/the-artifact-method` instead.
+
+Canonical listing: https://www.skills.sh/jjjardev/the-artifact-method. The old
+`skills.sh/smolfiddle/the-artifact-method` page is stale — that repo was deleted
+and its install command no longer works.
+
 Stages 0/1 (interview, draft, review, freeze) are built into this skill.
 Install one folder and the whole pipeline is available.
 
