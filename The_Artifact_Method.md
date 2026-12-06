@@ -27,8 +27,9 @@
 > pre-audit code; auto-accept only what a gate covers; context lives in files, not
 > prompts; the human owns every decision with no deterministic answer.
 >
-> **Evidence:** TAM has been used on jjjardev's projects. A public, metered
-> case study is still to be written; §14 is where its anchors go.
+> **Evidence:** TAM is developed with TAM (self-hosted case: this repo) and
+> used on jjjardev's projects. An independent, metered case study is still to
+> be written; §14 holds the anchors.
 >
 > **Limits:** no published case study yet; no security audit axis; auto-accept
 > is a judgment call. See §13.
@@ -77,11 +78,10 @@ Note the tension: races, gesture over-trigger, and layout occlusion are still
 caught by hands-on use, not by the contract (§7). So read this as "implementation
 is cheap to regenerate and verify", not "the first build is correct".
 
-**In practice.** TAM has been used to build and upgrade projects for jjjardev.
-This reference asserts no commit hashes, CI runs, cost meter, screenshot bundle,
-or release identity for those projects; §14 is where such anchors are recorded
-when a case study is published. The experience behind it is that the method
-works as described, and the write-up is what remains.
+**In practice.** TAM has been used to build and upgrade projects for jjjardev,
+including this repository, which is developed with the method (a self-hosted
+case; see §14). For a separate project, this reference records anchors only
+when published; the independent write-up is what remains.
 
 ---
 
@@ -648,15 +648,25 @@ security checklist into a sustained adversarial security axis (see §13).
 **Repository:** github.com/jjjardev/the-artifact-method (see the header for the
 authorship record).
 
-Releases, commits, tags, CI runs, test suite, metering, release identity,
-device evidence, and integrity-chain receipts: **to be recorded from the next
-published case study.** This section carries no numbers yet, because there is
-no receipt yet. Each anchor goes here with its commit hash, CI run ID, release
-URL, or bundled evidence file.
+**Self-hosted case study (TAM on TAM).** The skill is developed with its own
+method, and that is a real case, recorded here as fact:
+- Releases: `v0.6.0`, `v0.6.1` (GitHub releases with the skill zip and a
+  test-evidence zip).
+- Tags: `v0.1.0` through `v0.6.1`.
+- Tools: `uitap.py` 0.3.0 (71 selftest checks), `webtap.py` 0.1.1 (102),
+  `gate-check.py` (10), `spec-diff.py` (7); the Stage 0/1 verifier passes on a
+  frozen spec.
+- Process: several read-only swarm rounds (audit: correctness, documentation;
+  design: information architecture, tooling UX, positioning), each followed by
+  a fix loop and gated commits.
+- Not metered, and no CI workflow runs in this repo.
 
-Tooling anchors that exist today: uitap.py 0.3.0 and webtap.py 0.1.1 selftests
-pass (71 and 102 checks), gate-check.py and spec-diff.py selftests pass (10 and
-7 checks), and the Stage 0/1 verifier passes on a frozen spec.
+This is self-application: it demonstrates the process on a real artifact. It is
+not independent validation, because the same author builds the method and the
+artifact.
+
+**Independent case study:** to be supplied. Record each anchor with its commit
+hash, CI run ID, release URL, or bundled evidence file.
 
 ---
 

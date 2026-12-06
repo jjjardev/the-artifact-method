@@ -8,8 +8,9 @@ Keep a Changelog; versioning is semantic.
 ### Changed
 - Reframed the docs in active voice: TAM has been used on jjjardev's projects;
   the core claim is stated as a premise, not repeated as a passive
-  "unproven/unverified" disclaimer. A public, metered case study is still to be
-  written. Reference bumped to 1.7.2.
+  "unproven/unverified" disclaimer. Reference bumped to 1.7.2.
+- Recorded the self-hosted case study (TAM is developed with TAM) as a real but
+  non-independent case; an independent, metered write-up is still to be written.
 - Consolidated authorship under jjjardev.
 
 ## [0.6.1] - 2026-12-06

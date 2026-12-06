@@ -299,10 +299,14 @@ pass: one browser session, per-step evidence, one verdict.
 
 ## Evidence
 
-TAM has been used on real projects for jjjardev. A public,
-metered case study with commit hashes, CI runs and cost is still to be written;
-§14 of `The_Artifact_Method.md` is where those anchors are recorded when
-published.
+TAM is developed with TAM. This repository's own changes ran through the
+method: the Stage 0/1 interview and freeze, read-only audit and design swarm
+rounds, fix loops, and gated releases (v0.6.0, v0.6.1). That is a real,
+self-hosted case study, and it is fair to call it one: it shows the process is
+usable and coherent on a non-trivial artifact. It is not independent
+validation, because the same author builds the method and the artifact; a
+public, metered write-up of a separate project is still to be written. §14 of
+`The_Artifact_Method.md` holds the anchors.
 
 ## Support
 
