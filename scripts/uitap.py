@@ -42,6 +42,7 @@ Commands:
   swipe up|down|left|right [--distance P] [--duration MS] [--no-hide-ime]
   swipe X1 Y1 X2 Y2 [--duration MS]
   shot <name>                            screenshot to <name>.png
+  flow <file.json>                       run a step sequence on one device
   screen                                 physical size and density
   selftest                               internal checks, no device needed
   version                                print the tool version
@@ -60,12 +61,30 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.2.3"
+VERSION = "0.3.0"
 ADB = os.environ.get("ADB", "adb")
+EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
+
+# JSON key that maps to a subcommand's positional argument (the JSON field
+# name, which is not always argparse's dest: tap's positional is `target`, but
+# {"cmd": "tap", "label": "Save"} is the friendly form, as in webtap).
+FLOW_POSITIONAL = {
+    "dump-labels": "label",
+    "find": "label",
+    "tap": "label",
+    "wait": "label",
+    "wait-gone": "label",
+    "scroll-to": "label",
+    "text": "value",
+    "key": "name",
+    "swipe": "coords",
+    "shot": "name",
+}
 
 Node = namedtuple(
     "Node", "text desc rid klass package clickable enabled focusable bounds"
@@ -545,6 +564,7 @@ def selftest():
         (["swipe", "up"], "swipe"),
         (["swipe", "1", "2", "3", "4"], "swipe"),
         (["shot", "x"], "shot"),
+        (["flow", "x.json"], "flow"),
         (["screen"], "screen"),
         (["version"], "version"),
     ]
@@ -563,6 +583,71 @@ def selftest():
 
     js = json.dumps([node_json(n) for _, n in nodes])
     check('"bounds": [10, 20, 210, 100]' in js.replace("\n", " "), "json serialization")
+
+    # flow: step translation, path helpers, and file loading
+    check(step_argv({"cmd": "tap", "label": "Save"}) == ["tap", "Save"], "flow tap argv")
+    check(step_argv({"cmd": "tap", "xy": [540, 1200]}) == ["tap", "--xy", "540", "1200"],
+          "flow xy argv")
+    check(step_argv({"cmd": "tap", "label": "Save", "expect": "Saved", "expect_regex": True})
+          == ["tap", "Save", "--expect", "Saved", "--expect-regex"], "flow expect argv")
+    check(step_argv({"cmd": "text", "value": "Solo Leveling"}) == ["text", "Solo Leveling"],
+          "flow text argv")
+    check(step_argv({"cmd": "text", "into": "Title", "value": "Solo", "clear": True})
+          == ["text", "--into", "Title", "Solo", "--clear"], "flow text into argv")
+    check(step_argv({"cmd": "swipe", "coords": "up", "distance": 500})
+          == ["swipe", "up", "--distance", "500"], "flow swipe argv")
+    check(step_argv({"cmd": "wait", "label": "X", "timeout": None}) == ["wait", "X"],
+          "flow omits null flags")
+    check(step_argv({"cmd": "tap", "label": "X", "dry_run": False}) == ["tap", "X"],
+          "flow omits false flags")
+    parsed = build_parser().parse_args(step_argv({"cmd": "tap", "label": "Add Series"}))
+    check(parsed.cmd == "tap" and parsed.target == ["Add Series"],
+          "flow argv round-trips through parser")
+    try:
+        step_argv({"label": "no cmd"})
+        check(False, "flow step needs cmd")
+    except AdbError:
+        check(True, "flow step needs cmd")
+    check(step_path("step-01", "login") == os.path.join("step-01", "login"),
+          "step_path joins")
+    check(step_path("step-01", "../escape.png") == os.path.join("step-01", "escape.png"),
+          "step_path flattens")
+    with tempfile.TemporaryDirectory() as td:
+        check(unique_dir(td, "flow-x") == "flow-x", "unique_dir first")
+        os.makedirs(os.path.join(td, "flow-x"))
+        check(unique_dir(td, "flow-x") == "flow-x-2", "unique_dir collision")
+        good = os.path.join(td, "good.json")
+        with open(good, "w", encoding="utf-8") as fh:
+            fh.write('[{"cmd": "wait", "label": "X"}]')
+        check(len(load_flow(good)) == 1, "load_flow ok")
+        for bad_text in ("{}", "[]", "{bad json"):
+            bad = os.path.join(td, "bad.json")
+            with open(bad, "w", encoding="utf-8") as fh:
+                fh.write(bad_text)
+            try:
+                load_flow(bad)
+                check(False, f"load_flow rejects {bad_text!r}")
+            except AdbError:
+                check(True, f"load_flow rejects {bad_text!r}")
+        try:
+            load_flow(os.path.join(td, "missing.json"))
+            check(False, "load_flow missing file")
+        except AdbError:
+            check(True, "load_flow missing file")
+        root = os.path.join(td, "run")
+        os.makedirs(root)
+        write_flow_summary(
+            root,
+            [{"step": 1, "cmd": "wait", "argv": ["wait", "X"], "exit": 0,
+              "duration_s": 0.1, "dir": "step-01"}],
+            1, 0.1, "f.json", None,
+        )
+        with open(os.path.join(root, "index.json"), encoding="utf-8") as fh:
+            payload = json.load(fh)
+        check(payload["passed"] == 1 and payload["failed"] == 0, "flow summary pass")
+        with open(os.path.join(root, "TEST_NOTES.md"), encoding="utf-8") as fh:
+            notes = fh.read()
+        check("passed 1/1 steps" in notes, "flow notes pass verdict")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -693,6 +778,26 @@ def build_parser():
 
     sh = new_sub("shot", help="screenshot to <name>.png")
     sh.add_argument("name")
+
+    fl = new_sub(
+        "flow", help="run a step sequence on one device",
+        description="Run a JSON step list against one device, writing "
+                    "per-step evidence and a verdict.",
+        epilog=(
+            "step schema: each step is an object with \"cmd\" plus the same\n"
+            "keys as the CLI, e.g. {\"cmd\": \"tap\", \"label\": \"Save\"}.\n"
+            "Positional values use their CLI name (label, value, name, coords).\n"
+            "Raw taps use \"xy\": {\"cmd\": \"tap\", \"xy\": [540, 1200]}.\n\n"
+            "example:\n"
+            "  [{\"cmd\": \"wait\", \"label\": \"Library\"},\n"
+            "   {\"cmd\": \"tap\", \"label\": \"Add Series\"},\n"
+            "   {\"cmd\": \"text\", \"into\": \"Title\", \"value\": \"Solo\"},\n"
+            "   {\"cmd\": \"key\", \"name\": \"BACK\"},\n"
+            "   {\"cmd\": \"shot\", \"name\": \"01-library\"}]\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    fl.add_argument("file", help="JSON file with a list of steps")
 
     new_sub("screen", help="physical size and density")
     new_sub("selftest", help="internal checks, no device needed")
@@ -1007,9 +1112,13 @@ def cmd_swipe(args, serial, log):
     return 0
 
 
-def cmd_shot(args, serial, log):
-    name = args.name if args.name.lower().endswith(".png") else args.name + ".png"
-    with open(name, "wb") as fh:
+def screencap(serial, name):
+    """Capture the screen to <name>.png, creating parent dirs. Returns the path."""
+    path = name if name.lower().endswith(".png") else name + ".png"
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(path, "wb") as fh:
         cp = subprocess.run(
             adb_cmd(serial) + ["exec-out", "screencap", "-p"],
             stdout=fh,
@@ -1018,8 +1127,13 @@ def cmd_shot(args, serial, log):
         )
     if cp.returncode != 0:
         raise AdbError("screencap failed")
-    print(f"saved {name}")
-    log.write(f"shot {name}")
+    return path
+
+
+def cmd_shot(args, serial, log):
+    path = screencap(serial, args.name)
+    print(f"saved {path}")
+    log.write(f"shot {path}")
     return 0
 
 
@@ -1032,40 +1146,257 @@ def cmd_screen(args, serial, log):
     return 0
 
 
-def main():
-    args = build_parser().parse_args()
-    log = Logger(args.log)
+def load_flow(path):
     try:
-        if args.cmd == "selftest":
-            selftest()
-            log.write("selftest -> ok")
-            return 0
-        if args.cmd == "version":
-            print(VERSION)
-            return 0
-        serial = resolve_serial(args.serial)
-        dispatch = {
-            "dump-labels": cmd_dump_labels,
-            "find": cmd_find,
-            "tap": cmd_tap,
-            "wait": lambda a, s, l: cmd_wait(a, s, l, want_gone=False),
-            "wait-gone": lambda a, s, l: cmd_wait(a, s, l, want_gone=True),
-            "wait-stable": cmd_wait_stable,
-            "scroll-to": cmd_scroll_to,
-            "text": cmd_text,
-            "clear": cmd_clear,
-            "key": cmd_key,
-            "swipe": cmd_swipe,
-            "shot": cmd_shot,
-            "screen": cmd_screen,
-        }
-        rc = dispatch[args.cmd](args, serial, log)
-        log.write(f"exit {rc}")
-        return rc
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except OSError as exc:
+        raise AdbError(f"cannot read flow {path!r}: {exc}")
+    except json.JSONDecodeError as exc:
+        raise AdbError(f"flow {path!r} is not valid JSON: {exc}")
+    if not isinstance(data, list) or not data:
+        raise AdbError(f"flow {path!r} must be a non-empty JSON array of steps")
+    return data
+
+
+def step_argv(step):
+    """Translate one flow step object into uitap argv."""
+    if not isinstance(step, dict) or "cmd" not in step:
+        raise AdbError(f"flow step must be an object with 'cmd': {step!r}")
+    cmd = str(step["cmd"])
+    argv = [cmd]
+    positional = FLOW_POSITIONAL.get(cmd)
+    for key, value in step.items():
+        if key == "cmd":
+            continue
+        if key == positional:
+            if isinstance(value, list):
+                argv.extend(str(v) for v in value)
+            else:
+                argv.append(str(value))
+            continue
+        flag = "--" + key.replace("_", "-")
+        if isinstance(value, bool):
+            if value:
+                argv.append(flag)
+        elif value is None:
+            continue
+        elif isinstance(value, list):
+            argv.append(flag)
+            argv.extend(str(v) for v in value)
+        else:
+            argv.extend([flag, str(value)])
+    return argv
+
+
+def unique_dir(root, stem):
+    candidate = stem
+    count = 2
+    while os.path.isdir(os.path.join(root, candidate)):
+        candidate = f"{stem}-{count}"
+        count += 1
+    return candidate
+
+
+def step_path(step_dir, name):
+    """Keep a step-produced file inside its numbered step directory."""
+    return os.path.join(step_dir, os.path.basename(name))
+
+
+def _failed_entry(number, argv):
+    return {"step": number, "cmd": argv[0] if argv else "?", "argv": argv,
+            "exit": 2, "duration_s": 0.0, "dir": f"step-{number:02d}"}
+
+
+def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
+    payload = {
+        "flow": flow_path,
+        "serial": serial or "default",
+        "steps_total": steps_total,
+        "steps_run": len(index),
+        "passed": sum(1 for e in index if e["exit"] == 0),
+        "failed": sum(1 for e in index if e["exit"] != 0),
+        "duration_s": round(duration, 2),
+        "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "steps": index,
+    }
+    with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+    if payload["failed"]:
+        verdict = (f"FAILED at step {index[-1]['step']} of {steps_total} "
+                   f"({payload['passed']}/{payload['steps_run']} run steps passed)")
+    else:
+        verdict = f"passed {payload['passed']}/{steps_total} steps"
+    lines = [
+        "# Android acceptance notes",
+        "",
+        f"Flow: `{flow_path}`",
+        f"Device: `{serial or 'default'}`",
+        f"Verdict: {verdict} | {payload['duration_s']}s | {payload['ts']}",
+        "",
+        "Harness artifacts: none recorded (adb + uiautomator).",
+        "",
+        "| # | Command | Exit | Duration (s) | Evidence |",
+        "|---|---|---|---|---|",
+    ]
+    for entry in index:
+        command = " ".join(entry.get("argv") or [entry["cmd"]])
+        lines.append(
+            f"| {entry['step']} | `{command}` | {entry['exit']} "
+            f"| {entry['duration_s']} | {entry['dir']}/ |"
+        )
+    lines.append("")
+    with open(os.path.join(root, "TEST_NOTES.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+
+
+def cmd_flow(args, serial, log):
+    steps = load_flow(args.file)
+    parser = build_parser()
+    root = os.path.join(
+        EVIDENCE_DIR,
+        unique_dir(EVIDENCE_DIR, time.strftime("flow-%Y%m%d-%H%M%S")),
+    )
+    index = []
+    rc_total = 0
+    started = time.time()
+    for number, step in enumerate(steps, 1):
+        step_dir = os.path.join(root, f"step-{number:02d}")
+        argv = []
+        try:
+            argv = step_argv(step)
+            step_args = parser.parse_args(argv)
+        except AdbError as exc:
+            print(f"ERROR: step {number}: {exc}", file=sys.stderr)
+            rc_total = 2
+            index.append(_failed_entry(number, argv))
+            break
+        except SystemExit:
+            print(f"ERROR: step {number}: invalid step {step!r}", file=sys.stderr)
+            rc_total = 2
+            index.append(_failed_entry(number, argv))
+            break
+        if step_args.cmd == "flow":
+            print(f"ERROR: step {number}: nested flow is not supported", file=sys.stderr)
+            rc_total = 2
+            index.append(_failed_entry(number, argv))
+            break
+        # Flow-level globals win over anything a step tries to set.
+        step_args.verbose = args.verbose
+        step_args.log = args.log
+        if step_args.cmd == "shot":
+            os.makedirs(step_dir, exist_ok=True)
+            step_args.name = step_path(step_dir, step_args.name)
+        elif step_args.cmd == "wait-stable" and getattr(step_args, "save", None):
+            os.makedirs(step_dir, exist_ok=True)
+            step_args.save = step_path(step_dir, step_args.save)
+        step_start = time.time()
+        rc = run_command(step_args, serial, log)
+        duration = time.time() - step_start
+        try:
+            os.makedirs(step_dir, exist_ok=True)
+            if step_args.cmd != "shot":
+                try:
+                    screencap(serial, os.path.join(step_dir, "screenshot"))
+                except AdbError:
+                    pass
+            receipt = {
+                "step": number,
+                "cmd": step_args.cmd,
+                "argv": argv,
+                "exit": rc,
+                "duration_s": round(duration, 2),
+                "serial": serial or "default",
+                "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "evidence": sorted(
+                    f for f in os.listdir(step_dir) if f != "receipt.json"
+                ),
+            }
+            with open(os.path.join(step_dir, "receipt.json"), "w", encoding="utf-8") as fh:
+                json.dump(receipt, fh, ensure_ascii=False, indent=2)
+        except OSError as exc:
+            print(f"warning: step evidence failed: {exc}", file=sys.stderr)
+        index.append({
+            "step": number, "cmd": step_args.cmd, "argv": argv,
+            "exit": rc, "duration_s": round(duration, 2),
+            "dir": f"step-{number:02d}",
+        })
+        if rc != 0:
+            rc_total = rc
+            break
+    try:
+        write_flow_summary(root, index, len(steps),
+                           time.time() - started, args.file, serial)
+    except OSError as exc:
+        print(f"warning: flow summary failed: {exc}", file=sys.stderr)
+    passed = sum(1 for e in index if e["exit"] == 0)
+    if rc_total == 0:
+        verdict = f"flow passed: {passed}/{len(steps)} steps"
+    else:
+        failed_at = index[-1]["step"] if index else 0
+        verdict = (f"flow FAILED at step {failed_at} of {len(steps)} "
+                   f"({passed}/{len(index)} run steps passed)")
+    print(f"{verdict} | evidence: {root}")
+    log.write(verdict)
+    return rc_total
+
+
+DISPATCH = {
+    "dump-labels": cmd_dump_labels,
+    "find": cmd_find,
+    "tap": cmd_tap,
+    "wait": lambda a, s, l: cmd_wait(a, s, l, want_gone=False),
+    "wait-gone": lambda a, s, l: cmd_wait(a, s, l, want_gone=True),
+    "wait-stable": cmd_wait_stable,
+    "scroll-to": cmd_scroll_to,
+    "text": cmd_text,
+    "clear": cmd_clear,
+    "key": cmd_key,
+    "swipe": cmd_swipe,
+    "shot": cmd_shot,
+    "screen": cmd_screen,
+    "flow": cmd_flow,
+}
+
+
+def run_command(args, serial, log):
+    if args.cmd == "version":
+        print(VERSION)
+        return 0
+    if args.cmd == "selftest":
+        selftest()
+        return 0
+    fn = DISPATCH.get(args.cmd)
+    if fn is None:
+        print(f"ERROR: unknown command {args.cmd!r}", file=sys.stderr)
+        return 2
+    try:
+        return fn(args, serial, log)
     except AdbError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         log.write(f"error: {exc}")
         return 2
+
+
+def main():
+    args = build_parser().parse_args()
+    log = Logger(args.log)
+    if args.cmd == "selftest":
+        selftest()
+        log.write("selftest -> ok")
+        return 0
+    if args.cmd == "version":
+        print(VERSION)
+        return 0
+    try:
+        serial = resolve_serial(args.serial)
+    except AdbError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        log.write(f"error: {exc}")
+        return 2
+    rc = run_command(args, serial, log)
+    log.write(f"exit {rc}")
+    return rc
 
 
 if __name__ == "__main__":

@@ -190,6 +190,8 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
    longer than two sentences is a smell.
 5. Freeze Law: the contract is frozen before Stage 2 and before release.
    Amendments are deliberate and attributed; a build never starts from a draft.
+   Before re-freezing, `scripts/spec-diff.py --since <last>` must show the
+   amendment cited by a normative statement.
 6. Stop Law: a stage ends when its axis is settled, not when output stops.
 7. Ownership Law: the human owns product decisions: brand, license, scope,
    acceptance.
@@ -238,6 +240,9 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
 - Record open loops honestly (what was not tested, not metered, not secured).
 - A frozen contract and empty (or waived) open questions are the precondition
   for Stage 2; re-check them at the pre-push sweep.
+- Before auto-accepting swarm findings, run `scripts/gate-check.py` on the
+  findings file: a finding whose class no independent gate covers is fixed or
+  deferred, never auto-accepted.
 
 ## Target bridge (optional, lean)
 
@@ -292,6 +297,10 @@ selftest` and this file. README's driver sections are the human walkthrough.
   producing the same three artifacts.
 - `scripts/verify-spec-outputs.sh <spec-dir>` — structural check of the three
   outputs (headers, decision numbering, section order, traceability, freeze).
+- `scripts/gate-check.py FINDINGS` — maps each finding's failure class to an
+  independent gate and refuses auto-accept when none covers it.
+- `scripts/spec-diff.py [SPEC_DIR] --since N` — checks an amendment's citations
+  against the decision log before re-freeze (Stage 8).
 - `archive/artifact-spec/` — historical spec, decision log, and changelog of
   the protocol merged into Stages 0/1 in skill v0.5.0.
 

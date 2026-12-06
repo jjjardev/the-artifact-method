@@ -123,9 +123,13 @@ locally.
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
-| `scripts/uitap.py` | Android device-test driver (adb plus uiautomator). Details below. |
-| `scripts/webtap.py` | Web acceptance driver (Playwright). Details below. |
+| `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Details below. |
+| `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Details below. |
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
+| `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
+| `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
+| `ROADMAP.md` | Now / Next / Later toward the best version of TAM |
+| `POSITIONING.md` | What TAM is, who it is for, and how it differs from other tools |
 | `archive/artifact-spec/` | Historical spec, decision log, and changelog of the merged-in protocol |
 
 ## Using it in a new project
@@ -223,8 +227,13 @@ python3 scripts/uitap.py clear
 python3 scripts/uitap.py key BACK
 python3 scripts/uitap.py swipe up --distance 900
 python3 scripts/uitap.py shot 07_tracker
+python3 scripts/uitap.py flow acceptance.json           # full sequence, one device
 python3 scripts/uitap.py -s emulator-5554 --verbose find "In your list"
 ```
+
+`flow` runs a JSON step list (`[{"cmd": "tap", "label": "Save"}, ...]`), writes
+per-step evidence under `.uitap/evidence/flow-*/`, aborts on the first failing
+step, and is documented by `python3 scripts/uitap.py flow --help`.
 
 ## Web driver (`scripts/webtap.py`)
 

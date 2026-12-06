@@ -3,7 +3,7 @@
 
 **Version:** 1.7.0
 **Date:** 2026-12-06
-**Tooling:** skill 0.6.0 (uitap.py 0.2.3, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
+**Tooling:** skill 0.6.0 (uitap.py 0.3.0, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
 **Case study:** pending — a new use case will be supplied by jjjardev
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI; authorship was rewritten from smolfiddle at the clean-break reset on 2026-12-06.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -355,8 +355,9 @@ level against a local smoke app, not yet against a shipped web product; see §13
 ### Stage 8, Fix Loop
 - The Author reports the observed symptom; the Builder diagnoses before fixing.
 - **Amendment check first:** if the defect contradicts the frozen spec, write an
-  amendment decision, diff the spec, and re-freeze before the fix. Otherwise fix
-  only the defect, with no scope growth inside the round.
+  amendment decision, diff the spec, and re-freeze before the fix
+  (`scripts/spec-diff.py --since <last>`). Otherwise fix only the defect, with
+  no scope growth inside the round.
 - Re-verification repeats the same black-box flow on the same target.
 - **Regression mandate:** every fix adds a test that reproduces the field defect
   before the fix is trusted.
@@ -415,7 +416,8 @@ the working basis for auto-accept):
 Auto-accept a swarm finding only when an **independent** gate lists its class.
 A finding's own author is not a gate, and "looks obviously fine" is not one
 either: record the evidence (test output, reproduced flow, screenshot) that
-justifies the accept.
+justifies the accept. `scripts/gate-check.py` mechanizes this over a findings
+file.
 
 ---
 
@@ -603,7 +605,7 @@ time, hardware, and infrastructure.
 8. **Target bridge configuration** (mobile-mcp snippet above; telemetry off; pinned version)
 9. **Target driver scripts** sharing one contract (single file, argparse,
    exit codes 0/1/2, selftest with no target needed, evidence receipts):
-   Android: `uitap.py` (adb + uiautomator, fifteen verbs, selectors by label,
+   Android: `uitap.py` (adb + uiautomator, a `flow` runner plus selectors by label,
    --id, --regex, --exact, position order, --nth); Web: `webtap.py`
    (Playwright, strict-mode multi-match refusal, accessible-name selectors,
    --role, --within, storage-state session, flow runner for batched
