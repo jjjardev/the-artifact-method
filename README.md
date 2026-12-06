@@ -23,9 +23,9 @@ the source those instructions come from.
   sweep, CI, device run), not per-finding review.
 - Reusable briefs: short prompts that point at artifacts instead of carrying
   context themselves.
-- A Stage 0/1 engine: the `artifact-spec` skill runs the interview and writes
+- A built-in Stage 0/1 engine: this skill runs the Scribe interview and writes
   the frozen contract as `spec/spec.md`,
-  `spec/decisions.md`, and `spec/open-questions.md`.
+  `spec/decisions.md`, and `spec/open-questions.md`. No second skill needed.
 
 ## Scope
 
@@ -40,11 +40,11 @@ broaden the skill to iOS and other stacks as new case studies are run.
 ## Install
 
 ```bash
-npx skills add smolfiddle/the-artifact-method
+npx skills add jjjardev/the-artifact-method
 ```
 
-Stage 0/1 uses the separate `artifact-spec` skill; install it alongside this
-one to run the interview loop.
+Stages 0/1 (interview, draft, review, freeze) are built into this skill.
+Install one folder and the whole pipeline is available.
 
 Works with any Agent Skills compatible agent (opencode, Claude Code, Codex,
 Cursor, Gemini CLI, and more). In opencode the skill is also invocable as
@@ -71,8 +71,8 @@ For the web driver (`scripts/webtap.py`, the web acceptance step):
 - the Playwright Python package: `pip install playwright` and
   `playwright install chromium` (firefox and webkit are also selectable)
 
-Optional: the artifact-spec skill for Stage 0/1 (interview, decision log,
-frozen contract). Install it alongside this skill to run the interview loop.
+For a no-install Stage 0/1 run in any chat AI:
+`assets/stage-0-1-chat.prompt.md`. It produces the same three artifacts.
 
 Optional: mobile-mcp wired into the agent for the richer interactive path
 (config snippet in SKILL.md).
@@ -84,18 +84,23 @@ GitHub Actions are useful but not required; every other step runs locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.5.1). Read this first. |
-| `SKILL.md` | The method as an invocable skill: stages, laws, gates, briefs |
+| `The_Artifact_Method.md` | Full reference (v1.6.0). Read this first. |
+| `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
+| `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
+| `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator). Details below. |
 | `scripts/webtap.py` | Web acceptance driver (Playwright). Details below. |
+| `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
+| `archive/artifact-spec/` | Historical spec, decision log, and changelog of the merged-in protocol |
 
 ## Using it in a new project
 
-1. Run Stage 0/1 with the `artifact-spec` skill: seed the idea, answer the
-   forced-choice rounds until fixpoint, clear the `NOTE:` annotations, and
+1. Run Stage 0/1 with this skill: say "interview me for a spec: <idea>", answer
+   the forced-choice rounds until fixpoint, clear the `NOTE:` annotations, and
    freeze. It writes `spec/spec.md`, `spec/decisions.md`, and
-   `spec/open-questions.md`. Without the skill, run the manual web-chat loop in
+   `spec/open-questions.md`. Without an agent, use
+   `assets/stage-0-1-chat.prompt.md`, or run the manual web-chat loop in
    `The_Artifact_Method.md` §5 (the case study used 75 questions across four
    rounds) and draft against the Stage 1 structure.
 2. Keep the spec at `spec/spec.md` (or in the repo root for the manual path).
@@ -107,6 +112,32 @@ GitHub Actions are useful but not required; every other step runs locally.
 
 Then follow the pipeline in the reference. Every stage ends at a gate, and the
 release loop repeats until the acceptance criteria pass on a device.
+
+## Stage 0/1 is built in
+
+Say "interview me for a spec: <idea>" (or "spec this idea: <idea>", "draft the
+spec", "freeze the spec"). The Scribe runs forced-choice rounds of 15–30
+questions with an expert default each, shows `Context completeness: <nn>%`
+after every round, halts on contradictions, and writes three files under
+`spec/`. Review by adding `NOTE:` lines under statements; every revision is
+logged as a new numbered decision. Freeze requires zero OPEN questions or a
+recorded waiver — Stage 2 never starts from a draft.
+
+Heavy content loads on demand from `references/`: `question-taxonomy.md` (ten
+weighted concern groups), `expert-defaults.md` (defaults, deference,
+recommendations), `spec-template.md` (spec structure and review markers).
+Check a run's three outputs structurally with:
+
+```bash
+scripts/verify-spec-outputs.sh spec
+```
+
+The standalone `artifact-spec` skill was merged into TAM in skill v0.5.0 and
+is **archived** as a separate repo. It remains installable and usable for
+existing users, but TAM is the canonical, unified skill. Its frozen spec and
+decision log live under `archive/artifact-spec/`; amendment D74 records the
+merge, the supersession of its no-bundling and original-work clauses, and the
+authorship of the unified skill as smolfiddle.
 
 ## Device driver (`scripts/uitap.py`)
 

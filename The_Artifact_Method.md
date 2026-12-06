@@ -1,7 +1,7 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.5.1 | **Date:** 2026-11-22 | **Tooling:** skill 0.4.1 (uitap.py 0.2.3, webtap.py 0.1.1), artifact-spec 0.1.3 | **Case study:** MangaCat (github.com/smolfiddle/MangaCat), releases v0.0.1 through v0.0.4
+**Version:** 1.6.0 | **Date:** 2026-12-06 | **Tooling:** skill 0.5.0 (uitap.py 0.2.3, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3) | **Case study:** MangaCat (github.com/smolfiddle/MangaCat), releases v0.0.1 through v0.0.4
 **Author role:** The practitioner is referred to throughout as the **Artifact Author**.
 
 ---
@@ -34,10 +34,11 @@
 > run only, see §13). The drivers and the method are framework-agnostic by
 > design; other stacks are untested and are the intended expansion.
 >
-> **Stage 0/1 engine:** the method is harness-agnostic. The `artifact-spec`
-> skill runs the interview and freezes the contract; its three files are the
-> input to Stage 2. The web-chat loop below
-> is the manual fallback and the path the case study used.
+> **Stage 0/1 engine:** the method is harness-agnostic. Stages 0/1 are built
+> into `the-artifact-method` skill v0.5.0: the Scribe interview and Freeze Gate
+> produce the same three files, directly consumed by Stage 2. The bundled
+> `assets/stage-0-1-chat.prompt.md` is the no-install fallback; the manual
+> web-chat loop below is the path the case study used.
 >
 > **Audience:** written for the human Artifact Author. Agents execute from
 > SKILL.md and consult this reference on demand.
@@ -170,17 +171,23 @@ Stages 4, 5, and 7 are **swarm/harness rounds**; stages 6, 6b, 8, and 9 are
 ## 5. Stage Specifications
 
 ### Stage 0, Elicitation
-Stage 0 runs with the **`artifact-spec` skill** where available, or manually in
-a general-purpose **web AI chat**. The Oracle arrives with an idea, not a
-document, and leaves with a decision log and a drafted specification.
+Stage 0 runs with **this skill's built-in Scribe protocol** (SKILL.md §"Stages
+0/1"), with `assets/stage-0-1-chat.prompt.md` as the no-install chat
+edition, or manually in a general-purpose **web AI chat**. The Oracle arrives
+with an idea, not a document, and leaves with a decision log and a drafted
+specification.
 
-The `artifact-spec` skill encodes the loop below as a protocol: forced-choice
-rounds of 15–30 questions with exactly one expert default each, a weighted
-"context completeness" meter recomputed every round, halt-and-resolve on
-contradictions, and hard caps of 6 rounds / 90 questions. It writes three
-files — `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md` — and
-freezes only when no OPEN items remain or each has a recorded waiver. The
-manual web-chat loop is the fallback and is what the case study used.
+The built-in protocol (merged from `artifact-spec` v0.1.3 in skill v0.5.0)
+encodes the loop below: forced-choice rounds of 15–30 questions with exactly
+one expert default each, a weighted "context completeness" meter recomputed
+every round, halt-and-resolve on contradictions, and hard caps of 6 rounds /
+90 questions. The heavy content lives in the bundled `references/`:
+`question-taxonomy.md` (groups and weights), `expert-defaults.md` (defaults and
+deference), `spec-template.md` (spec structure). It writes three files —
+`spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md` — and freezes only
+when no OPEN items remain or each has a recorded waiver.
+`scripts/verify-spec-outputs.sh <spec-dir>` checks their structure. The manual
+web-chat loop is the fallback and is what the case study used.
 
 The loop, as practiced:
 
@@ -190,8 +197,8 @@ The loop, as practiced:
    with an expert default, not open essays), grouped by concern: data model,
    privacy, security, error and failure behavior, usage, platform, file
    behavior, UI, performance and observability, distribution/licensing and
-   future-proofing — the ten weighted groups in artifact-spec's question
-   taxonomy.
+   future-proofing — the ten weighted groups in the bundled
+   `references/question-taxonomy.md`.
 3. **Answer and delegate.** Answer with preferences where taste matters;
    answer "whatever is best" where it does not. This separates *preference*
    from *expertise* and merges them into one decision log.
@@ -228,8 +235,9 @@ The spec must contain, at minimum:
 - Performance targets and visual design tokens (hex values, spacing, type scale)
 
 **Rule:** the spec is frozen before Stage 2 and before release; a build never
-starts from a draft. artifact-spec's Freeze Gate produces this state: open
-questions empty or each explicitly waived in a recorded decision. If reality
+starts from a draft. The built-in Freeze Gate (SKILL.md §"Stages 0/1") produces
+this state: open questions empty or each explicitly waived in a recorded
+decision. If reality
 contradicts a frozen spec, the spec is amended deliberately, never silently,
 and the amendment is recorded as a new decision. Recorded amendment in this
 case: the application package changed from the draft namespace to
@@ -469,8 +477,9 @@ is trivially verifiable on the spot.
    have been an artifact.
 5. **The Freeze Law.** The contract is frozen before Stage 2 and before
    release; a build never starts from a DRAFT spec or with OPEN questions
-   outstanding. artifact-spec's Freeze Gate is the mechanism. Amendments are
-   deliberate, attributed, and re-frozen; no release ships from an unfrozen
+   outstanding. The built-in Freeze Gate (SKILL.md §"Stages 0/1") is the
+   mechanism. Amendments are deliberate, attributed, and re-frozen; no release
+   ships from an unfrozen
    contract. Formalized after v0.0.4: amendment, then spec diff, then a new frozen
    revision, recorded next to the release it produced.
 6. **The Stop Law.** A stage ends when its axis is settled, not when output
@@ -675,16 +684,18 @@ they exclude human time, hardware, and infrastructure.
    --role, --within, storage-state session, flow runner for batched
    acceptance) and the **evidence-bundle shape** (§10)
 10. This document
-11. **Stage 0/1 skill.** Install `artifact-spec` alongside this skill. It runs
-    the interview and produces `spec/spec.md`, `spec/decisions.md`, and
-    `spec/open-questions.md` in the frozen state Stage 2 expects.
+11. **Built-in Stage 0/1.** This skill runs the interview itself (SKILL.md
+    §"Stages 0/1" + `references/`), producing `spec/spec.md`,
+    `spec/decisions.md`, and `spec/open-questions.md` in the frozen state
+    Stage 2 expects. The former sister skill is archived and no longer
+    required; the no-install chat edition ships in `assets/`.
 
 **Method v2.0 candidates** (not yet practiced): automated acceptance-runner
 (the uitap.py and webtap.py drivers are the first prototypes; promoting either
 to a checklist executor is the highest-value addition); persistent "model
 failure ledger" per project feeding the audit briefs; spec-diff folding (the
-v0.0.2 cycle is one informal instance, formalize it); a **security axis** in
-the swarm round (none exists yet, see §13).
+v0.0.2 cycle is one informal instance, formalize it); and promoting the §5
+security checklist into a sustained adversarial security axis (see §13).
 
 ---
 
@@ -698,8 +709,8 @@ the swarm round (none exists yet, see §13).
   the swipe over-trigger survived Stages 2–5 (spec, build, correctness audit,
   design review) and was found by Stage 7 hands-on use. Auto-accept was safe in
   Stage 4 partly because findings were reasonable, not solely because gates
-  covered their classes. Until a gate-to-failure-class matrix exists, auto-accept
-  is a judgment call, not a rule.
+  covered their classes. The §5 gate-to-failure-class matrix now states coverage
+  explicitly, but applying it remains a judgment call, not a rule.
 - **Security: checklist added, adversarial testing still absent.** A security
   checklist now ships with the Gates and was run once over MangaCat
   (2026-10-16) with no actionable findings: zero network permissions,
@@ -717,7 +728,8 @@ the swarm round (none exists yet, see §13).
   generality is asserted from mechanism, not repetition. Run it on a
   different-shaped target (a backend, a team, an exploratory domain) before
   calling it a pattern. The linear-spec assumption is the most likely to break
-  in exploratory work; the method has no "when not to use" section yet.
+  in exploratory work; §15 records the exclusions, but they are reasoned,
+  not repeatedly exercised.
 - **The MCP path is bound but untested in anger.** Handshake and device
   discovery verified; the actual Stage 7 run used the adb driver because MCP
   tools load at session start. Next session should re-run one flow through
@@ -807,6 +819,14 @@ collapsed; duplicate/containment checks now use destructuring `([a, b]) =>`.
 static app (two identical consecutive runs).
 **MCP verification:** `mobile-mcp` 1.0.11 handshake OK; 33 tools; device
 discovery OK; Node 20.19.4 with non-fatal EBADENGINE warnings.
+**Stage 0/1 merge (2026-12-06):** skill v0.5.0 absorbs `artifact-spec` v0.1.3
+into Stages 0/1: protocol in SKILL.md, taxonomy/defaults/template in
+`references/`, no-install chat edition in `assets/`, structural checker in
+`scripts/verify-spec-outputs.sh`, and the historical spec and decision log in
+`archive/artifact-spec/`. The sister repo is archived but remains installable;
+amendment D74 records the supersession of its NG-2/NG-3 and names smolfiddle as
+the author of the unified skill.
+
 **Integrity chain:** arm64 release APK re-downloaded from the published release;
 SHA-256 matched published `SHA256SUMS` exactly.
 
