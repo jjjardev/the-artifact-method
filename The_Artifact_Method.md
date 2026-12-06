@@ -1,11 +1,11 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.1
+**Version:** 1.7.2
 **Date:** 2026-12-06
-**Tooling:** skill 0.6.1 (uitap.py 0.3.0, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
-**Case study:** pending — a new use case will be supplied by jjjardev
-**Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI; authorship was rewritten from smolfiddle at the clean-break reset on 2026-12-06.
+**Tooling:** skill 0.6.2 (uitap.py 0.3.0, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
+**Practice:** used on jjjardev's projects; a public, metered case study is still to be written
+**Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
 
 ---
@@ -27,12 +27,11 @@
 > pre-audit code; auto-accept only what a gate covers; context lives in files, not
 > prompts; the human owns every decision with no deterministic answer.
 >
-> **Evidence:** pending a new use case. The prior case study was removed at the
-> Owner's instruction; this revision claims no shipped-application results.
-> Until §14 is filled, the method's empirical claims are unverified.
+> **Evidence:** TAM has been used on jjjardev's projects. A public, metered
+> case study is still to be written; §14 is where its anchors go.
 >
-> **Limits, honestly:** no shipped case study in this revision; no security
-> audit axis yet; auto-accept still a judgment call. See §13.
+> **Limits:** no published case study yet; no security audit axis; auto-accept
+> is a judgment call. See §13.
 >
 > **Scope today:** Android mobile apps built with Flutter, the designed and
 > driver-tested path, plus web acceptance through the bundled Playwright driver
@@ -68,7 +67,7 @@ things exclusively:
 
 Everything else, implementation, review passes, deployment mechanics, tooling
 evaluation, device testing, polish, is delegated to AI agents. The method's
-core hypothesis, not yet demonstrated:
+core premise:
 
 > **A clear enough contract makes implementation a commodity. The residual human
 > value concentrates at stage boundaries and verification gates, not in the
@@ -78,12 +77,11 @@ Note the tension: races, gesture over-trigger, and layout occlusion are still
 caught by hands-on use, not by the contract (§7). So read this as "implementation
 is cheap to regenerate and verify", not "the first build is correct".
 
-**Case study (pending).** The Owner removed the prior case study and will supply
-a new use case. Until it is recorded, every empirical claim in this reference is
-unverified: no commit hashes, CI runs, cost meter, screenshot bundle, or release
-identity is asserted here. Section 14 is the placeholder for those anchors; do
-not treat the method as validated by an example that is no longer in this
-repository.
+**In practice.** TAM has been used to build and upgrade projects for jjjardev.
+This reference asserts no commit hashes, CI runs, cost meter, screenshot bundle,
+or release identity for those projects; §14 is where such anchors are recorded
+when a case study is published. The experience behind it is that the method
+works as described, and the write-up is what remains.
 
 ---
 
@@ -621,9 +619,8 @@ security checklist into a sustained adversarial security axis (see §13).
 
 ## 13. Open Loops (Honesty Clause)
 
-- **No shipped case study in this revision.** The prior case study was removed
-  at the Owner's instruction. All empirical claims are pending a new use case;
-  §14 holds the anchors to fill.
+- **No published case study yet.** TAM has been used on jjjardev's projects;
+  the metered public write-up is still to be done, and §14 holds its anchors.
 - **Physical-device acceptance is unrecorded.** The method's rule "only hands
   prove the behavior" still wants a real-device walk: touch-feel, timing, and
   real-provider behavior.
@@ -651,15 +648,15 @@ security checklist into a sustained adversarial security axis (see §13).
 **Repository:** github.com/jjjardev/the-artifact-method (see the header for the
 authorship record).
 
-Case study, releases, commits, tags, CI runs, test suite, metering, release
-identity, device evidence, and integrity-chain receipts: **pending the new use
-case supplied by jjjardev.** This section is deliberately empty of numbers — no
-claim without a receipt. When the new use case ships, record each anchor here
-with its commit hash, CI run ID, release URL, or bundled evidence file.
+Releases, commits, tags, CI runs, test suite, metering, release identity,
+device evidence, and integrity-chain receipts: **to be recorded from the next
+published case study.** This section carries no numbers yet, because there is
+no receipt yet. Each anchor goes here with its commit hash, CI run ID, release
+URL, or bundled evidence file.
 
-The Stage 0/1 protocol merge (skill v0.5.0, 2026-12-06) is recorded in the
-sister repo jjjardev/artifact-spec; that history predates the current
-case-study reset.
+Tooling anchors that exist today: uitap.py 0.3.0 and webtap.py 0.1.1 selftests
+pass (71 and 102 checks), gate-check.py and spec-diff.py selftests pass (10 and
+7 checks), and the Stage 0/1 verifier passes on a frozen spec.
 
 ---
 

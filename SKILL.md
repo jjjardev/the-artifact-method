@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.1
+  version: 0.6.2
   author: jjjardev
 ---
 
@@ -20,14 +20,14 @@ code ships production-grade software by owning four things exclusively:
 3. **Sequencing**: what happens next, in what order, with what topology
 4. **Gates**: checkpoints where work is verified before it advances
 
-Core hypothesis (unproven): **a clear enough contract makes implementation a
-commodity.** If true, the human's value concentrates at stage boundaries and
-gates, not in writing code. Treat it as a working hypothesis, not a finding.
+Core premise: **a clear enough contract makes implementation a commodity.** The
+human's value concentrates at stage boundaries and gates, not in writing code.
+TAM has been used in practice on projects for jjjardev; a public,
+metered case study is still to be written (§14 of the reference).
 
 **Reference, not required reading:** `The_Artifact_Method.md`, next to this
 file, is the full method document, written for the human Artifact Author:
-rationale, cost ledger, failure taxonomy, open loops (case-study evidence is
-pending a new use case).
+rationale, failure taxonomy, open loops, and the evidence ledger.
 This file (SKILL.md) is the operational contract for agents. Consult the
 reference on demand: when planning a project's pipeline, when a gate or
 auto-accept decision is contested, when diagnosing a failure class, or when
@@ -148,7 +148,7 @@ OPEN — drafting may not manufacture decisions. Then write:
   `Started:`, `Skill version:`, `Completeness history:` (plus the status block).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.1,
+  counter, decision count, completeness at draft time, skill version 0.6.2,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item.

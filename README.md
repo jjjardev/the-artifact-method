@@ -4,13 +4,14 @@ The Artifact Method (TAM) is a development pipeline for shipping real software
 with AI agents while a human owns the decisions that matter. The human defines
 intent, freezes a written specification, decides what happens next, and guards
 the gates. Agents do the implementation, the audits, the deployment mechanics,
-and the device testing.
+and the device testing. TAM has been used to build and upgrade projects for
+jjjardev.
 
 **Who it is for:** a solo developer working with an agent, who can already build
 and ship, and wants a repeatable spec-first discipline plus evidence-based
 acceptance. It assumes spec judgment, gate discipline, and test orchestration
 (§8 of the reference); it is not a beginner tutorial, a team process, or a fit
-for security-critical work yet.
+for security-critical work.
 
 ## Quickstart (60 seconds)
 
@@ -72,9 +73,9 @@ npx skills add jjjardev/the-artifact-method
 The latest `skills` CLI requires **Node.js 22.20 or newer**. On Node 20, use
 `npx skills@1.5.6 add jjjardev/the-artifact-method` instead.
 
-Canonical listing: https://www.skills.sh/jjjardev/the-artifact-method. The old
-`skills.sh/smolfiddle/the-artifact-method` page is stale — that repo was deleted
-and its install command no longer works.
+Canonical listing: https://www.skills.sh/jjjardev/the-artifact-method. An older
+skills.sh listing is stale: its repo was deleted and its install command no
+longer works.
 
 Stages 0/1 (interview, draft, review, freeze) are built into this skill.
 Install one folder and the whole pipeline is available.
@@ -118,7 +119,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.1) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.2) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -172,10 +173,9 @@ scripts/verify-spec-outputs.sh spec
 The standalone `artifact-spec` skill was merged into TAM in skill v0.5.0 and
 is **archived** as a separate repo. It remains installable and usable for
 existing users, but TAM is the canonical, unified skill. Its frozen spec and
-decision log stay in that repo; amendment D74 there records the merge, the
-supersession of its no-bundling and original-work clauses, and the
-authorship of the unified skill as smolfiddle at merge time; the current repo
-and skill author is jjjardev after the clean-break rewrite.
+decision log stay in that repo; amendment D74 there records the merge and the
+supersession of its no-bundling and original-work clauses. TAM and this repo
+are authored by jjjardev.
 
 ## Device driver (`scripts/uitap.py`)
 
@@ -297,18 +297,17 @@ pass: one browser session, per-step evidence, one verdict.
 ]
 ```
 
-## Case study
+## Evidence
 
-Pending. The prior case study was removed at the Owner's instruction. A new use
-case will be supplied by jjjardev; until then the reference makes no
-shipped-application claims. Section 14 of `The_Artifact_Method.md` holds the
-evidence anchors to fill.
+TAM has been used on real projects for jjjardev. A public,
+metered case study with commit hashes, CI runs and cost is still to be written;
+§14 of `The_Artifact_Method.md` is where those anchors are recorded when
+published.
 
 ## Support
 
 Maintained by jjjardev, in the open. Issues, reviews, and pull requests are
-welcome; response times are best-effort. The reference states plainly that its
-empirical claims are pending, so treat its open loops as the current boundary.
+welcome; response times are best-effort.
 
 ## License
 

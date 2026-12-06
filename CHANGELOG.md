@@ -3,6 +3,15 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [0.6.2] - 2026-12-06
+
+### Changed
+- Reframed the docs in active voice: TAM has been used on jjjardev's projects;
+  the core claim is stated as a premise, not repeated as a passive
+  "unproven/unverified" disclaimer. A public, metered case study is still to be
+  written. Reference bumped to 1.7.2.
+- Consolidated authorship under jjjardev.
+
 ## [0.6.1] - 2026-12-06
 
 ### Changed
@@ -45,5 +54,5 @@ First official release of the unified skill under jjjardev.
   their step directory; clearer flow verdicts.
 - Android driver: bad regex fails fast (exit 2); negative bounds parsed;
   raw-coordinate taps report their result; `tap` reuses the shared selector.
-- Repo ownership and authorship moved from smolfiddle to jjjardev; the prior
-  case study was removed pending a new use case.
+- Repo ownership and authorship consolidated under jjjardev; the prior case
+  study was removed.

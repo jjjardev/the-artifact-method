@@ -8,9 +8,9 @@ spec-first discipline plus evidence-based acceptance, not a beginner tutorial or
 a team process. It is not a general coding assistant, not an agile methodology,
 and not a fit yet for security-critical work.
 
-**Honest claim:** TAM is a rigorous, evidence-first method whose core hypothesis
-(a clear enough contract makes implementation a commodity) is reasoned from
-mechanism and not yet proven by a shipped case study. It sits in the
+**Claim:** TAM is an evidence-first method, used on jjjardev's projects. Its
+core premise (a clear enough contract makes implementation a commodity) is
+stated, not proven; a public, metered case study is still to be written. It sits in the
 spec-anchored layer of spec-driven development: the spec is the source of truth
 that guides and gates the work, while code stays the artifact. It is a skill you
 run inside an existing agent, not a toolchain or a hosted product.

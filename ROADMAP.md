@@ -8,7 +8,7 @@ from repetition (`The_Artifact_Method.md` §13).
 ## Now
 
 - **One public end-to-end case study with an evidence chain.**
-  Why: every empirical claim is unverified and §14 is empty of numbers.
+  Why: no public, metered write-up exists yet and §14 has no numbers.
   Done when: a shipped app has commit hashes, a CI run, a release URL, a
   device/browser evidence bundle and a cost meter recorded in §14, in public.
 - **Android `flow` verb, for parity with the web driver.**
