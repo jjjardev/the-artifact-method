@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.0
+  version: 0.6.1
   author: jjjardev
 ---
 
@@ -148,7 +148,7 @@ OPEN — drafting may not manufacture decisions. Then write:
   `Started:`, `Skill version:`, `Completeness history:` (plus the status block).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.0,
+  counter, decision count, completeness at draft time, skill version 0.6.1,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item.

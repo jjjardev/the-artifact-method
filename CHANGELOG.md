@@ -3,6 +3,13 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [0.6.1] - 2026-12-06
+
+### Changed
+- Removed the in-repo `archive/artifact-spec/` (preserved in the sister repo
+  and in git history) and the briefs duplicated between reference §5 and §10.
+  No functional change; reference bumped to 1.7.1.
+
 ## [0.6.0] - 2026-12-06
 
 First official release of the unified skill under jjjardev.

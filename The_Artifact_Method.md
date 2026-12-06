@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.0
+**Version:** 1.7.1
 **Date:** 2026-12-06
-**Tooling:** skill 0.6.0 (uitap.py 0.3.0, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
+**Tooling:** skill 0.6.1 (uitap.py 0.3.0, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
 **Case study:** pending — a new use case will be supplied by jjjardev
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI; authorship was rewritten from smolfiddle at the clean-break reset on 2026-12-06.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
