@@ -530,16 +530,7 @@ You **do** need:
 The canonical short briefs live in `SKILL.md` §"Briefs"; the quotes below are the
 historical originals, kept for tone and intent, not for copy-paste.
 
-**One-shot:** *(spec file placed in project; compression skill loaded)*
-> "create this application from <SPEC>; do not push it yet"
-
-**Audit swarm:**
-> "can you scan the codebase if you find any anomalies/bug/and need of
-> adjustment? use sub agent for this"
-
-**Design swarm:**
-> "now another round of subagents, review the Design/UI/UX where where it will be
-> better overall"
+The one-shot, audit and design briefs are quoted beside their stages in §5.
 
 **Target test:**
 > "can you start testing the app?"
@@ -666,8 +657,9 @@ case supplied by jjjardev.** This section is deliberately empty of numbers — n
 claim without a receipt. When the new use case ships, record each anchor here
 with its commit hash, CI run ID, release URL, or bundled evidence file.
 
-The Stage 0/1 protocol merge (skill v0.5.0, 2026-12-06) is preserved in
-`archive/artifact-spec/`; that history predates the current case-study reset.
+The Stage 0/1 protocol merge (skill v0.5.0, 2026-12-06) is recorded in the
+sister repo jjjardev/artifact-spec; that history predates the current
+case-study reset.
 
 ---
 

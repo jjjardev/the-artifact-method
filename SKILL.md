@@ -301,8 +301,6 @@ selftest` and this file. README's driver sections are the human walkthrough.
   independent gate and refuses auto-accept when none covers it.
 - `scripts/spec-diff.py [SPEC_DIR] --since N` — checks an amendment's citations
   against the decision log before re-freeze (Stage 8).
-- `archive/artifact-spec/` — historical spec, decision log, and changelog of
-  the protocol merged into Stages 0/1 in skill v0.5.0.
 
 ## What NOT to do
 

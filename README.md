@@ -130,7 +130,6 @@ locally.
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
 | `ROADMAP.md` | Now / Next / Later toward the best version of TAM |
 | `POSITIONING.md` | What TAM is, who it is for, and how it differs from other tools |
-| `archive/artifact-spec/` | Historical spec, decision log, and changelog of the merged-in protocol |
 
 ## Using it in a new project
 
@@ -173,8 +172,8 @@ scripts/verify-spec-outputs.sh spec
 The standalone `artifact-spec` skill was merged into TAM in skill v0.5.0 and
 is **archived** as a separate repo. It remains installable and usable for
 existing users, but TAM is the canonical, unified skill. Its frozen spec and
-decision log live under `archive/artifact-spec/`; amendment D74 records the
-merge, the supersession of its no-bundling and original-work clauses, and the
+decision log stay in that repo; amendment D74 there records the merge, the
+supersession of its no-bundling and original-work clauses, and the
 authorship of the unified skill as smolfiddle at merge time; the current repo
 and skill author is jjjardev after the clean-break rewrite.
 
