@@ -1,7 +1,8 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.6.0 | **Date:** 2026-12-06 | **Tooling:** skill 0.5.0 (uitap.py 0.2.3, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3) | **Case study:** MangaCat (github.com/smolfiddle/MangaCat), releases v0.0.1 through v0.0.4
+**Version:** 1.7.0 | **Date:** 2026-12-06 | **Tooling:** skill 0.6.0 (uitap.py 0.2.3, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3) | **Case study:** pending — new use case to be supplied by jjjardev
+**Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI; authorship was rewritten from smolfiddle at the clean-break reset on 2026-12-06.
 **Author role:** The practitioner is referred to throughout as the **Artifact Author**.
 
 ---
@@ -22,11 +23,11 @@
 > pre-audit code; auto-accept only what a gate covers; context lives in files, not
 > prompts; the human owns every decision with no deterministic answer.
 >
-> **Evidence:** one real app (MangaCat) shipped across four tagged releases,
-> signed artifacts, CI, 42 tests, device acceptance with 31 screenshots, for
-> ¥7.76 (~$1.15) metered API cost and roughly five human hours.
+> **Evidence:** pending a new use case. The prior case study was removed at the
+> Owner's instruction; this revision claims no shipped-application results.
+> Until §14 is filled, the method's empirical claims are unverified.
 >
-> **Limits, honestly:** one case study, a spec-completable domain; no security
+> **Limits, honestly:** no shipped case study in this revision; no security
 > audit axis yet; auto-accept still a judgment call. See §13.
 >
 > **Scope today:** Android mobile apps built with Flutter, the exercised path,
@@ -38,7 +39,7 @@
 > into `the-artifact-method` skill v0.5.0: the Scribe interview and Freeze Gate
 > produce the same three files, directly consumed by Stage 2. The bundled
 > `assets/stage-0-1-chat.prompt.md` is the no-install fallback; the manual
-> web-chat loop below is the path the case study used.
+> web-chat loop below is the second fallback.
 >
 > **Audience:** written for the human Artifact Author. Agents execute from
 > SKILL.md and consult this reference on demand.
@@ -61,43 +62,18 @@ things exclusively:
 
 Everything else, implementation, review passes, deployment mechanics, tooling
 evaluation, device testing, polish, is delegated to AI agents. The method's core
-claim, empirically exercised on 2026-10-14/15 across two full release cycles of
-the MangaCat build:
+claim is:
 
 > **A clear enough contract makes implementation a commodity. The residual human
 > value concentrates at stage boundaries and verification gates, not in the
 > writing of code.**
 
-**MangaCat ledger (the evidentiary basis of this document):**
-
-Phase 1, v0.0.1:
-~1 hour of specification conversation → one evening of build time → 21 commits
-total across the project (13 in the initial arc) → a signed, CI-backed,
-MIT-licensed, publicly released Android application → API spend ¥4.04 (~$0.60)
-for this phase, metered.
-
-Phase 2, v0.0.2 (testing, tooling, and the fix loop):
-device-test tooling evaluated and bound (mobile-mcp), full black-box device
-acceptance executed, one user-reported defect diagnosed and fixed, second signed
-release published with evidence artifacts → Phase 2 API spend ¥3.72, derived
-from the overall project meter of ¥7.76 (464 requests, 118,112,557 tokens)
-minus Phase 1 (provider dashboard; see §11).
-
-Phase 3, v0.0.3 (presentation pass):
-README rewritten with the paw logo and three emulator screenshots captured
-fresh, version bumped so artifacts are distinguishable, third release
-published with custom notes and a re-verified checksum chain. Docs-only;
-the app code is unchanged. Not metered.
-
-Phase 4, v0.0.4 (UX and a field defect):
-fast-scroll slider, grouped List menu, and clearer list settings. Device
-testing then surfaced a real detection hole: some providers serve stale
-size and mtime after out-of-band edits, which silently suppressed the
-external-change dialog. Fixed with SHA-256 content-hash detection plus a
-regression test. Fourth release published. Not metered.
-
-Every number in this document traces to a commit hash, a CI run ID, or a release
-URL recorded in §14 (Fact Ledger).
+**Case study (pending).** The Owner removed the prior case study and will supply
+a new use case. Until it is recorded, every empirical claim in this reference is
+unverified: no commit hashes, CI runs, cost meter, screenshot bundle, or release
+identity is asserted here. Section 14 is the placeholder for those anchors; do
+not treat the method as validated by an example that is no longer in this
+repository.
 
 ---
 
@@ -138,8 +114,8 @@ URL recorded in §14 (Fact Ledger).
 ## 4. The Pipeline
 
 The pipeline is **cyclic**: every release that surfaces a defect re-enters at the
-fix stage and exits through release again. The MangaCat run executed stages 0–9
-plus one full loop on 2026-10-15.
+fix stage and exits through release again. A full traversal will be recorded as
+a case study when the new use case ships.
 
 ```
 PHASE (one per shipped version)
@@ -204,8 +180,7 @@ The loop, as practiced:
    from *expertise* and merges them into one decision log.
 4. **Iterate.** Feed the answers back and ask for the next round of questions
    that covers the next layer of context. Repeat until the question supply
-   dries up. In the case study this took four rounds (30/30/10/5) and produced
-   75 answered questions in about an hour.
+   dries up; the built-in protocol caps this at 6 rounds / 90 questions.
 5. **Draft the spec.** When new questions stop coming, put The_Artifact_Method.md
    into the AI's context and instruct it to draft the specification following
    the Stage 1 structure below: goals and non-goals, data model, normative
@@ -213,8 +188,8 @@ The loop, as practiced:
    acceptance criteria, performance targets, design tokens.
 
 The interviewer's job is to surface contradictions in the Oracle's answers
-(e.g., "keep it simple" vs. "series tracker with all the shebang", resolved
-via a simple/advanced mode toggle).
+(e.g., "keep it simple" vs. "full feature matrix", resolved via a
+simple/advanced mode toggle).
 
 **Output:** `spec/decisions.md` (numbered, append-only), `spec/spec.md` (the
 drafted normative specification), and `spec/open-questions.md` (unresolved
@@ -225,8 +200,9 @@ freeze.
 The spec must contain, at minimum:
 - Goals and **explicit non-goals** (scope discipline is a feature list of refusals)
 - Data model with field-level detail (types, limits, defaults)
-- Normative format rules written in *must* language (e.g., "UTF-8, comma-delimited,
-  RFC 4180 quoting, CRLF" (MangaCat Specification §5.2))
+- Normative format rules written in *must* language (e.g., "UTF-8,
+  comma-delimited, RFC 4180 quoting, CRLF" — an illustrative rule, not a
+  product-specific citation)
 - An **error-handling matrix**: scenario → detection → behavior
 - Architecture sketch and storage model
 - A **locked decisions log** (the "whatever is best" resolutions, attributed)
@@ -237,32 +213,26 @@ The spec must contain, at minimum:
 **Rule:** the spec is frozen before Stage 2 and before release; a build never
 starts from a draft. The built-in Freeze Gate (SKILL.md §"Stages 0/1") produces
 this state: open questions empty or each explicitly waived in a recorded
-decision. If reality
-contradicts a frozen spec, the spec is amended deliberately, never silently,
-and the amendment is recorded as a new decision. Recorded amendment in this
-case: the application package changed from the draft namespace to
-`ph.smolfiddle.mangacat` at the Author's instruction
-mid-build, and the spec file was updated to match in the same commit that
-scrubbed the old string.
+decision. If reality contradicts a frozen spec, the spec is amended
+deliberately, never silently, and the amendment is recorded as a new decision
+next to a spec diff in the same revision.
 
 ### Stage 2, One-Shot Build (The Entry Ritual)
-The ritual is deliberately minimal. Verbatim brief from the case study (one fragment elided for privacy):
+The ritual is deliberately minimal. Short brief, replayed from §10:
 
-> *"create flutter app, use MangaCat_Specification.md for specification, use
-> smolfiddle gh account, the release is 0.0.1, do not release it yet but commit
-> it to local, [...] dont make mistake, make it perfect"*
+> "create this application from <SPEC>; do not push it yet"
 
-Three lines. The artifact carries the semantics; the prompt is a pointer.
+The artifact carries the semantics; the prompt is a pointer.
 **Do not push yet**: the first artifact is never the shipped artifact. The
-Builder worked in milestones internally; the Author's only jobs during Stage 2
-were: spec reachable, permission rules set, waiting.
+Builder may work in milestones internally; the Author's jobs during Stage 2 are:
+keep the spec reachable, set permission rules, wait.
 
 ### Stage 3, Hiccup Triage
 - The Author **uses the app by hand**. Hiccups are felt, not read.
-- Fix obvious defects in the main context. MangaCat defects triaged here:
-  FAB missing entirely, snackbar queue collisions, fingerprint false-conflict
-  dialogs, artist field mislabeled (later re-labeled "Artist/Studio/Org" at the
-  Author's request), undo reverting the wrong action.
+- Fix obvious defects in the main context. What this stage is built to catch:
+  missing controls, queue collisions, false-conflict dialogs, mislabeled
+  fields, and undo reverting the wrong action. Record each one as a defect in
+  the new case study when observed.
 - Do not expand scope here. Fix, don't feature-add.
 
 ### Stage 4, Audit Swarm (Correctness)
@@ -271,20 +241,19 @@ were: spec reachable, permission rules set, waiting.
   one lens runs the security checklist under Gates.
 - **Brief, verbatim:** *"can you scan the codebase if you find any anomalies/bug/and
   need of adjustment? use sub agent for this"*
-- **Findings handling: auto-accept.** What the swarm found passed to the Builder
-  (commit `0f8e743`: 25 findings fixed, PIN cooldown freeze, silent data
-  discard on conflict, atomic audit writes, IO moved off the Android main thread,
-  and more). This is rational *only because* the gate behind it is strong
-  (§2, principle 5). Do not copy auto-accept without copying the gate, and note
-  the escape evidence in §13.
+- **Findings handling: auto-accept.** Findings may pass straight to the Builder
+  only when a gate covers their failure class (§5 matrix, §2 principle 5). Do
+  not copy auto-accept without copying the gate; record each accepted class in
+  the case study.
 
 ### Stage 5, Design Swarm (Aesthetics)
 - Same topology, different axis. **Brief, verbatim:** *"now another round of
   subagents, review the Design/UI/UX where where it will be better overall"*
 - Runs **only after** correctness is settled. Polish on moving code is wasted.
-- Result: commit `9c25e33`, theme tokens consolidated, undo handles introduced,
-  gesture hint, explicit "Not in your list." verdict, accessibility semantics,
-  icon and brand unification (paw mark).
+- Typical outcomes: theme tokens consolidated, undo handles introduced, gesture
+  hints added, explicit verdicts where the UI was ambiguous, accessibility
+  semantics, and icon/brand unification. Record the actual outcomes in the new
+  case study.
 
 ### Stage 6, Solo Ship
 Deployment and polish run in the **main context, no subagents.** Decision rule:
@@ -326,9 +295,9 @@ option):
 Decision: **mobile-mcp only**, on leanness grounds (the Author's explicit
 priority). Verified after binding:
 - Handshake: server `mobile-mcp 1.0.11`, **33 tools** returned.
-- Device discovery: emulator `Medium_Phone_API_36.1`, Android 16, online.
-- Node 20.19.4 emits `EBADENGINE` warnings from a transitive package requiring
-  Node ≥22, verified harmless (server runs; handshake clean).
+- Device discovery: target device online and addressable by the driver.
+- Older Node versions may emit `EBADENGINE` warnings from a transitive package
+  requiring Node ≥22; verify harmless on your host before relying on it.
 - Config facts: pinned version (`@1.0.11`), `timeout: 20000` (npx cold start
   exceeds the 5-second default), `MOBILEMCP_DISABLE_TELEMETRY=1`, and
   platform-tools/emulator added to PATH.
@@ -357,86 +326,58 @@ both a Playwright-enabled venv and stock python3, and the exit-code contract was
 exercised end to end (0/1/2, including playwright-missing and bad-CSS cases).
 Not yet exercised against a production web product; see §13.
 
-### Stage 7, Target Test (Black-Box Acceptance), EXECUTED (Android)
-- Method: debug APK installed on an Android 16 emulator; every acceptance
-  criterion walked black-box through system UI, not in-app test hooks.
-- Evidence: **31 numbered screenshots** (`01_launch.png` … `31_bottom_padding.png`),
-  a `TEST_NOTES.md` table of every flow and result, and the two CSVs written by
-  the app during the run, saved, byte-verified, and bundled.
-- Coverage: PIN setup and gate; cold-relaunch persistence; CSV creation via the
-  system picker; search verdicts; add and quick-add; detail editing with
-  autosave; swipe gestures; undo/restore id semantics; filters; save-to-CSV with
-  byte-level RFC 4180 verification; advanced-mode column toggle; history with
-  restore; batch folder scan including duplicate handling.
-- Findings (fix loop Stage 8): the swipe gestures were over-triggering
-  (reported by the Author from live use), the FAB and snackbars could occlude the
-  last row, and a few harness-side artifacts were identified and excluded from
-  the defect list (see §7, Harness hazards).
+### Stage 7, Target Test (Black-Box Acceptance)
+- Method: install the build on a device or browser, walk every acceptance
+  criterion black-box through system UI, not in-app test hooks.
+- Evidence bundle: numbered screenshots per flow, a `TEST_NOTES.md` flow → result
+  table, and raw outputs the app produced (byte-verified). Record the device or
+  browser under test.
+- Coverage is driven by the spec's acceptance criteria; never claim coverage of
+  flows that were not walked.
+- Findings: separate app defects from harness artifacts before entering the fix
+  loop (§7, Harness hazards).
 
 ### Stage 8, Fix Loop
-- The Author's report, verbatim: *"can you asses it the swipe feature 'read and
-  delete' since it is way too sensitive and its also itrusive to actual apple
-  like home interface like swipe at the side of the touch to go back, I think we
-  need to add a comfirmation so the user will not automatically delete it"*
-- Diagnosis (found, not guessed): `Dismissible` default threshold 0.4 plus
-  fling-velocity dismissal with no confirmation gate.
-- Fix (commit `d88ebf9`): thresholds raised to 0.6 both directions; swipe-left
-  now raises a "Delete entry?" confirmation (Cancel restores the row untouched);
-  the reversible completed-toggle stays instant; list bottom padding added so
-  the FAB/snackbar never cover the last row.
-- Re-verification on device, same session: short swipes inert; dialog gates
-  delete; Cancel keeps the row; Delete + Undo restores the same id; firm toggle
-  still works; scrolled-to-end layout verified clear of the FAB.
-- **Regression mandate:** every fix adds a test that reproduces the field
-  defect (v0.0.4 precedent: stale provider metadata became a repository test
-  before the hash fix was trusted).
+- The Author reports the observed symptom; the Builder diagnoses before fixing.
+- Fix only the defect. No scope growth inside a fix round.
+- Re-verification repeats the same black-box flow on the same target.
+- **Regression mandate:** every fix adds a test that reproduces the field defect
+  before the fix is trusted.
 
 ### Stage 9, Re-release
-- Version bump `0.0.1+1` → `0.0.2+2` (commit `91a9f07`).
-- Tag `v0.0.2` → CI built signed artifacts and created the GitHub release.
-- The release was then completed by hand with the Author's explicit instruction:
-  *"commit all first then bump it to 0.0.2 and create a release and add a
-  description docs for it in the release, and put all the debug and test too."*
-- Final v0.0.2 assets (7): three per-ABI release APKs, AAB, debug APK
-  (148.34 MB, versionCode 2 verified inside the artifact), the test-evidence zip
-  (31 screenshots + notes + saved CSVs, 3.15 MB), and `SHA256SUMS` covering all
-  six others.
-- Integrity chain re-verified from the published side: the CI-built arm64 APK
-  was downloaded from the release and its SHA-256 matched the published checksum
-  file exactly.
+- Bump the version, tag, let CI build signed artifacts, write release notes,
+  attach the evidence bundle, and publish `SHA256SUMS`.
+- Re-verify the integrity chain by downloading a published artifact and
+  comparing its SHA-256 against the published file.
 
 ### Gates
-- **Pre-push sweep** (solo, commit `4e0a37e`): zero-issue `analyze`, full test
-  suite (41 tests), unused-dependency removal, secret and ignore-file audit,
-  `.gitattributes` normalization. The push is the payment; the sweep is the price.
-- **CI gate** (commit `f59a964`): `.github/workflows/ci.yml` runs
-  `flutter analyze` + `flutter test` on every push and pull request; Flutter
-  pinned to 3.41.7. Observed green runs: `38717574720`, `38724638555`,
-  `38725131624`.
-- **Release CI**: tag-triggered; restores the signing keystore from secrets
-  (debug-signed fallback with a printed warning when absent), builds AAB + splits,
-  verifies nothing, publishes a GitHub release with `--generate-notes`, and
-  skips creation if the release already exists (idempotence guard).
+- **Pre-push sweep** (solo): zero-issue analyzer, full test suite,
+  unused-dependency removal, secret and ignore-file audit. The push is the
+  payment; the sweep is the price.
+- **CI gate**: analyze + tests on every push and PR; pin the toolchain.
+- **Release CI**: tag-triggered; restores signing material from secrets
+  (debug-signed fallback with a warning when absent), builds signed artifacts,
+  publishes notes, and skips creation if the release exists (idempotence guard).
 - **Integrity chain**: checksums published with every release and re-verified by
   download-and-compare after publishing.
-- **Human acceptance**: walked on emulator in Stage 7. A physical-device walk
-  remains open (§13).
+- **Human acceptance**: hands-on Stage 7 walk; a physical-device walk remains
+  open until the new use case supplies one.
 
 **Security checklist** (swarm lens for projects that touch privacy, files,
 or credentials):
 
 - Permission surface: dump the release manifest, verify each permission is
-  deliberate (MangaCat: zero network permissions, verified by aapt on the
-  signed artifact).
+  deliberate; a local-only app should have zero network permissions, verified
+  on the signed artifact.
 - Backup and export: auto-backup off, or extraction rules that exclude
-  secrets (MangaCat: `allowBackup=false`).
+  secrets (`allowBackup=false` where applicable).
 - Exported components: every exported activity, provider, receiver, and
   service justified.
 - Secret handling: keystores and credentials gitignored, absent from CI
   logs, backed up off-machine.
 - Storage boundaries: app-internal databases, SAF-scoped file access, no
   broad storage permission.
-- Lockout behavior: throttled, fail-closed (MangaCat: PIN cooldown).
+- Lockout behavior: throttled, fail-closed (e.g. a PIN cooldown).
 
 **Gate-to-failure-class matrix** (which gate covers which class from §7,
 the working basis for auto-accept):
@@ -451,7 +392,7 @@ the working basis for auto-accept):
 | Layout occlusion | Stage 7 screenshots |
 | Harness complacency | Stage 7 receipts, gate independence |
 | Environment OOM | Build and CI logs |
-| Stale provider metadata | Repository regression test (after v0.0.4) |
+| Stale source metadata | Repository regression test after a field fix |
 
 Auto-accept a swarm finding only when a gate lists its class, or the fix
 is trivially verifiable on the spot.
@@ -479,9 +420,9 @@ is trivially verifiable on the spot.
    release; a build never starts from a DRAFT spec or with OPEN questions
    outstanding. The built-in Freeze Gate (SKILL.md §"Stages 0/1") is the
    mechanism. Amendments are deliberate, attributed, and re-frozen; no release
-   ships from an unfrozen
-   contract. Formalized after v0.0.4: amendment, then spec diff, then a new frozen
-   revision, recorded next to the release it produced.
+   ships from an unfrozen contract. Formalized after a field fix: amendment,
+   then spec diff, then a new frozen revision, recorded next to the release it
+   produced.
 6. **The Stop Law.** A stage ends when its axis is settled, not when output
    stops. Audit ends when findings dry up; polish ends at "would ship this."
 7. **The Ownership Law.** The human owns every decision without a deterministic
@@ -490,21 +431,21 @@ is trivially verifiable on the spot.
 
 ---
 
-## 7. Failure Taxonomy (from the case study and generalization)
+## 7. Failure Taxonomy (classes and mitigations; instances pending a case study)
 
-### Application defects (all fixed)
+### Application defects
 
-| Class | MangaCat instance | Caught by | General mitigation |
+| Class | Typical instance | Caught by | General mitigation |
 |---|---|---|---|
-| Omission | FAB missing entirely | Stage 3 | Hands-on use; acceptance criteria enumerate every screen element |
-| Concurrency/race | Snackbar queue collisions; undo reverting the wrong action | Stage 3 / audit | Audit swarm; one-step undo made handle-scoped |
-| Over-strict validation | Fingerprint compare false-conflicts on providers without size/mtime | Stage 3 | "Forgiving and loud" spec language; component-wise compare with unknown tolerated |
-| Labeling/UX drift | Artist field mislabeled | Stage 3 | Hiccup triage + design swarm |
-| Gesture over-trigger | Swipe delete fired on 40% drag or a flick, no confirmation | **Stage 7** | Threshold raise + confirmation gate for destructive gestures |
-| Layout occlusion | FAB/snackbar covering the last row | **Stage 7** | Reserve list bottom padding where floating chrome lives |
+| Omission | A required control absent from the first build | Stage 3 | Hands-on use; acceptance criteria enumerate every screen element |
+| Concurrency/race | Queue collision or undo reverting the wrong action | Stage 3 / audit | Audit swarm; scope undo to a handle |
+| Over-strict validation | Unknown metadata treated as a conflict | Stage 3 | "Forgiving and loud" spec language; compare component-wise, tolerate unknown |
+| Labeling/UX drift | A field or action is mislabeled | Stage 3 | Hiccup triage + design swarm |
+| Gesture over-trigger | A destructive swipe fires on a short drag | **Stage 7** | Raise thresholds; confirmation gate for destructive gestures |
+| Layout occlusion | Floating chrome covers the last row | **Stage 7** | Reserve list bottom padding where floating chrome lives |
 | Harness complacency | Agent reading own output calls it done | Prevented | Never skip Stage 3/7, the Author must *feel* the app |
-| Context loss on long tasks | (avoided) | - | Milestone large builds; swarm topology for breadth |
-| Environment OOM | Gradle template heap 8G on a 7.4 GiB machine; build killed | CI/build | Tune toolchain memory to host; commit the tuning |
+| Context loss on long tasks | Milestone drift on a long build | - | Milestone large builds; swarm topology for breadth |
+| Environment OOM | Toolchain heap exceeds host memory | CI/build | Tune toolchain memory to host; commit the tuning |
 
 ### Harness hazards (not app defects; recorded so future runs skip them)
 
@@ -512,16 +453,14 @@ is trivially verifiable on the spot.
 |---|---|---|
 | Accessibility persistence | uiautomator's accessibility connection keeps Flutter snackbars from auto-dismissing; they overlay bottom buttons | Dismiss by swipe before tapping under them; judge snackbar timing only on a clean device |
 | `pkill` self-match | `pkill -f "gradle"` matched and killed its own shell twice | Bracket pattern: `pkill -f "[G]radleDaemon"` |
-| Substring label matching | Driver "click Allow" hit the dialog *title* "Allow MangaCat to access…" | Tap by explicit bounds for dialogs whose title contains the button word |
+| Substring label matching | Driver "click Allow" hit the dialog *title* containing the button word | Tap by explicit bounds for such dialogs, or use `--exact` |
 | Coordinate drift | Keyboard show/hide moves fields between dump and tap | Re-dump after every keyboard transition; prefer text-entry + focus traversal (TAB) over tapping fields |
 
 ### Open tradeoffs (recorded, not resolved)
 
 | Item | State |
 |---|---|
-| PBKDF2 timing | 100k iterations in a Dart isolate measured ~3–8 s per hash on the emulator (set PIN and unlock). Spec targets are written for real hardware; no physical-device measurement yet. |
-| Snackbar occlusion of bottom-pinned buttons | Floating snackbars can sit over the pinned Add row / Import button for their duration; left as-is pending a real-device judgment call. |
-| "Import N" with all candidates hidden | The hide-duplicates toggle hides rows but the count keeps hidden selections; intentional persistence, flagged as cosmetic. |
+| Case-study tradeoffs | Pending the new use case; none recorded in this revision. |
 
 ---
 
@@ -569,9 +508,7 @@ You **do** need:
 ## 10. Templates (Verbatim from Practice)
 
 **One-shot:** *(spec file placed in project; compression skill loaded)*
-> "create flutter app, use MangaCat_Specification.md for specification, use
-> smolfiddle gh account, the release is 0.0.1, do not release it yet but commit
-> it to local, [...] dont make mistake, make it perfect"
+> "create this application from <SPEC>; do not push it yet"
 
 **Audit swarm:**
 > "can you scan the codebase if you find any anomalies/bug/and need of
@@ -591,8 +528,8 @@ You **do** need:
 > add a comfirmation so the user will not automatically delete it"
 
 **Release packaging:**
-> "commit all first then bump it to 0.0.2 and create a release and add a
-> description docs for it in the release, and put all the debug and test too."
+> "commit all first then bump it to <version> and create a release with
+> description notes, and attach the debug and test evidence too."
 
 **Tooling bind (decision statement):**
 > "conclusion, lets just integrate mobile-mcp not maestro, is this a good idea,
@@ -633,29 +570,22 @@ You **do** need:
 
 ## 11. Cost & Time Model
 
+Metered numbers are pending the new use case. Do not infer cost from the shape
+of this table; it is a capture template.
+
 | Phase | Wall-clock (human-facing) | API spend | Notes |
 |---|---|---|---|
-| 0–1 Elicitation + contract | ~1 hr | near-zero tokens | Human attention dominant |
-| 2 One-shot (v0.0.1) | one evening | ¥4.04 / ~$0.60 (metered) | Fresh input + heavy cached re-reads; output compression on |
-| 3–5 Triage + swarms | included above | included | Cached input dominant (audits are read-mostly) |
-| 6 + gates Ship (v0.0.1) | included above | included | Output-heavy generation |
-| 6b Tooling bind (MCP) | sub-hour | included in Phase 2 total | Assessment (both tools), install, config, verification |
-| 7 Target test | ~54 min capture span | included in Phase 2 total | First screenshot 18:08 → last 19:02 → evidence zip 19:09 (host time) |
-| 8 Fix loop | sub-hour | included in Phase 2 total | Diagnosis, fix, re-verify on device |
-| 9 Re-release (v0.0.2) | sub-hour | included in Phase 2 total | Bump, tag, CI, notes, evidence upload, checksum chain |
-| **Phase 2 total (6b–9)** | **≈2 hrs (sum of rows)** | **¥3.72 (~$0.55)** | Aggregate for stages 6b–9; derived from the overall meter minus Phase 1 |
-| **Project total** | ~2 evenings | **¥7.76 (~$1.15)** | 464 requests · 118,112,557 tokens (overall meter) |
+| 0–1 Elicitation + contract | to be measured | to be metered | Human attention dominant |
+| 2 One-shot | to be measured | to be metered | Fresh input + cached re-reads |
+| 3–5 Triage + swarms | to be measured | to be metered | Audits are read-mostly |
+| 6 + gates Ship | to be measured | to be metered | Output-heavy generation |
+| 6b Tooling bind | to be measured | to be metered | Assessment, install, config |
+| 7 Target test | to be measured | to be metered | Evidence capture span |
+| 8 Fix loop | to be measured | to be metered | Diagnosis, fix, re-verify |
+| 9 Re-release | to be measured | to be metered | Bump, tag, notes, checksum chain |
+| **Project total** | to be measured | to be metered | Record requests and tokens |
 
-Economics observed: ≈254k tokens per request across the project
-(118,112,557 / 464), cached context re-reads dominate, which is the artifact
-economy working as claimed; output-token compression attacks the most expensive
-vector of verbose models; milestone staging suppresses retry spirals, the true
-cost driver in agentic coding. Metering honesty: Phase 1 was metered live
-(¥4.04); Phase 2 is derived from the overall meter minus Phase 1
-(¥7.76 − ¥4.04 = ¥3.72). Phases 3 and 4 (v0.0.3, v0.0.4), the companion skill packaging, and this
-document's own revisions were not metered. Only project-level aggregates
-exist, no per-stage
-split, and no counterfactual (no-method baseline). These are API marginal costs;
+No counterfactual (no-method baseline) exists. These are API marginal costs;
 they exclude human time, hardware, and infrastructure.
 
 ---
@@ -693,142 +623,53 @@ they exclude human time, hardware, and infrastructure.
 **Method v2.0 candidates** (not yet practiced): automated acceptance-runner
 (the uitap.py and webtap.py drivers are the first prototypes; promoting either
 to a checklist executor is the highest-value addition); persistent "model
-failure ledger" per project feeding the audit briefs; spec-diff folding (the
-v0.0.2 cycle is one informal instance, formalize it); and promoting the §5
+failure ledger" per project feeding the audit briefs; spec-diff folding
+(formalize amendment + diff + re-freeze as one step); and promoting the §5
 security checklist into a sustained adversarial security axis (see §13).
 
 ---
 
 ## 13. Open Loops (Honesty Clause)
 
-- **Physical-device acceptance is still pending.** Stage 7 was executed on an
-  Android 16 emulator with full evidence. The method's own rule, "only hands
-  prove the behavior", ultimately wants a real phone: touch-feel of swipe
-  thresholds, PBKDF2 timing on real hardware, SAF behavior with real providers.
-- **Auto-accept remains the weakest load-bearing claim.** Strongest evidence:
-  the swipe over-trigger survived Stages 2–5 (spec, build, correctness audit,
-  design review) and was found by Stage 7 hands-on use. Auto-accept was safe in
-  Stage 4 partly because findings were reasonable, not solely because gates
-  covered their classes. The §5 gate-to-failure-class matrix now states coverage
-  explicitly, but applying it remains a judgment call, not a rule.
-- **Security: checklist added, adversarial testing still absent.** A security
-  checklist now ships with the Gates and was run once over MangaCat
-  (2026-10-16) with no actionable findings: zero network permissions,
-  allowBackup off, secrets ignored, PIN throttled; the only exported
-  receiver is androidx ProfileInstallReceiver, DUMP-protected and standard
-  in Flutter builds. No adversarial
-  swarm has probed the app. Keep the checklist in the swarm round and
-  escalate it to a sustained practice before any security-critical build.
-  Historic note: the app's strongest properties
-  (zero network permissions, `allowBackup=false`, SAF-only file access) were
-  implemented and *verified mechanically* (aapt2 permission dump, `apk signer`
-  check). Original gap statement follows for the record: add a security checklist to the
-  swarm round, or an explicit security gate.
-- **Track record is one application project, four releases.** The method's
-  generality is asserted from mechanism, not repetition. Run it on a
-  different-shaped target (a backend, a team, an exploratory domain) before
-  calling it a pattern. The linear-spec assumption is the most likely to break
-  in exploratory work; §15 records the exclusions, but they are reasoned,
-  not repeatedly exercised.
-- **The MCP path is bound but untested in anger.** Handshake and device
-  discovery verified; the actual Stage 7 run used the adb driver because MCP
-  tools load at session start. Next session should re-run one flow through
-  mobile-mcp and compare against the adb-driver baseline.
-- **Per-stage cost attribution is missing.** The meter is project-level
-  (¥7.76, 464 requests, 118,112,557 tokens overall); Phase 2's ¥3.72 is a
-  subtraction, not a measurement, and no no-method counterfactual exists.
-- **Platform scope is Android plus Flutter for the case study, plus a web
-  driver at smoke level.** `uitap.py` and the case study cover the Android
-  path; `webtap.py` (v0.1.1) extends Stage 7 to web targets but has only been
-  exercised against a local static smoke app, never a shipped web product, and
-  its stateless model loses in-memory page state between commands (use `flow`
-  for form interactions). iOS and other frameworks remain untested and are
-  where the method is intended to broaden next.
+- **No shipped case study in this revision.** The prior case study was removed
+  at the Owner's instruction. All empirical claims are pending a new use case;
+  §14 holds the anchors to fill.
+- **Physical-device acceptance is unrecorded.** The method's rule "only hands
+  prove the behavior" still wants a real-device walk: touch-feel, timing, and
+  real-provider behavior.
+- **Auto-accept remains the weakest load-bearing claim.** The §5
+  gate-to-failure-class matrix makes coverage explicit, but applying it remains
+  a judgment call, not a rule.
+- **Security is a checklist, not an adversarial practice.** Keep the §5
+  checklist in the swarm round and escalate it to a sustained practice before
+  any security-critical build.
+- **Track record is pending.** Generality is asserted from mechanism, not
+  repetition; §15 lists reasoned exclusions, not repeatedly exercised ones.
+- **The MCP path is bound but untested in anger.** The bind was verified; the
+  Stage 7 run used the bundled driver because MCP tools load at session start.
+  Re-run one flow through mobile-mcp against the driver baseline.
+- **Per-stage cost attribution is missing.** Meter requests and tokens per
+  stage in the new use case; no no-method counterfactual exists.
+- **Platform scope is Android plus web at driver level.** `uitap.py` covers
+  Android through accessibility labels; `webtap.py` is at driver-smoke level;
+  use `flow` for form interactions. iOS and other frameworks are untested.
 
 ---
 
 ## 14. Fact Ledger (Evidence Anchors)
 
-**Repository:** github.com/smolfiddle/MangaCat (public, MIT)
-**Releases:** v0.0.1 (5 assets) · v0.0.2 (7 assets) · v0.0.3 (5 assets) ·
-v0.0.4 (5 assets, marked Latest)
+**Repository:** github.com/jjjardev/the-artifact-method — created by jjjardev in
+the GitHub web UI; commit authorship rewritten from smolfiddle to jjjardev at
+the clean-break reset on 2026-12-06.
 
-**Commits (21):**
+Case study, releases, commits, tags, CI runs, test suite, metering, release
+identity, device evidence, and integrity-chain receipts: **pending the new use
+case supplied by jjjardev.** This section is deliberately empty of numbers — no
+claim without a receipt. When the new use case ships, record each anchor here
+with its commit hash, CI run ID, release URL, or bundled evidence file.
 
-| Hash | Subject |
-|---|---|
-| `80ba811` | feat: MangaCat v0.0.1 offline personal series tracker |
-| `3a732cb` | fix: add FAB, snackbar queue, resilient fingerprint compare |
-| `12c03a6` | fix(ui): label the artist field as Artist/Studio/Org |
-| `0f8e743` | fix: review findings across data, state, UI, and Android layers |
-| `9c25e33` | feat(ui): design and UX polish pass |
-| `cf1dbd8` | build: production deployment pipeline |
-| `df55734` | docs: add project README |
-| `979ada9` | feat(brand): ship Stamp Paw launcher art and match in-app mark |
-| `4e0a37e` | chore: pre-push sweep |
-| `8caee7a` | release: attach artifacts to GitHub releases on version tags |
-| `53e4c23` | docs: add MIT license |
-| `29ef580` | ci: skip release creation when the release already exists |
-| `1fbe3bd` | ci: drop secrets from step if (invalid workflow expression) |
-| `f59a964` | ci: add analyze + test gate on push and pull requests |
-| `d88ebf9` | fix(tracker): gate swipe-delete behind a confirm dialog |
-| `91a9f07` | chore: bump version to 0.0.2 |
-| `8c7e1bb` | docs: sync README with 0.0.2 |
-| `78ecb32` | docs: add logo and screenshots to README; bump to 0.0.3 |
-| `caf254d` | chore: ignore local reference folder |
-| `7df0120` | feat(tracker): fast-scroll slider, grouped List menu, hash-based change detection |
-| `02f9d05` | chore: bump version to 0.0.4 |
-
-**Tags:** `v0.0.1` · `v0.0.2` · `v0.0.3` · `v0.0.4`
-**CI runs (all success):** release v0.0.1 `38600366404` · release v0.0.2
-`38725416593` · release v0.0.3 `38731588614` · release v0.0.4 `38874551773` ·
-ci gate `38717574720`, `38724638555`, `38725131624`, `38729135987`,
-`38790262153`, `38874264468`, `38874547726` (green on every push)
-**Test suite:** 42 tests (CSV codec, PBKDF2 vectors, repository semantics
-including stale-metadata regression, fingerprint, PIN widget flows);
-`flutter analyze` zero-issue policy.
-**Metering:** overall project meter ¥7.76 (~$1.15) across 464 requests and
-118,112,557 tokens. Phase 1 metered live at ¥4.04 (~$0.60); Phase 2 derived as
-¥7.76 − ¥4.04 = ¥3.72 (~$0.55). Phases 3 and 4 (v0.0.3, v0.0.4) and later
-work: not metered.
-**Release identity:** PKCS12 keystore, 2048-bit RSA, 10,000-day validity, random
-48-hex password; `android/keystore/*.p12` and `android/key.properties` gitignored;
-CI secrets restore the same key (verified: CI-built APK signer `CN=MangaCat`).
-**Release APK permissions:** zero `android.permission` entries (only the app-local
-`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`); `allowBackup=false`.
-**Stage 7 evidence:** 31 screenshots (`01_launch.png` … `31_bottom_padding.png`),
-`TEST_NOTES.md`, 2 saved CSVs; captured 18:08–19:02 host time, bundle finalized
-19:09; attached to v0.0.2 as `mangacat-0.0.2-test-evidence.zip` (3.15 MB).
-**Device under test:** emulator `Medium_Phone_API_36.1`, Android 16 (API 36),
-1080×2400; debug APK versionCode 2 / versionName 0.0.2 verified via aapt2.
-**Tooling (release v0.3.0):** `uitap.py` 0.2.3 — `--nth` was parsed and stored
-since 0.1.0 but never applied; now applied after position ordering (out of
-range is a miss), selftest extended accordingly (49 checks). `webtap.py`
-0.1.0 — new web driver; 96 selftest checks passing both with Playwright
-installed and on stock python3; 16-step acceptance flow passed 16/16 against
-a local static smoke app (2026-10-17); exit codes 0/1/2 exercised including
-strict multi-match, playwright-missing, bad-CSS, and usage cases; flow
-evidence bundle: `index.json`, `TEST_NOTES.md`, per-step screenshots and JSON
-receipts; console/network JSONL logs with query-string secret redaction
-verified (`token=REDACTED`).
-**Tooling (release v0.3.1):** `webtap.py` 0.1.1 — fixed
-`dedupe_and_flatten` passing `[a, b]` to two-parameter JS functions
-(Playwright Python does not spread arrays), so container matches never
-collapsed; duplicate/containment checks now use destructuring `([a, b]) =>`.
-96 selftest checks pass; validated by a 147-case exit-code battery on a local
-static app (two identical consecutive runs).
-**MCP verification:** `mobile-mcp` 1.0.11 handshake OK; 33 tools; device
-discovery OK; Node 20.19.4 with non-fatal EBADENGINE warnings.
-**Stage 0/1 merge (2026-12-06):** skill v0.5.0 absorbs `artifact-spec` v0.1.3
-into Stages 0/1: protocol in SKILL.md, taxonomy/defaults/template in
-`references/`, no-install chat edition in `assets/`, structural checker in
-`scripts/verify-spec-outputs.sh`, and the historical spec and decision log in
-`archive/artifact-spec/`. The sister repo is archived but remains installable;
-amendment D74 records the supersession of its NG-2/NG-3 and names smolfiddle as
-the author of the unified skill.
-
-**Integrity chain:** arm64 release APK re-downloaded from the published release;
-SHA-256 matched published `SHA256SUMS` exactly.
+The Stage 0/1 protocol merge (skill v0.5.0, 2026-12-06) is preserved in
+`archive/artifact-spec/`; that history predates the current case-study reset.
 
 ---
 

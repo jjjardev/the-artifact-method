@@ -84,7 +84,7 @@ GitHub Actions are useful but not required; every other step runs locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.6.0). Read this first. |
+| `The_Artifact_Method.md` | Full reference (v1.7.0). Read this first. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -137,7 +137,8 @@ is **archived** as a separate repo. It remains installable and usable for
 existing users, but TAM is the canonical, unified skill. Its frozen spec and
 decision log live under `archive/artifact-spec/`; amendment D74 records the
 merge, the supersession of its no-bundling and original-work clauses, and the
-authorship of the unified skill as smolfiddle.
+authorship of the unified skill as smolfiddle at merge time; the current repo
+and skill author is jjjardev after the clean-break rewrite.
 
 ## Device driver (`scripts/uitap.py`)
 
@@ -177,7 +178,7 @@ python3 scripts/uitap.py dump-labels                    # all labeled nodes
 python3 scripts/uitap.py dump-labels --json             # machine readable
 python3 scripts/uitap.py find "Save" --exact            # exit 1 on miss
 python3 scripts/uitap.py find "#1" --topmost --json     # ordered, structured
-python3 scripts/uitap.py tap "Unlock" --expect "MangaCat.csv"
+python3 scripts/uitap.py tap "Unlock" --expect "Series.csv"
 python3 scripts/uitap.py tap "Save" --retry 3
 python3 scripts/uitap.py wait-gone "Loading"
 python3 scripts/uitap.py wait-stable --save tree.xml
@@ -256,20 +257,16 @@ pass: one browser session, per-step evidence, one verdict.
 
 ## Case study
 
-The reference is built from one complete build:
-[MangaCat](https://github.com/smolfiddle/MangaCat), a signed, CI backed, tested
-Android app shipped across four released versions, the first two feature
-cycles metered at ¥7.76 (~$1.15) in API cost and roughly five human hours,
-including device acceptance with a screenshot evidence bundle. The later
-releases were a documentation pass and a UX fix with a field-defect regression
-test. The document states plainly where the method is proven and where it is not.
+Pending. The prior case study was removed at the Owner's instruction. A new use
+case will be supplied by jjjardev; until then the reference makes no
+shipped-application claims. Section 14 of `The_Artifact_Method.md` holds the
+evidence anchors to fill.
 
 ## Support
 
-Maintained by smolfiddle, in the open. Issues, reviews, and pull requests
-are welcome; response times are best-effort. The reference document states
-plainly where the method is proven and where it is not, so treat its open
-loops as the current boundary.
+Maintained by jjjardev, in the open. Issues, reviews, and pull requests are
+welcome; response times are best-effort. The reference states plainly that its
+empirical claims are pending, so treat its open loops as the current boundary.
 
 ## License
 

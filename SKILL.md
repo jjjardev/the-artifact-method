@@ -6,8 +6,8 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.5.0
-  author: smolfiddle
+  version: 0.6.0
+  author: jjjardev
   opencode/slash: "true"
 ---
 
@@ -135,7 +135,7 @@ OPEN — drafting may not manufacture decisions. Then write:
 
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, author smolfiddle.
+  counter, decision count, completeness at draft time, author jjjardev.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item.
 - Announce all three files and their status line.
