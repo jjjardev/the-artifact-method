@@ -6,6 +6,12 @@ intent, freezes a written specification, decides what happens next, and guards
 the gates. Agents do the implementation, the audits, the deployment mechanics,
 and the device testing.
 
+**Who it is for:** a solo developer working with an agent, who can already build
+and ship, and wants a repeatable spec-first discipline plus evidence-based
+acceptance. It assumes spec judgment, gate discipline, and test orchestration
+(§8 of the reference); it is not a beginner tutorial, a team process, or a fit
+for security-critical work yet.
+
 ## Quickstart (60 seconds)
 
 With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
@@ -19,6 +25,19 @@ rounds, clear the `NOTE:` lines, freeze, and give the one-shot brief.
 
 Without an agent, paste `assets/stage-0-1-chat.prompt.md` into any chat AI with
 your idea on the `SEED:` line.
+
+## Pick your tier
+
+You do not have to run the whole pipeline. Each tier buys a failure class:
+
+| Tier | Run | Buys |
+|---|---|---|
+| 1 | Stage 0/1 only: interview → frozen spec | Silent-assumption failures, before any code |
+| 2 | + one-shot build + hands-on triage | Omissions and obvious UX defects |
+| 3 | + audit swarm (correctness, then design) | Races, over-strict validation, design drift |
+| 4 | + package, device/browser test, fix, release | Gesture, layout, and field defects; shipped evidence |
+
+Most projects should live in tiers 1–2; go to 3–4 only when you will ship and can gate it.
 
 ## What it gives you
 
@@ -37,8 +56,8 @@ your idea on the `SEED:` line.
 
 ## Scope
 
-Exercised today on Android mobile apps built with Flutter. That is the path
-the bundled Android driver was built for. A second bundled driver covers web
+Designed for, and driver-tested on, Android mobile apps built with Flutter.
+That is the path the bundled Android driver was built for. A second bundled driver covers web
 acceptance with Playwright; it is verified at driver level (selftest plus a
 local smoke run), not yet on a shipped web product. The method and both drivers are framework-agnostic by design
 (accessibility labels with a coordinate fallback), and the intent is to

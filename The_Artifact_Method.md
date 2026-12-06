@@ -34,9 +34,9 @@
 > **Limits, honestly:** no shipped case study in this revision; no security
 > audit axis yet; auto-accept still a judgment call. See §13.
 >
-> **Scope today:** Android mobile apps built with Flutter, the exercised path,
-> plus web acceptance through the bundled Playwright driver (driver-level smoke
-> run only, see §13). The drivers and the method are framework-agnostic by
+> **Scope today:** Android mobile apps built with Flutter, the designed and
+> driver-tested path, plus web acceptance through the bundled Playwright driver
+> (driver-level smoke run only, see §13). The drivers and the method are framework-agnostic by
 > design; other stacks are untested and are the intended expansion.
 >
 > **Stage 0/1 engine:** the method is harness-agnostic. Stages 0/1 are built
@@ -67,12 +67,16 @@ things exclusively:
 4. **Gates**: the checkpoints at which work is verified before it advances
 
 Everything else, implementation, review passes, deployment mechanics, tooling
-evaluation, device testing, polish, is delegated to AI agents. The method's core
-claim is:
+evaluation, device testing, polish, is delegated to AI agents. The method's
+core hypothesis, not yet demonstrated:
 
 > **A clear enough contract makes implementation a commodity. The residual human
 > value concentrates at stage boundaries and verification gates, not in the
 > writing of code.**
+
+Note the tension: races, gesture over-trigger, and layout occlusion are still
+caught by hands-on use, not by the contract (§7). So read this as "implementation
+is cheap to regenerate and verify", not "the first build is correct".
 
 **Case study (pending).** The Owner removed the prior case study and will supply
 a new use case. Until it is recorded, every empirical claim in this reference is
@@ -114,6 +118,8 @@ repository.
 | **Swarm** | AI subagents (2+ parallel) | Read-mostly audits: correctness and design critique |
 | **Harness** | AI tooling + device tooling | `analyze`/tests, pre-push sweep, CI workflows, MCP device bridge, black-box device runs |
 | **Gate** | Human + AI tooling | Accept/reject checkpoints; only hands prove behavior |
+
+In a solo run the six roles collapse: Swarm is the Builder's read-only subagents, Harness is its tooling, and Gate is the human accepting the evidence.
 
 ---
 
@@ -415,6 +421,8 @@ justifies the accept.
 
 ## 6. The Laws (Decision Rules)
 
+These are §2's philosophy turned into decision rules; the terse operative form agents follow is in `SKILL.md` §"Laws". This section is the rationale, not a second rulebook.
+
 1. **The Context Law.** Solo context for obvious, sequential, stateful,
    irreversible work (deploy, polish, integration). Swarm for independent,
    read-mostly, parallel-safe analysis (audits). If parallel agents would touch
@@ -607,9 +615,11 @@ time, hardware, and infrastructure.
     Stage 2 expects. The former sister skill is archived and no longer
     required; the no-install chat edition ships in `assets/`.
 
-**Method v2.0 candidates** (not yet practiced): automated acceptance-runner
-(the uitap.py and webtap.py drivers are the first prototypes; promoting either
-to a checklist executor is the highest-value addition); persistent "model
+**Method v2.0 candidates** (not yet practiced): an automated acceptance-runner
+that reads the spec's acceptance criteria and drives the uitap.py/webtap.py
+flows (the highest-value addition; the drivers are its first prototypes); a
+small worked example end to end (a filled spec, decision log, build, and
+acceptance bundle) so the method is learnable by example; persistent "model
 failure ledger" per project feeding the audit briefs; spec-diff folding
 (formalize amendment + diff + re-freeze as one step); and promoting the §5
 security checklist into a sustained adversarial security axis (see §13).

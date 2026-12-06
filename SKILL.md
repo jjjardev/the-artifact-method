@@ -1,6 +1,6 @@
 ---
 name: the-artifact-method
-description: Spec-driven, human-orchestrated development pipeline called The Artifact Method (TAM). Use when the user says "interview me for a spec", "spec this idea", "draft the spec" or "freeze the spec", asks to build an app from a specification file or to run TAM stages (elicitation, contract, one-shot build, audit swarm, design pass, deployment, device acceptance, fix loop, release), or mentions "Artifact Method", "TAM", "spec-first build", "audit swarm", "design swarm", "gate discipline", or "swarm vs solo". Also use when helping create a project's spec, AGENTS.md, release workflow, or device-test evidence for a TAM project. Do not use for ordinary one-off coding tasks outside a spec-driven pipeline.
+description: Runs a spec-driven development pipeline (The Artifact Method, TAM) - a forced-choice interview that freezes a decision-complete spec, then gated build, audit, package, device/browser acceptance, fix and release stages where the human owns the gates. Use when the user says "interview me for a spec", "spec this idea", "draft the spec" or "freeze the spec", asks to build an app from a specification file, or wants TAM stages run on a TAM project. Also use when creating a project's spec, AGENTS.md, release workflow, or device-test evidence. Do not use for ordinary one-off coding tasks outside a spec-driven pipeline.
 compatibility: opencode, claude-code, codex, cursor
 license: MIT
 metadata:
@@ -20,8 +20,9 @@ code ships production-grade software by owning four things exclusively:
 3. **Sequencing**: what happens next, in what order, with what topology
 4. **Gates**: checkpoints where work is verified before it advances
 
-Core claim: **a clear enough contract makes implementation a commodity.** The
-human's value concentrates at stage boundaries and gates, not in writing code.
+Core hypothesis (unproven): **a clear enough contract makes implementation a
+commodity.** If true, the human's value concentrates at stage boundaries and
+gates, not in writing code. Treat it as a working hypothesis, not a finding.
 
 **Reference, not required reading:** `The_Artifact_Method.md`, next to this
 file, is the full method document, written for the human Artifact Author:
@@ -38,7 +39,7 @@ the Freeze Gate are specified below; the heavy content lives in `references/`.
 No second skill is required. The no-install chat equivalent is
 `assets/stage-0-1-chat.prompt.md`.
 
-**Scope today:** the exercised path is Android mobile apps built with Flutter.
+**Scope today:** the designed and driver-tested path is Android mobile apps built with Flutter.
 Web acceptance is exercised at driver level through the bundled Playwright
 driver (`scripts/webtap.py`), not yet on a shipped web product. The method and
 both drivers are framework-agnostic by design (accessibility-tree driven, with
@@ -262,8 +263,9 @@ builds take the flat form: `"mcp": {"mobile-mcp": {... "enabled": true,
 
 Two bundled drivers share one contract (single file, argparse, exit codes
 0/1/2, a `selftest` that needs no target): `scripts/uitap.py` (Android, adb +
-uiautomator) and `scripts/webtap.py` (web, Playwright). Full verb lists,
-flags, evidence layout, and traps: README "Device driver" and "Web driver".
+uiautomator) and `scripts/webtap.py` (web, Playwright). For verbs and flags,
+agents read `<driver> --help`; for evidence layout and traps, `<driver>
+selftest` and this file. README's driver sections are the human walkthrough.
 
 - Android: framework-agnostic via accessibility labels (Flutter, Compose,
   Views, React Native), raw-coordinate fallback. `-s/--serial`,
