@@ -1490,7 +1490,7 @@ def cmd_shot(args, s):
     return 0
 
 
-def cmd_screen(args, s):
+def cmd_screen(_args, s):
     page = s.page
     viewport = page.viewport_size or {}
     dpr = page.evaluate("() => window.devicePixelRatio")

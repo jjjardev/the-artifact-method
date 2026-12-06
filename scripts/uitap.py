@@ -632,21 +632,7 @@ def build_parser():
                    help="label words, or X Y coordinates")
     t.add_argument("--xy", nargs=2, type=int, metavar=("X", "Y"),
                    help="tap raw coordinates without a label check")
-    t.add_argument("--id", default=None, help="match by resource id")
-    t_mode = t.add_mutually_exclusive_group()
-    t_mode.add_argument("--exact", action="store_true", help="whole-label match")
-    t_mode.add_argument("--regex", action="store_true",
-                        help="treat label or --id as a regular expression")
-    t.add_argument("--case-sensitive", action="store_true",
-                   help="stop folding case")
-    t.add_argument("--package", default=None,
-                   help="restrict to nodes from one package")
-    t.add_argument("--nth", type=int, default=None,
-                   help="pick the Nth match (0-based)")
-    t.add_argument("--topmost", action="store_true", help="pick highest")
-    t.add_argument("--bottommost", action="store_true", help="pick lowest")
-    t.add_argument("--leftmost", action="store_true", help="pick leftmost")
-    t.add_argument("--rightmost", action="store_true", help="pick rightmost")
+    add_selector(t, label=False)
     t.add_argument("--retry", type=int, default=1, help="attempts, default 1")
     t.add_argument("--retry-delay", type=float, default=0.4,
                    help="seconds between attempts")

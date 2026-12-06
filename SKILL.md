@@ -46,25 +46,35 @@ a coordinate fallback), but iOS and other stacks have not been tested. The
 skill is intended to broaden as new case studies are run; treat the current
 tooling as Android plus web.
 
-## Pipeline (one phase per shipped version; the loop is mandatory)
+## Pipeline (one pass per shipped version; the loop is mandatory)
 
 | Stage | Name | Actor | Output |
 |---|---|---|---|
-| 0 | Elicitation | Human + Scribe (this skill) | Decision log, then a drafted spec |
-| 1 | Contract | Scribe drafts, human freezes | Normative spec + acceptance criteria |
+| 0 | Elicitation | Human + Scribe (this skill) | Interview + drafted spec (decision log) |
+| 1 | Contract | Scribe drafts, human freezes | Reviewed, FROZEN spec + acceptance criteria |
 | 2 | One-shot build | Builder (main context) | Working app, committed locally, never pushed yet |
 | 3 | Hiccup triage | Human uses the app | Obvious defects fixed, no scope growth |
 | 4 | Audit swarm | 2 read-only subagents (correctness) | Findings → fix round |
 | 5 | Design swarm | 2 read-only subagents (aesthetics) | Findings → polish round |
-| 6 | Solo ship | Main context | Signed artifacts, CI, README, license, release vN |
-| 6b | Tooling bind | Main context | Target bridge: mobile-mcp, adb driver, or Playwright web driver |
+| 6 | Solo package | Main context | Release candidate: signed artifacts, CI, README, license (not public yet) |
+| 6b | Tooling bind | Harness (main context) | Target bridge: mobile-mcp, adb driver, or Playwright web driver |
 | 7 | Target test | Harness + human | Black-box acceptance + evidence bundle |
-| 8 | Fix loop | Main context | Diagnosed + fixed defects, re-verified |
-| 9 | Re-release | Main context | Version bump, tag, CI release, notes |
+| 8 | Fix loop | Main context | Diagnosed + fixed defects, re-verified (amendment if the spec is wrong) |
+| 9 | Release | Main context | Version bump, tag, CI release, notes, evidence |
+
+Gate order matters: Stage 6 packages a candidate; **Stage 9 is the only public release**, after Stage 7 acceptance. Stages 4/5 read the same axis rules; the "2 subagents" counts are a topology, not a gate.
 
 Gates: pre-push sweep (analyze + tests + secret audit) · CI gate on every
 push/PR · release CI (signed, idempotent) · integrity chain (checksums
-re-verified by download) · human acceptance.
+re-verified by download) · human acceptance. CI and release gates need a git
+host; without one, use the local equivalents (full local test suite, locally
+signed build, checksum compare against the local artifact).
+
+Roles: **Oracle** = the human owning preferences, scope, and acceptance.
+**Scribe** = the Stage 0/1 interviewer/drafter. **Builder** = the main-context
+agent doing implementation and fixes. **Swarm** = read-only parallel reviewers.
+**Harness** = the tooling and device/browser bridge (drivers, CI, MCP).
+**Gate** = the human acceptance authority plus the evidence it reviews.
 
 ## Stages 0/1: the Scribe
 
@@ -133,6 +143,8 @@ verify each traces to a decision number or OPEN marker, report "Audit: N
 statements, 0 untraceable" (or list failures). Contradictions found here become
 OPEN — drafting may not manufacture decisions. Then write:
 
+- `spec/decisions.md` header keys the verifier expects: `Project:`,
+  `Started:`, `Skill version:`, `Completeness history:` (plus the status block).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
   counter, decision count, completeness at draft time, skill version 0.6.0,
@@ -152,8 +164,8 @@ propose freezing.
 
 ### Freeze Gate
 
-Freeze only when `open-questions.md` is empty, or with an explicit waiver
-recorded as a new decision citing each waived item. Set status FROZEN with the
+Freeze only when `open-questions.md` is empty (or absent), or with an explicit
+waiver recorded as a new decision citing each waived item. Set status FROZEN with the
 final revision, then print the handoff: spec path, decisions log path, and the
 rule that implementation MUST conform or raise a spec query citing a decision
 number. **Stop.** No implementation until the Oracle issues the Stage 2 brief.
@@ -168,10 +180,11 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
    irreversible work (deploy, release, secrets). If the harness has no
    subagents, run the audit and design passes sequentially in one context
    and say so; the law is about mutex safety, not agent count.
-2. Sequencing Law: correctness → design → deploy → test → fix → re-release.
-   Never polish pre-audit code.
-3. Gate Law: auto-accept agent output only when gates are strong. A gate only
-   covers the failure classes it was built for; check coverage first.
+2. Sequencing Law: correctness → design → package → test → fix → release.
+   Never polish pre-audit code, and never publish before acceptance.
+3. Gate Law: auto-accept agent output only when an independent gate is strong.
+   A gate only covers the failure classes it was built for; check coverage
+   first. A finding's own author is not a gate.
 4. Artifact Law: context lives in files (spec, AGENTS.md, skills). A prompt
    longer than two sentences is a smell.
 5. Freeze Law: the contract is frozen before Stage 2 and before release.
@@ -180,7 +193,7 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
 7. Ownership Law: the human owns product decisions: brand, license, scope,
    acceptance.
 
-## Briefs (reuse verbatim shape; keep them short)
+## Briefs (canonical short form; keep them pointer-length)
 
 - Elicitation: "interview me for a spec: <idea>". Answer the forced-choice
   rounds, clear `NOTE:` annotations, and freeze. The Scribe writes
@@ -262,8 +275,8 @@ flags, evidence layout, and traps: README "Device driver" and "Web driver".
   `flow <file.json>` for multi-step acceptance (one browser, per-step
   evidence, first non-zero step aborts). Needs python3 3.9+ and
   `pip install playwright && playwright install chromium`.
-- `.webtap/state.json` is credential material: gitignore `.webtap/` in
-  target projects. Evidence receipts are release-gating artifacts, not logs.
+- `.webtap/` is credential material (see AGENTS template): gitignore it.
+  Evidence receipts are release-gating artifacts, not logs.
 
 ## Bundled references (load on demand)
 

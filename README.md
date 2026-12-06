@@ -38,10 +38,9 @@ your idea on the `SEED:` line.
 ## Scope
 
 Exercised today on Android mobile apps built with Flutter. That is the path
-the case study covers and the one the bundled Android driver was proven on.
-A second bundled driver covers web acceptance with Playwright; it is verified
-at driver level (selftest plus a local smoke run), not yet on a shipped web
-product. The method and both drivers are framework-agnostic by design
+the bundled Android driver was built for. A second bundled driver covers web
+acceptance with Playwright; it is verified at driver level (selftest plus a
+local smoke run), not yet on a shipped web product. The method and both drivers are framework-agnostic by design
 (accessibility labels with a coordinate fallback), and the intent is to
 broaden the skill to iOS and other stacks as new case studies are run.
 
@@ -92,14 +91,15 @@ For a no-install Stage 0/1 run in any chat AI:
 Optional: mobile-mcp wired into the agent for the richer interactive path
 (config snippet in SKILL.md).
 
-For replicating the full pipeline on the case-study stack, a git host and
-GitHub Actions are useful but not required; every other step runs locally.
+For the full pipeline, a git host and GitHub Actions are useful but not
+required (CI and release gates have local equivalents); every other step runs
+locally.
 
 ## What's inside
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.0). Read this first. |
+| `The_Artifact_Method.md` | Full reference (v1.7.0) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |

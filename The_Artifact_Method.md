@@ -40,7 +40,7 @@
 > design; other stacks are untested and are the intended expansion.
 >
 > **Stage 0/1 engine:** the method is harness-agnostic. Stages 0/1 are built
-> into `the-artifact-method` skill v0.5.0: the Scribe interview and Freeze Gate
+> into `the-artifact-method` skill (since v0.5.0): the Scribe interview and Freeze Gate
 > produce the same three files, directly consumed by Stage 2. The bundled
 > `assets/stage-0-1-chat.prompt.md` is the no-install fallback; the manual
 > web-chat loop below is the second fallback.
@@ -110,7 +110,7 @@ repository.
 |---|---|---|
 | **Oracle** (a.k.a. Artifact Author / Author) | Human | Preferences, tradeoffs, the "whatever is best" delegations, final acceptance |
 | **Scribe** | AI (interviewer) | Elicitation, forced-choice questions, expert-default proposals, spec drafting |
-| **Builder** | AI agent (main context) | One-shot generation, sequential fixes, deployment, tooling, polish |
+| **Builder** | AI agent (main context) | One-shot generation, sequential fixes, deployment mechanics, polish |
 | **Swarm** | AI subagents (2+ parallel) | Read-mostly audits: correctness and design critique |
 | **Harness** | AI tooling + device tooling | `analyze`/tests, pre-push sweep, CI workflows, MCP device bridge, black-box device runs |
 | **Gate** | Human + AI tooling | Accept/reject checkpoints; only hands prove behavior |
@@ -132,11 +132,11 @@ STAGE 2  One-shot        Builder generates the entire app
 STAGE 3  Hiccup triage   Human uses the app; obvious defects fixed
 STAGE 4  Audit swarm     2 subagents, read-only, correctness axis
 STAGE 5  Design swarm    2 subagents, UI/UX/taste axis
-STAGE 6  Solo ship       Deployment, CI, branding, license, release vX
+STAGE 6  Solo package    Deployment, CI, branding, license; release candidate, not public
 STAGE 6b Tooling bind    Target-test harness selected and wired (MCP/adb/Playwright)
 STAGE 7  Target test     Black-box acceptance on device or browser; evidence captured
 STAGE 8  Fix loop        Defects → diagnosis → fix → re-verify (back to 7 if needed)
-STAGE 9  Re-release      Version bump, tag, CI artifacts, release notes, evidence bundle
+STAGE 9  Release         Version bump, tag, CI artifacts, release notes, evidence bundle (the public release)
 
 GATES (cross-cutting)
   Pre-push sweep   zero-issue analyze, full test suite, secret/gitignore audit
@@ -159,7 +159,7 @@ edition, or manually in a general-purpose **web AI chat**. The Oracle arrives
 with an idea, not a document, and leaves with a decision log and a drafted
 specification.
 
-The built-in protocol (merged from `artifact-spec` v0.1.3 in skill v0.5.0)
+The built-in protocol (merged from `artifact-spec` v0.1.3 since skill v0.5.0)
 encodes the loop below: forced-choice rounds of 15–30 questions with exactly
 one expert default each, a weighted "context completeness" meter recomputed
 every round, halt-and-resolve on contradictions, and hard caps of 6 rounds /
@@ -261,14 +261,21 @@ keep the spec reachable, set permission rules, wait.
   hints added, explicit verdicts where the UI was ambiguous, accessibility
   semantics, and icon/brand unification. Record the actual outcomes in the
   project notes.
+- **Behavior-changing design findings** (new undo semantics, gesture changes)
+  get a lightweight correctness re-check (analyze + tests + one Stage 7 flow)
+  before Stage 6. Purely presentational changes do not.
 
-### Stage 6, Solo Ship
+### Stage 6, Solo Package (Release Candidate)
 Deployment and polish run in the **main context, no subagents.** Decision rule:
 *use the main context when the task is obvious and sequential*, deployment is
 stateful, irreversible, and credential-adjacent; polish requires a single
-authorial voice. The Builder initiates beyond the spec here; the Author curates.
+authorial voice. The Builder may initiate **deployment mechanics** (CI guards,
+signing, packaging) here; any **product-level** change goes through an
+amendment decision and re-freeze (Freeze and Ownership Laws), not Builder
+initiative. This stage produces a release candidate; Stage 9 is the public
+release.
 
-What Stage 6 actually produced in this case (all in the main context):
+What Stage 6 typically produces (all in the main context):
 - Release signing: a keystore generator (PKCS12, RSA, long validity, random
   password; keystore and `key.properties` gitignored; CI secrets restore the
   same key).
@@ -317,13 +324,13 @@ framework-agnostic.
 Both paths are harness-equivalent for black-box flows; the MCP path remains to be
 exercised in a future session (§13).
 
-Web targets bind the same stage to `scripts/webtap.py` (v0.1.1, tooling release
-v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
+Web targets bind the same stage to `scripts/webtap.py` (v0.1.1, bundled since
+skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
 reopen the last visited URL; `flow <file.json>` runs a whole acceptance sequence
 in one browser session and writes per-step evidence, with the first non-zero
-step aborting. Its `selftest` runs without a browser (96+ checks with Playwright,
+step aborting. Its `selftest` runs without a browser (102 checks with Playwright,
 and on stock python3), and the exit-code contract (0/1/2) covers strict
 multi-match, missing-Playwright, bad-CSS, and usage cases. Exercised at driver
 level against a local smoke app, not yet against a shipped web product; see §13.
@@ -341,12 +348,14 @@ level against a local smoke app, not yet against a shipped web product; see §13
 
 ### Stage 8, Fix Loop
 - The Author reports the observed symptom; the Builder diagnoses before fixing.
-- Fix only the defect. No scope growth inside a fix round.
+- **Amendment check first:** if the defect contradicts the frozen spec, write an
+  amendment decision, diff the spec, and re-freeze before the fix. Otherwise fix
+  only the defect, with no scope growth inside the round.
 - Re-verification repeats the same black-box flow on the same target.
 - **Regression mandate:** every fix adds a test that reproduces the field defect
   before the fix is trusted.
 
-### Stage 9, Re-release
+### Stage 9, Release
 - Bump the version, tag, let CI build signed artifacts, write release notes,
   attach the evidence bundle, and publish `SHA256SUMS`.
 - Re-verify the integrity chain by downloading a published artifact and
@@ -387,17 +396,20 @@ the working basis for auto-accept):
 | Failure class | Primary gate |
 |---|---|
 | Omission (missing element) | Stage 3 use, Stage 7 acceptance walk |
-| Concurrency or race | Audit swarm; tests where deterministic |
+| Concurrency or race | A deterministic test, or Stage 7 reproduction (the audit swarm is not a gate: it reports the finding) |
 | Over-strict validation | Spec language, codec and unit tests, Stage 7 |
 | Labeling or UX drift | Stage 3, design swarm, Stage 7 |
 | Gesture over-trigger | Stage 7 field use; regression test after fix |
 | Layout occlusion | Stage 7 screenshots |
-| Harness complacency | Stage 7 receipts, gate independence |
+| Harness complacency | Stage 3/7 hands-on use, plus receipts reviewed by someone other than the agent that produced them |
+| Context loss on long tasks | Milestone checkpoints; staged review of committed diffs |
 | Environment OOM | Build and CI logs |
 | Stale source metadata | Repository regression test after a field fix |
 
-Auto-accept a swarm finding only when a gate lists its class, or the fix
-is trivially verifiable on the spot.
+Auto-accept a swarm finding only when an **independent** gate lists its class.
+A finding's own author is not a gate, and "looks obviously fine" is not one
+either: record the evidence (test output, reproduced flow, screenshot) that
+justifies the accept.
 
 ---
 
@@ -407,8 +419,9 @@ is trivially verifiable on the spot.
    irreversible work (deploy, polish, integration). Swarm for independent,
    read-mostly, parallel-safe analysis (audits). If parallel agents would touch
    the same mutable state, it is a solo task.
-2. **The Sequencing Law.** Correctness → design → deploy → test → fix →
-   re-release. Never reorder. Never polish pre-audit code. The sequence is a
+2. **The Sequencing Law.** Correctness → design → package → test → fix →
+   release. Never reorder, never polish pre-audit code, never publish before
+   acceptance. The sequence is a
    cycle, not a line.
 3. **The Gate Law.** Verification happens at checkpoints (analyzer, tests,
    pre-push sweep, CI, device), not at per-finding triage. Auto-accept is the
@@ -458,12 +471,6 @@ is trivially verifiable on the spot.
 | Substring label matching | Driver "click Allow" hit the dialog *title* containing the button word | Tap by explicit bounds for such dialogs, or use `--exact` |
 | Coordinate drift | Keyboard show/hide moves fields between dump and tap | Re-dump after every keyboard transition; prefer text-entry + focus traversal (TAB) over tapping fields |
 
-### Open tradeoffs (recorded, not resolved)
-
-| Item | State |
-|---|---|
-| Case-study tradeoffs | Pending the new use case; none recorded in this revision. |
-
 ---
 
 ## 8. Skill Requirements (Honest)
@@ -497,7 +504,8 @@ You **do** need:
   because a contract exists; without it you get the modal hollow scaffold.
 - **Shipping the first artifact.** "Do not push it yet" is load-bearing.
 - **Treating "CI is green" as acceptance.** CI proves the build compiles and
-  tests pass; the swipe defect was found only by Stage 7 hands-on use.
+  tests pass; a gesture or layout defect is typically found only by Stage 7
+  hands-on use.
 - **Trusting the harness over the artifact.** A failing tap can be a driver bug;
   verify against the screenshot before "fixing" the app.
 - **Human micromanagement inside stages.** If you're directing file-level work,
@@ -507,7 +515,10 @@ You **do** need:
 
 ---
 
-## 10. Templates (Verbatim from Practice)
+## 10. Templates (Originals from Practice)
+
+The canonical short briefs live in `SKILL.md` §"Briefs"; the quotes below are the
+historical originals, kept for tone and intent, not for copy-paste.
 
 **One-shot:** *(spec file placed in project; compression skill loaded)*
 > "create this application from <SPEC>; do not push it yet"
@@ -524,10 +535,8 @@ You **do** need:
 > "can you start testing the app?"
 
 **Defect fix (user report → diagnosis → fix):**
-> "sure fix any stuff, and can you asses it the swipe feature 'read and delete'
-> since it is way too sensitive and its also itrusive to actual apple like home
-> interface like swipe at the side of the touch to go back, I think we need to
-> add a comfirmation so the user will not automatically delete it"
+> "diagnose and fix it: <the symptom the user observed>; add a confirmation
+> before anything destructive happens"
 
 **Release packaging:**
 > "commit all first then bump it to <version> and create a release with
@@ -537,21 +546,9 @@ You **do** need:
 > "conclusion, lets just integrate mobile-mcp not maestro, is this a good idea,
 > I want my dev set up lean as possible."
 
-**opencode MCP configuration (reusable, as installed):**
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "mobile-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "@mobilenext/mobile-mcp@1.0.11"],
-      "environment": { "MOBILEMCP_DISABLE_TELEMETRY": "1" },
-      "enabled": true,
-      "timeout": 20000
-    }
-  }
-}
-```
+**opencode MCP configuration:** see the canonical snippet in `SKILL.md`
+§"Target bridge" (opencode v2 shape, with the legacy flat form noted there).
+Keeping one copy avoids the two shapes drifting apart.
 
 **AGENTS.md must mandate (harness-agnostic):**
 - Run the static analyzer after every few files; zero issues before continuing;
@@ -563,7 +560,7 @@ You **do** need:
 **Evidence bundle (Stage 7 artifact, reusable shape):**
 - Numbered screenshots for every step, named by flow
 - `TEST_NOTES.md`: flow → result table; explicit note of harness artifacts
-- Raw outputs the app produced during the run (here: the saved CSVs, byte-verified)
+- Raw outputs the app produced during the run (e.g. saved files, byte-verified)
 - Web runs (`webtap.py flow`): one directory per flow containing `index.json`,
   `TEST_NOTES.md`, and `step-NN/` screenshots plus JSON receipts
 - Bundled as a zip and attached to the release
@@ -572,23 +569,11 @@ You **do** need:
 
 ## 11. Cost & Time Model
 
-Metered numbers are pending the new use case. Do not infer cost from the shape
-of this table; it is a capture template.
-
-| Phase | Wall-clock (human-facing) | API spend | Notes |
-|---|---|---|---|
-| 0–1 Elicitation + contract | to be measured | to be metered | Human attention dominant |
-| 2 One-shot | to be measured | to be metered | Fresh input + cached re-reads |
-| 3–5 Triage + swarms | to be measured | to be metered | Audits are read-mostly |
-| 6 + gates Ship | to be measured | to be metered | Output-heavy generation |
-| 6b Tooling bind | to be measured | to be metered | Assessment, install, config |
-| 7 Target test | to be measured | to be metered | Evidence capture span |
-| 8 Fix loop | to be measured | to be metered | Diagnosis, fix, re-verify |
-| 9 Re-release | to be measured | to be metered | Bump, tag, notes, checksum chain |
-| **Project total** | to be measured | to be metered | Record requests and tokens |
-
-No counterfactual (no-method baseline) exists. These are API marginal costs;
-they exclude human time, hardware, and infrastructure.
+Metered numbers are pending the new use case. Capture template per phase
+(0–1, 2, 3–5, 6, 6b, 7, 8, 9): wall-clock, API spend, and one note on what
+dominated. Record the project total in requests and tokens. No counterfactual
+(no-method baseline) exists. These are API marginal costs; they exclude human
+time, hardware, and infrastructure.
 
 ---
 
@@ -660,9 +645,8 @@ security checklist into a sustained adversarial security axis (see §13).
 
 ## 14. Fact Ledger (Evidence Anchors)
 
-**Repository:** github.com/jjjardev/the-artifact-method — created by jjjardev in
-the GitHub web UI; commit authorship rewritten from smolfiddle to jjjardev at
-the clean-break reset on 2026-12-06.
+**Repository:** github.com/jjjardev/the-artifact-method (see the header for the
+authorship record).
 
 Case study, releases, commits, tags, CI runs, test suite, metering, release
 identity, device evidence, and integrity-chain receipts: **pending the new use
