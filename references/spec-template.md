@@ -13,7 +13,7 @@ The fillable structure for `./spec/spec.md`. Follow section order exactly (decis
 | Status | DRAFT (revision 1) |
 | Decisions | <count> (D1 to D<nn>), <k> OPEN |
 | Completeness at draft | <nn>% |
-| Skill version | 0.1.3 |
+| Skill version | 0.6.0 |
 | Author | <Oracle handle> |
 
 <!-- Status lifecycle: DRAFT → REVIEW → FROZEN. Revision counter increments on each review pass. -->
@@ -43,7 +43,7 @@ Schemas of files, formats, entities, and interfaces the artifact depends on or p
 
 ## 3. Normative Behavior
 
-The MUST-level rules of the artifact, numbered (3.1, 3.2, ...) and grouped by subsystem. This is the section the Builder will quote back at review time. If a rule cannot be checked, it is not a rule; move it to section 8 as a criterion or delete it.
+The MUST-level rules of the artifact, numbered (3.1, 3.2, ...) and grouped by subsystem. This is the section the Builder will quote back at review time. If a rule cannot be checked, it is not a rule; move it to section 7 as a criterion or delete it.
 
 ## 4. Error-Handling Matrix
 

@@ -6,17 +6,25 @@ intent, freezes a written specification, decides what happens next, and guards
 the gates. Agents do the implementation, the audits, the deployment mechanics,
 and the device testing.
 
-**Start here: read [The_Artifact_Method.md](The_Artifact_Method.md).** That file
-is the full reference: pipeline stages, the seven laws, the failure taxonomy,
-the cost ledger, and an honest list of open loops. It opens with a TL;DR.
-`SKILL.md` is the operational digest that agents load; the reference document is
-the source those instructions come from.
+## Quickstart (60 seconds)
+
+With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
+
+```bash
+npx skills add jjjardev/the-artifact-method
+```
+
+then say: **`interview me for a spec: <your idea>`**. Answer the forced-choice
+rounds, clear the `NOTE:` lines, freeze, and give the one-shot brief.
+
+Without an agent, paste `assets/stage-0-1-chat.prompt.md` into any chat AI with
+your idea on the `SEED:` line.
 
 ## What it gives you
 
 - A stage order that works: contract, one-shot build, hands-on triage, two
-  read-only audit swarms, design pass, solo deployment, device acceptance,
-  fix loop, re-release.
+  read-only swarm rounds (correctness, then design), solo deployment, device
+  acceptance, fix loop, re-release.
 - Topology rules: parallel agents for reading, one context for stateful or
   irreversible work such as deployments, releases, and secrets.
 - Gate discipline: verification at checkpoints (analyzer, tests, pre-push
@@ -108,8 +116,8 @@ GitHub Actions are useful but not required; every other step runs locally.
    freeze. It writes `spec/spec.md`, `spec/decisions.md`, and
    `spec/open-questions.md`. Without an agent, use
    `assets/stage-0-1-chat.prompt.md`, or run the manual web-chat loop in
-   `The_Artifact_Method.md` §5 (the case study used 75 questions across four
-   rounds) and draft against the Stage 1 structure.
+   `The_Artifact_Method.md` §5 and draft against the Stage 1 structure (the
+   built-in protocol caps the loop at 6 rounds / 90 questions).
 2. Keep the spec at `spec/spec.md` (or in the repo root for the manual path).
    The spec is the asset.
 3. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill

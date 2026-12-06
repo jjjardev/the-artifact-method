@@ -19,7 +19,9 @@ are deliberate and attributed, never silent.
 - **Claims need receipts.** Every "done" or "fixed" carries evidence: command
   output, test results, screenshots, checksums. A claim about web behavior
   needs a webtap.py receipt (screenshot plus JSON receipt, or a flow step
-  directory); a claim about Android behavior needs the uitap.py equivalent.
+  directory). A claim about Android behavior needs a numbered `uitap.py shot`
+  plus the command's stdout (and `--log FILE` when you want an audit trail);
+  uitap.py has no JSON receipt writer.
 
 ## Commands
 
@@ -54,9 +56,12 @@ are deliberate and attributed, never silent.
 
 ## Target acceptance tools
 
-- Android: `scripts/uitap.py` (needs python3 and adb)
-- Web: `scripts/webtap.py` (needs `pip install playwright` and
+- Android: `uitap.py` (needs python3 and adb)
+- Web: `webtap.py` (needs `pip install playwright` and
   `playwright install chromium`)
+- These live in the installed skill folder, not this repo. Resolve the path
+  (e.g. `.agents/skills/the-artifact-method/scripts/`) and use it here:
+  `<UITAP_CMD>` / `<WEBTAP_CMD>`.
 - Evidence receipts are release-gating artifacts, not logs. Attach them to
   releases; do not commit runtime state directories.
 - `.webtap/state.json` holds cookies and localStorage: credential material.

@@ -1,5 +1,10 @@
 # artifact-spec — Normative Specification
 
+> Archived record. D74's authorship wording ("authored by smolfiddle") is
+> historical, as of the 2026-12-06 merge. The current author of the unified
+> skill is **jjjardev**, after the clean-break rewrite. The decision log is
+> append-only and is not rewritten.
+
 | Field | Value |
 |---|---|
 | Artifact | `artifact-spec`, an Agent Skill (SKILL.md folder) |

@@ -1,9 +1,12 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.0 | **Date:** 2026-12-06 | **Tooling:** skill 0.6.0 (uitap.py 0.2.3, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3) | **Case study:** pending — new use case to be supplied by jjjardev
+**Version:** 1.7.0
+**Date:** 2026-12-06
+**Tooling:** skill 0.6.0 (uitap.py 0.2.3, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
+**Case study:** pending — a new use case will be supplied by jjjardev
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI; authorship was rewritten from smolfiddle at the clean-break reset on 2026-12-06.
-**Author role:** The practitioner is referred to throughout as the **Artifact Author**.
+**Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
 
 ---
 
@@ -15,9 +18,10 @@
 > (where work is verified). Everything else is delegated to AI agents.
 >
 > **Pipeline:** elicit decisions → freeze spec → one-shot build → hands-on triage
-> → two read-only audit swarms (correctness, then design) → solo ship → bind a
-> device bridge → black-box device test with an evidence bundle → fix loop →
-> re-release. The pipeline is a loop; defects after shipping re-enter at fix.
+> → two read-only swarm rounds of 2 subagents each (correctness, then design)
+> → solo ship → bind a device bridge → black-box device test with an evidence
+> bundle → fix loop → re-release. The pipeline is a loop; defects after shipping
+> re-enter at fix.
 >
 > **Laws that do the work:** swarms for reading, solo for shipping; never polish
 > pre-audit code; auto-accept only what a gate covers; context lives in files, not
@@ -44,8 +48,10 @@
 > **Audience:** written for the human Artifact Author. Agents execute from
 > SKILL.md and consult this reference on demand.
 >
-> **Map:** §4 pipeline · §5 stages · §6 laws · §7 failure taxonomy · §11 costs ·
-> §13 open loops · §14 fact ledger · §15 when not to use this method.
+> **Map:** start §1 what · §3 roles · §4 pipeline · §5 stages · rules §2
+> philosophy, §6 laws · use §7 failure taxonomy, §8 requirements, §9
+> anti-patterns, §10 templates, §11 costs, §12 kit · status §13 open loops,
+> §14 fact ledger, §15 when not to use this method.
 
 ---
 
@@ -102,7 +108,7 @@ repository.
 
 | Role | Actor | Owns |
 |---|---|---|
-| **Oracle** | Human | Preferences, tradeoffs, the "whatever is best" delegations, final acceptance |
+| **Oracle** (a.k.a. Artifact Author / Author) | Human | Preferences, tradeoffs, the "whatever is best" delegations, final acceptance |
 | **Scribe** | AI (interviewer) | Elicitation, forced-choice questions, expert-default proposals, spec drafting |
 | **Builder** | AI agent (main context) | One-shot generation, sequential fixes, deployment, tooling, polish |
 | **Swarm** | AI subagents (2+ parallel) | Read-mostly audits: correctness and design critique |
@@ -163,7 +169,8 @@ deference), `spec-template.md` (spec structure). It writes three files —
 `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md` — and freezes only
 when no OPEN items remain or each has a recorded waiver.
 `scripts/verify-spec-outputs.sh <spec-dir>` checks their structure. The manual
-web-chat loop is the fallback and is what the case study used.
+web-chat loop below is the second fallback when neither the skill nor the chat
+edition is available.
 
 The loop, as practiced:
 
@@ -231,8 +238,8 @@ keep the spec reachable, set permission rules, wait.
 - The Author **uses the app by hand**. Hiccups are felt, not read.
 - Fix obvious defects in the main context. What this stage is built to catch:
   missing controls, queue collisions, false-conflict dialogs, mislabeled
-  fields, and undo reverting the wrong action. Record each one as a defect in
-  the new case study when observed.
+  fields, and undo reverting the wrong action. Record each one in the project
+  notes when observed.
 - Do not expand scope here. Fix, don't feature-add.
 
 ### Stage 4, Audit Swarm (Correctness)
@@ -244,7 +251,7 @@ keep the spec reachable, set permission rules, wait.
 - **Findings handling: auto-accept.** Findings may pass straight to the Builder
   only when a gate covers their failure class (§5 matrix, §2 principle 5). Do
   not copy auto-accept without copying the gate; record each accepted class in
-  the case study.
+  the project notes.
 
 ### Stage 5, Design Swarm (Aesthetics)
 - Same topology, different axis. **Brief, verbatim:** *"now another round of
@@ -252,8 +259,8 @@ keep the spec reachable, set permission rules, wait.
 - Runs **only after** correctness is settled. Polish on moving code is wasted.
 - Typical outcomes: theme tokens consolidated, undo handles introduced, gesture
   hints added, explicit verdicts where the UI was ambiguous, accessibility
-  semantics, and icon/brand unification. Record the actual outcomes in the new
-  case study.
+  semantics, and icon/brand unification. Record the actual outcomes in the
+  project notes.
 
 ### Stage 6, Solo Ship
 Deployment and polish run in the **main context, no subagents.** Decision rule:
@@ -262,20 +269,16 @@ stateful, irreversible, and credential-adjacent; polish requires a single
 authorial voice. The Builder initiates beyond the spec here; the Author curates.
 
 What Stage 6 actually produced in this case (all in the main context):
-- Release signing: `scripts/generate_keystore.sh` (PKCS12, 2048-bit RSA,
-  10,000-day validity, random 48-hex-char password; keystore and
-  `key.properties` gitignored; GitHub Actions secrets `KEYSTORE_BASE64` and
-  `KEY_PROPERTIES_BASE64`).
-- `scripts/build_release.sh`: AAB + per-ABI APKs + `SHA256SUMS`, optional
-  `UNIVERSAL=1` and `OBFUSCATE=1`.
-- Brand assets: the paw launcher icon set (adaptive + legacy + monochrome) and
-  matching in-app `CustomPainter`; README; MIT LICENSE; `.gitattributes`.
-- Optimization found by build failure, not design: the Flutter template's Gradle
-  heap (`-Xmx8G`) killed the build on a 7.4 GiB machine; tuned to `-Xmx2G` with
-  worker limits and committed.
-- Release workflow initially failed at 0 seconds because `secrets` may not be
-  used in a step-level `if`; replaced with a shell guard (`1fbe3bd`), and
-  idempotent release creation was added (`29ef580`).
+- Release signing: a keystore generator (PKCS12, RSA, long validity, random
+  password; keystore and `key.properties` gitignored; CI secrets restore the
+  same key).
+- A release build script: the packaged artifacts plus a `SHA256SUMS` file.
+- Brand assets, README, license, and `.gitattributes`.
+- Optimizations found by build failure, not design: tune the toolchain's
+  memory limits to the host and commit the tuning.
+- Workflow fixes discovered in CI: guard steps that touch `secrets` with a
+  shell check rather than a step-level `if`, and make release creation
+  idempotent.
 
 ### Stage 6b, Tooling Bind (Device-Test Harness)
 New stage, established by observed need: after releasing, there was no way for
@@ -288,19 +291,20 @@ option):
   edits to `.bashrc`/`.zshrc`, zip-integrity-only verification, and a Cloud
   upsell. A test *framework* when the immediate need was agent *hands*.
 - **mobile-mcp (Mobile Next)**: MCP server for live device control; `npx`
-  install; 33 tools (device list, app install/launch, element listing, tap/type,
-  logcat, crash reports, batch commands, screen recording); opencode
-  configuration documented upstream; telemetry opt-out via a single env var.
+  install; tools for device list, app install/launch, element listing,
+  tap/type, logcat, crash reports, batch commands, and screen recording;
+  opencode configuration documented upstream; telemetry opt-out via a single
+  env var.
 
 Decision: **mobile-mcp only**, on leanness grounds (the Author's explicit
 priority). Verified after binding:
-- Handshake: server `mobile-mcp 1.0.11`, **33 tools** returned.
-- Device discovery: target device online and addressable by the driver.
+- The server handshakes and returns its tool list.
+- The target device is discovered and addressable by the driver.
 - Older Node versions may emit `EBADENGINE` warnings from a transitive package
   requiring Node ≥22; verify harmless on your host before relying on it.
-- Config facts: pinned version (`@1.0.11`), `timeout: 20000` (npx cold start
-  exceeds the 5-second default), `MOBILEMCP_DISABLE_TELEMETRY=1`, and
-  platform-tools/emulator added to PATH.
+- Config facts: pin the version, raise the startup timeout (npx cold start
+  exceeds the default), set `MOBILEMCP_DISABLE_TELEMETRY=1`, and add
+  platform-tools/emulator to PATH.
 
 Honest limitation recorded at bind time: the running agent session could not use
 the newly bound MCP tools (they load at session start), so the first Stage 7 run
@@ -318,13 +322,11 @@ v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
 reopen the last visited URL; `flow <file.json>` runs a whole acceptance sequence
-in one browser session and writes per-step evidence. Verified at driver level on
-2026-10-17 against a local static smoke app: a 16-step acceptance flow passed
-16/16 (tap with expect, unicode fill, wait and wait-gone, scroll, strict-mode
-multi-match refusal, `--nth` pick), 96 browserless selftest checks passed on
-both a Playwright-enabled venv and stock python3, and the exit-code contract was
-exercised end to end (0/1/2, including playwright-missing and bad-CSS cases).
-Not yet exercised against a production web product; see §13.
+in one browser session and writes per-step evidence, with the first non-zero
+step aborting. Its `selftest` runs without a browser (96+ checks with Playwright,
+and on stock python3), and the exit-code contract (0/1/2) covers strict
+multi-match, missing-Playwright, bad-CSS, and usage cases. Exercised at driver
+level against a local smoke app, not yet against a shipped web product; see §13.
 
 ### Stage 7, Target Test (Black-Box Acceptance)
 - Method: install the build on a device or browser, walk every acceptance

@@ -77,7 +77,8 @@ class AdbError(Exception):
 
 
 # Device-level failures that polling verbs must not swallow as "not yet".
-FATAL_ADB_HINTS = ("offline", "not found", "unauthorized", "no devices")
+# "bad regex" is a usage error, not a transient UI state, so it fails fast too.
+FATAL_ADB_HINTS = ("offline", "not found", "unauthorized", "no devices", "bad regex")
 
 
 class Logger:
@@ -95,7 +96,7 @@ class Logger:
             pass
 
 
-def resolve_serial(explicit, log=None):
+def resolve_serial(explicit):
     if explicit:
         return explicit
     env = os.environ.get("ANDROID_SERIAL")
@@ -179,7 +180,7 @@ def parse_tree(xml):
             parent[child] = elem
         if elem.tag == "node":
             a = elem.attrib
-            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", a.get("bounds", ""))
+            m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", a.get("bounds", ""))
             if not m:
                 continue
             nodes.append(
@@ -600,18 +601,23 @@ def build_parser():
 
     def add_selector(sp, label=True):
         if label:
-            sp.add_argument("label", nargs="?")
+            sp.add_argument("label", nargs="?",
+                            help="label substring (text or content-desc)")
         sp.add_argument("--id", default=None, help="match by resource id")
         mode = sp.add_mutually_exclusive_group()
-        mode.add_argument("--exact", action="store_true")
-        mode.add_argument("--regex", action="store_true")
-        sp.add_argument("--case-sensitive", action="store_true")
-        sp.add_argument("--package", default=None)
-        sp.add_argument("--nth", type=int, default=None)
-        sp.add_argument("--topmost", action="store_true")
-        sp.add_argument("--bottommost", action="store_true")
-        sp.add_argument("--leftmost", action="store_true")
-        sp.add_argument("--rightmost", action="store_true")
+        mode.add_argument("--exact", action="store_true", help="whole-label match")
+        mode.add_argument("--regex", action="store_true",
+                          help="treat label or --id as a regular expression")
+        sp.add_argument("--case-sensitive", action="store_true",
+                        help="stop folding case")
+        sp.add_argument("--package", default=None,
+                        help="restrict to nodes from one package")
+        sp.add_argument("--nth", type=int, default=None,
+                        help="pick the Nth match (0-based)")
+        sp.add_argument("--topmost", action="store_true", help="pick highest")
+        sp.add_argument("--bottommost", action="store_true", help="pick lowest")
+        sp.add_argument("--leftmost", action="store_true", help="pick leftmost")
+        sp.add_argument("--rightmost", action="store_true", help="pick rightmost")
 
     dl = new_sub("dump-labels", help="list matching nodes")
     add_selector(dl)
@@ -622,27 +628,39 @@ def build_parser():
     f.add_argument("--json", action="store_true")
 
     t = new_sub("tap", help="tap a match, raw coordinates, or --xy")
-    t.add_argument("target", nargs="*")
-    t.add_argument("--xy", nargs=2, type=int, metavar=("X", "Y"))
-    t.add_argument("--id", default=None)
+    t.add_argument("target", nargs="*",
+                   help="label words, or X Y coordinates")
+    t.add_argument("--xy", nargs=2, type=int, metavar=("X", "Y"),
+                   help="tap raw coordinates without a label check")
+    t.add_argument("--id", default=None, help="match by resource id")
     t_mode = t.add_mutually_exclusive_group()
-    t_mode.add_argument("--exact", action="store_true")
-    t_mode.add_argument("--regex", action="store_true")
-    t.add_argument("--case-sensitive", action="store_true")
-    t.add_argument("--package", default=None)
-    t.add_argument("--nth", type=int, default=None)
-    t.add_argument("--topmost", action="store_true")
-    t.add_argument("--bottommost", action="store_true")
-    t.add_argument("--leftmost", action="store_true")
-    t.add_argument("--rightmost", action="store_true")
+    t_mode.add_argument("--exact", action="store_true", help="whole-label match")
+    t_mode.add_argument("--regex", action="store_true",
+                        help="treat label or --id as a regular expression")
+    t.add_argument("--case-sensitive", action="store_true",
+                   help="stop folding case")
+    t.add_argument("--package", default=None,
+                   help="restrict to nodes from one package")
+    t.add_argument("--nth", type=int, default=None,
+                   help="pick the Nth match (0-based)")
+    t.add_argument("--topmost", action="store_true", help="pick highest")
+    t.add_argument("--bottommost", action="store_true", help="pick lowest")
+    t.add_argument("--leftmost", action="store_true", help="pick leftmost")
+    t.add_argument("--rightmost", action="store_true", help="pick rightmost")
     t.add_argument("--retry", type=int, default=1, help="attempts, default 1")
-    t.add_argument("--retry-delay", type=float, default=0.4)
-    t.add_argument("--dry-run", action="store_true")
-    t.add_argument("--expect", default=None, help="verify this label after tapping")
+    t.add_argument("--retry-delay", type=float, default=0.4,
+                   help="seconds between attempts")
+    t.add_argument("--dry-run", action="store_true",
+                   help="resolve but do not tap")
+    t.add_argument("--expect", default=None,
+                   help="verify this label appears after tapping")
     e_mode = t.add_mutually_exclusive_group()
-    e_mode.add_argument("--expect-exact", action="store_true")
-    e_mode.add_argument("--expect-regex", action="store_true")
-    t.add_argument("--expect-timeout", type=float, default=5)
+    e_mode.add_argument("--expect-exact", action="store_true",
+                        help="match the expected label exactly")
+    e_mode.add_argument("--expect-regex", action="store_true",
+                        help="treat the expected label as a regex")
+    t.add_argument("--expect-timeout", type=float, default=5,
+                   help="seconds to wait for --expect")
 
     w = new_sub("wait", help="poll until a match exists")
     add_selector(w)
@@ -736,6 +754,7 @@ def cmd_tap(args, serial, log):
             print(f"would tap raw ({x},{y})")
             return 0
         tap_center(serial, (x, y, x, y))
+        print(f"tapped raw ({x},{y})")
         log.write(f"tap xy ({x},{y})")
         return 0
     target = args.target
@@ -753,6 +772,7 @@ def cmd_tap(args, serial, log):
             print(f"would tap raw ({x},{y})")
             return 0
         tap_center(serial, (x, y, x, y))
+        print(f"tapped raw ({x},{y})")
         log.write(f"tap xy ({x},{y})")
         return 0
     if target:
@@ -1037,7 +1057,7 @@ def main():
         if args.cmd == "version":
             print(VERSION)
             return 0
-        serial = resolve_serial(args.serial, log)
+        serial = resolve_serial(args.serial)
         dispatch = {
             "dump-labels": cmd_dump_labels,
             "find": cmd_find,

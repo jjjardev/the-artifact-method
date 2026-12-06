@@ -6,6 +6,16 @@ set -euo pipefail
 # Usage: scripts/verify-spec-outputs.sh [spec-dir]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.
 
+case "${1:-}" in
+  -h|--help)
+    echo "usage: verify-spec-outputs.sh [spec-dir]"
+    echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
+    echo "against the merged Stage 0/1 spec (sections 2.1-2.3)."
+    echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL."
+    exit 0
+    ;;
+esac
+
 dir="${1:-spec}"
 python3 - "$dir" <<'PY'
 import re
@@ -20,9 +30,14 @@ dec_p = d / "decisions.md"
 spec_p = d / "spec.md"
 oq_p = d / "open-questions.md"
 
-dec_text = dec_p.read_text() if dec_p.exists() else None
-spec_text = spec_p.read_text() if spec_p.exists() else None
-oq_text = oq_p.read_text() if oq_p.exists() else None
+def read(path):
+    # Always UTF-8: the spec uses em dashes and arrows, and the locale may be C.
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+dec_text = read(dec_p)
+spec_text = read(spec_p)
+oq_text = read(oq_p)
 
 print(f"verify-outputs: {d}")
 

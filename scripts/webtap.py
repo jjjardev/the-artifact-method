@@ -65,8 +65,8 @@ Global options go before or after the command: --state FILE, --headed,
 Config: optional .webtap.json in the working directory
   {"base_url", "browser", "viewport": [W, H], "state_file", "evidence_dir",
    "timeout_default"}
-CLI flags override config; config overrides the WEBTAP_BASE_URL,
-WEBTAP_BROWSER, and WEBTAP_STATE environment variables.
+Precedence: CLI flags override the WEBTAP_BASE_URL, WEBTAP_BROWSER, and
+WEBTAP_STATE environment variables, which override config.
 
 Evidence: state-changing commands (goto, tap, text, clear, key, scroll,
 scroll-to) write a screenshot and a JSON receipt to the evidence directory.
@@ -123,6 +123,7 @@ FLOW_POSITIONAL = {
     "url": "url",
     "title": "url",
     "find": "label",
+    "dump-labels": "label",
     "tap": "label",
     "wait": "label",
     "wait-gone": "label",
@@ -148,6 +149,20 @@ NAME_JS = """el => {
   if (text) return text;
   const alt = el.getAttribute && (el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('alt'));
   return alt ? alt.trim() : '';
+}"""
+
+# Every name an element could be matched by, so an exact filter does not drop
+# a legitimate title/placeholder/alt match just because the element also has
+# visible text.
+NAME_PARTS_JS = """el => {
+  const parts = [];
+  const push = v => { if (v && v.trim()) parts.push(v.replace(/\\s+/g, ' ').trim()); };
+  push(el.getAttribute && el.getAttribute('aria-label'));
+  push(el.innerText || el.textContent || '');
+  push(el.getAttribute && el.getAttribute('title'));
+  push(el.getAttribute && el.getAttribute('placeholder'));
+  push(el.getAttribute && el.getAttribute('alt'));
+  return parts;
 }"""
 
 ROLE_JS = """el => {
@@ -354,7 +369,39 @@ def redact_args(data):
         }
     if isinstance(data, list):
         return [redact_args(v) for v in data]
+    if isinstance(data, str) and "://" in data:
+        return redact_url(data)
     return data
+
+
+def redact_argv(argv):
+    """Redact an argv list: URLs by query key, and the value typed into a field
+    whose name looks sensitive (e.g. text --into Password hunter2)."""
+    out = []
+    redact_next = False
+    after_into = False
+    for tok in argv:
+        text = str(tok)
+        if after_into:
+            out.append(text)
+            after_into = False
+            if SENSITIVE_KEY_RE.search(text):
+                redact_next = True
+            continue
+        if redact_next:
+            out.append("REDACTED")
+            redact_next = False
+            continue
+        if text == "--into":
+            out.append(text)
+            after_into = True
+            continue
+        if text.startswith("--") and SENSITIVE_KEY_RE.search(text):
+            out.append(text)
+            redact_next = True
+            continue
+        out.append(redact_url(text) if "://" in text else text)
+    return out
 
 
 def join_url(base, url):
@@ -555,7 +602,12 @@ class Selector:
             pattern = self._pattern(label)
             if self.role:
                 return root.get_by_role(self.role, name=pattern)
-            return root.get_by_text(pattern)
+            loc = root.get_by_text(pattern)
+            loc = loc.or_(root.get_by_label(pattern))
+            loc = loc.or_(root.get_by_placeholder(pattern))
+            loc = loc.or_(root.get_by_title(pattern))
+            loc = loc.or_(root.get_by_alt_text(pattern))
+            return loc
         if self.role:
             if loose_exact:
                 return root.get_by_role(self.role, name=label, exact=True)
@@ -581,10 +633,13 @@ class Selector:
         kept = []
         for loc in locs:
             try:
-                name = loc.evaluate(NAME_JS)
+                parts = loc.evaluate(NAME_PARTS_JS)
             except Exception:
                 continue
-            if match_name(name or "", self.label, self.exact, self.case_sensitive):
+            if any(
+                match_name(part or "", self.label, self.exact, self.case_sensitive)
+                for part in parts
+            ):
                 kept.append(loc)
         return kept
 
@@ -630,7 +685,7 @@ def selector_namespace(**overrides):
     return ns
 
 
-def dedupe_and_flatten(s, locs, page):
+def dedupe_and_flatten(locs, page):
     """Drop duplicate handles and container matches when several remain."""
     if len(locs) < 2 or len(locs) > 40:
         return locs
@@ -701,7 +756,7 @@ def resolve(s, selector, many=False):
         locs = [loc.nth(i) for i in range(min(count, 40))]
     locs = selector.filter_locators(locs)
     if len(locs) > 1:
-        locs = dedupe_and_flatten(s, locs, page)
+        locs = dedupe_and_flatten(locs, page)
     locs = selector.apply_order(locs)
     locs = selector.slice_nth(locs)
     if not locs:
@@ -760,16 +815,6 @@ def match_line(info):
         f"role={info.get('role') or '?'} name={info.get('name')!r} "
         f"tag={info.get('tag') or '?'} bounds={bounds_text}"
     )
-
-
-def center_of(loc):
-    try:
-        b = loc.bounding_box()
-    except Exception:
-        b = None
-    if not b:
-        return None
-    return int(b["x"] + b["width"] / 2), int(b["y"] + b["height"] / 2)
 
 
 def wait_visible(s, selector, timeout, interval=0.5):
@@ -836,7 +881,7 @@ class Session:
             reason = first_line(exc)
             if is_fatal_message(reason):
                 raise WebtapError(reason)
-            print(f"warning: cannot reopen {target}: {reason}", file=sys.stderr)
+            print(f"warning: cannot reopen {redact_url(target)}: {reason}", file=sys.stderr)
 
     @property
     def page(self):
@@ -1044,18 +1089,26 @@ def write_evidence(s, args, rc, step_dir=None):
     try:
         os.makedirs(root, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}"
-        stem = unique_stem(root, f"{stamp}-{args.cmd}")
+        evidence_name = getattr(args, "evidence_name", None)
+        base = f"{evidence_name}-{args.cmd}" if evidence_name else f"{stamp}-{args.cmd}"
+        stem = unique_stem(root, base)
         png_path = os.path.join(root, stem + ".png")
         shot_ok = True
         try:
             s.page.screenshot(path=png_path)
         except Exception:
             shot_ok = False
+        safe_args = redact_args(vars(args))
+        for key in ("value", "expect"):
+            if safe_args.get(key):
+                safe_args[key] = "REDACTED"
+        if safe_args.get("url"):
+            safe_args["url"] = redact_url(str(safe_args["url"]))
         receipt = {
             "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
             "cmd": args.cmd,
-            "args": redact_args(vars(args)),
-            "url": safe_url(s),
+            "args": safe_args,
+            "url": redact_url(safe_url(s)),
             "title": safe_title(s),
             "match": s.last_match,
             "exit": rc,
@@ -1101,8 +1154,8 @@ def cmd_goto(args, s):
     url = join_url(s.cfg.get("base_url"), args.url)
     navigate(s, url, s.cfg["timeout_default"])
     s.state_dirty = True
-    print(f"navigated to {s.page.url} | title: {s.page.title()!r}")
-    s.log.write(f"goto {url}")
+    print(f"navigated to {redact_url(s.page.url)} | title: {s.page.title()!r}")
+    s.log.write(f"goto {redact_url(url)}")
     return 0
 
 
@@ -1230,7 +1283,6 @@ def cmd_tap(args, s):
             s.log.write(f"expect {args.expect!r} -> failed")
             return 1
         return 0
-    return 1
 
 
 def cmd_wait(args, s):
@@ -1371,7 +1423,8 @@ def cmd_text(args, s):
         page.keyboard.insert_text(value)
         s.state_dirty = True
         print(f"typed {value!r} into the focused field")
-    s.log.write(f"text {value!r} -> typed")
+    # Do not persist typed text verbatim: it may be a password or token.
+    s.log.write("text -> typed")
     return 0
 
 
@@ -1412,12 +1465,15 @@ def cmd_shot(args, s):
         raise WebtapError("--element and --full-page are mutually exclusive")
     name = args.name
     stem, ext = os.path.splitext(name)
-    fmt = args.format
-    if ext.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+    known = (".png", ".jpg", ".jpeg", ".webp")
+    inferred = None
+    if ext.lower() in known:
         inferred = "jpeg" if ext.lower() in (".jpg", ".jpeg") else ext.lower().lstrip(".")
-        fmt = fmt or inferred
-    fmt = fmt or "png"
-    path = name if ext.lower() in (".png", ".jpg", ".jpeg", ".webp") else f"{name}.{fmt}"
+    fmt = args.format or inferred or "png"
+    # The extension must match the bytes: an explicit --format wins over the
+    # name's extension so a JPEG is never saved as .png.
+    suffix = "jpg" if fmt == "jpeg" else fmt
+    path = f"{stem if ext.lower() in known else name}.{suffix}"
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
@@ -1514,19 +1570,28 @@ def write_flow_summary(root, index, steps_total, duration, flow_path):
     }
     with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
+    if payload["failed"]:
+        verdict = (
+            f"FAILED at step {index[-1]['step']} of {steps_total} "
+            f"({payload['passed']}/{payload['steps_run']} run steps passed)"
+        )
+    else:
+        verdict = f"passed {payload['passed']}/{steps_total} steps"
     lines = [
         "# Web acceptance notes",
         "",
         f"Flow: `{flow_path}`",
-        f"Result: {payload['passed']}/{steps_total} steps passed"
-        f" | {payload['duration_s']}s | {payload['ts']}",
+        f"Verdict: {verdict} | {payload['duration_s']}s | {payload['ts']}",
+        "",
+        "Harness artifacts: none recorded (browser driver).",
         "",
         "| # | Command | Exit | Duration (s) | Evidence |",
         "|---|---|---|---|---|",
     ]
     for entry in index:
+        command = " ".join(entry.get("argv") or [entry["cmd"]])
         lines.append(
-            f"| {entry['step']} | `{entry['cmd']}` | {entry['exit']} "
+            f"| {entry['step']} | `{command}` | {entry['exit']} "
             f"| {entry['duration_s']} | {entry['dir']}/ |"
         )
     lines.append("")
@@ -1564,6 +1629,10 @@ def cmd_flow(args, s):
         step_args.verbose = getattr(args, "verbose", False)
         step_args.log = getattr(args, "log", None)
         step_args.no_evidence = getattr(args, "no_evidence", False)
+        # Keep a `shot` step's image inside its numbered step directory.
+        if step_args.cmd == "shot":
+            os.makedirs(step_dir, exist_ok=True)
+            step_args.name = os.path.join(step_dir, os.path.basename(step_args.name))
         console_start = time.time()
         step_start = time.time()
         rc = run_command(step_args, s, evidence=False)
@@ -1571,7 +1640,7 @@ def cmd_flow(args, s):
         if s.cfg.get("evidence_enabled", True):
             try:
                 os.makedirs(step_dir, exist_ok=True)
-                if s.page_alive():
+                if s.page_alive() and step_args.cmd != "shot":
                     try:
                         s.page.screenshot(path=os.path.join(step_dir, "screenshot.png"))
                     except Exception:
@@ -1579,13 +1648,14 @@ def cmd_flow(args, s):
                 receipt = {
                     "step": number,
                     "cmd": step_args.cmd,
-                    "argv": argv,
+                    "argv": redact_argv(argv),
                     "exit": rc,
                     "duration_s": round(duration, 2),
-                    "url": safe_url(s),
+                    "url": redact_url(safe_url(s)),
                     "title": safe_title(s),
                     "match": s.last_match,
                     "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                    "evidence": sorted(os.listdir(step_dir)),
                 }
                 with open(
                     os.path.join(step_dir, "receipt.json"), "w", encoding="utf-8"
@@ -1609,6 +1679,7 @@ def cmd_flow(args, s):
             {
                 "step": number,
                 "cmd": step_args.cmd,
+                "argv": redact_argv(argv),
                 "exit": rc,
                 "duration_s": round(duration, 2),
                 "dir": f"step-{number:02d}",
@@ -1622,10 +1693,19 @@ def cmd_flow(args, s):
             write_flow_summary(root, index, len(steps), time.time() - started, args.file)
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
-    verdict = "passed" if rc_total == 0 else "failed"
+    passed = sum(1 for e in index if e["exit"] == 0)
+    ran = len(index)
+    if rc_total == 0:
+        verdict = f"flow passed: {passed}/{len(steps)} steps"
+    else:
+        failed_at = index[-1]["step"] if index else 0
+        verdict = (
+            f"flow FAILED at step {failed_at} of {len(steps)} "
+            f"({passed}/{ran} run steps passed)"
+        )
     where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
-    print(f"flow {verdict}: {sum(1 for e in index if e['exit'] == 0)}/{len(steps)} steps{where}")
-    s.log.write(f"flow {verdict} ({len(index)}/{len(steps)} steps)")
+    print(verdict + where)
+    s.log.write(f"{verdict}")
     return rc_total
 
 
@@ -1705,11 +1785,13 @@ def main(argv=None):
 
 
 def build_parser():
+    manual = "\n".join(__doc__.splitlines()[1:]).strip()
     p = argparse.ArgumentParser(
         prog="webtap.py",
         description=__doc__.splitlines()[0],
         epilog=(
-            "examples:\n"
+            manual
+            + "\n\nexamples:\n"
             "  webtap.py goto http://localhost:3000\n"
             "  webtap.py tap \"Sign in\" --expect \"Dashboard\"\n"
             "  webtap.py text --into \"Email\" \"me@example.com\"\n"
@@ -1725,6 +1807,8 @@ def build_parser():
     p.add_argument("--verbose", action="store_true", help="explain misses")
     p.add_argument("--log", default=None, metavar="FILE",
                    help="append an audit line per run")
+    p.add_argument("--evidence-name", default=None, metavar="NAME",
+                   help="prefix for this run's evidence files (default: timestamp)")
     p.add_argument("--no-evidence", action="store_true",
                    help="do not write screenshots or receipts")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1746,24 +1830,30 @@ def build_parser():
         sp.add_argument("--verbose", action="store_true", default=argparse.SUPPRESS,
                         help=argparse.SUPPRESS)
         sp.add_argument("--log", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        sp.add_argument("--evidence-name", default=argparse.SUPPRESS,
+                        help=argparse.SUPPRESS)
         sp.add_argument("--no-evidence", action="store_true",
                         default=argparse.SUPPRESS, help=argparse.SUPPRESS)
 
     def add_selector(sp, label=True):
         if label:
-            sp.add_argument("label", nargs="?")
+            sp.add_argument("label", nargs="?",
+                            help="accessible-name substring")
         sp.add_argument("--role", default=None, help="ARIA role filter")
         sp.add_argument("--id", default=None, help="CSS selector instead of a label")
         sp.add_argument("--within", default=None, help="scope to a parent (#css or label)")
         mode = sp.add_mutually_exclusive_group()
-        mode.add_argument("--exact", action="store_true")
-        mode.add_argument("--regex", action="store_true")
-        sp.add_argument("--case-sensitive", action="store_true")
-        sp.add_argument("--nth", type=int, default=None)
-        sp.add_argument("--topmost", action="store_true")
-        sp.add_argument("--bottommost", action="store_true")
-        sp.add_argument("--leftmost", action="store_true")
-        sp.add_argument("--rightmost", action="store_true")
+        mode.add_argument("--exact", action="store_true", help="whole-name match")
+        mode.add_argument("--regex", action="store_true",
+                          help="treat the label as a regular expression")
+        sp.add_argument("--case-sensitive", action="store_true",
+                        help="stop folding case")
+        sp.add_argument("--nth", type=int, default=None,
+                        help="pick the Nth match (0-based)")
+        sp.add_argument("--topmost", action="store_true", help="pick highest")
+        sp.add_argument("--bottommost", action="store_true", help="pick lowest")
+        sp.add_argument("--leftmost", action="store_true", help="pick leftmost")
+        sp.add_argument("--rightmost", action="store_true", help="pick rightmost")
 
     g = new_sub("goto", help="navigate and wait for load")
     g.add_argument("url")
@@ -1845,8 +1935,24 @@ def build_parser():
     ne.add_argument("--lines", type=int, default=100)
     ne.add_argument("--filter", default=None, metavar="PAT")
 
-    fl = new_sub("flow", help="run a step sequence in one browser session")
-    fl.add_argument("file")
+    fl = new_sub(
+        "flow", help="run a step sequence in one browser session",
+        description="Run a JSON step list in one browser session, writing "
+                    "per-step evidence and a verdict.",
+        epilog=(
+            "step schema: each step is an object with \"cmd\" plus the same\n"
+            "keys as the CLI, e.g. {\"cmd\": \"tap\", \"label\": \"Save\"}.\n"
+            "Positional values use their CLI name (label, url, value, name).\n\n"
+            "example:\n"
+            "  [{\"cmd\": \"goto\", \"url\": \"http://localhost:3000/\"},\n"
+            "   {\"cmd\": \"wait\", \"label\": \"Library\"},\n"
+            "   {\"cmd\": \"tap\", \"label\": \"Add Series\"},\n"
+            "   {\"cmd\": \"text\", \"into\": \"Title\", \"value\": \"Solo\"},\n"
+            "   {\"cmd\": \"tap\", \"label\": \"Save\"}]\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    fl.add_argument("file", help="JSON file with a list of steps")
 
     new_sub("screen", help="viewport size, dpr, and browser")
     new_sub("selftest", help="internal checks, no browser needed")
@@ -1963,6 +2069,16 @@ def selftest():
     check(redact_url("http://x/plain") == "http://x/plain", "url without query untouched")
     masked = redact_args({"password": "x", "name": "y"})
     check(masked["password"] == "REDACTED" and masked["name"] == "y", "arg redaction")
+    check(redact_args({"url": "http://x/?token=abc"})["url"]
+          == "http://x/?token=REDACTED", "arg url redaction")
+    check(redact_argv(["text", "--into", "Password", "hunter2"])[-1] == "REDACTED",
+          "argv redacts a value typed into a sensitive field")
+    check(redact_argv(["text", "--into", "Title", "Solo"])[-1] == "Solo",
+          "argv keeps ordinary typed text")
+    check(redact_argv(["goto", "http://x/?token=abc"])[-1]
+          == "http://x/?token=REDACTED", "argv redacts URL secrets")
+    check(redact_argv(["tap", "--token", "abc"])[-1] == "REDACTED",
+          "argv redacts a value after a sensitive flag")
 
     check(normalize_key("ENTER") == "Enter", "key alias enter")
     check(normalize_key("arrowdown") == "ArrowDown", "key alias arrowdown")
@@ -1988,6 +2104,8 @@ def selftest():
 
     check(step_argv({"cmd": "tap", "label": "Add Series"}) == ["tap", "Add Series"],
           "flow tap argv")
+    check(step_argv({"cmd": "dump-labels", "label": "Save"}) == ["dump-labels", "Save"],
+          "flow dump-labels argv")
     check(step_argv({"cmd": "shot", "name": "01-library", "full_page": True})
           == ["shot", "01-library", "--full-page"], "flow shot argv")
     check(step_argv({"cmd": "text", "into": "Title", "value": "Solo Leveling"})

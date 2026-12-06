@@ -1,5 +1,10 @@
 # Changelog
 
+> Archived record. Script paths and owner names below are as of the artifact-spec
+> releases (v0.1.x); after the 2026-12-06 merge the equivalents are
+> `scripts/verify-spec-outputs.sh` and `assets/stage-0-1-chat.prompt.md`, and
+> the unified skill is authored by jjjardev.
+
 All notable changes to this skill are documented here. Format based on Keep a Changelog; versioning is semantic.
 
 ## [Archived] - 2026-12-06

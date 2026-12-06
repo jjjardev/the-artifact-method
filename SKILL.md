@@ -8,7 +8,6 @@ metadata:
   workflow: spec-driven
   version: 0.6.0
   author: jjjardev
-  opencode/slash: "true"
 ---
 
 # The Artifact Method (TAM)
@@ -26,7 +25,8 @@ human's value concentrates at stage boundaries and gates, not in writing code.
 
 **Reference, not required reading:** `The_Artifact_Method.md`, next to this
 file, is the full method document, written for the human Artifact Author:
-rationale, case-study evidence, cost ledger, failure taxonomy, open loops.
+rationale, cost ledger, failure taxonomy, open loops (case-study evidence is
+pending a new use case).
 This file (SKILL.md) is the operational contract for agents. Consult the
 reference on demand: when planning a project's pipeline, when a gate or
 auto-accept decision is contested, when diagnosing a failure class, or when
@@ -135,7 +135,8 @@ OPEN — drafting may not manufacture decisions. Then write:
 
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, author jjjardev.
+  counter, decision count, completeness at draft time, skill version 0.6.0,
+  author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item.
 - Announce all three files and their status line.
@@ -203,7 +204,9 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
 2. Keep the spec at `spec/spec.md` (or in the repo root for the manual path);
    it is the asset and every later stage points at it.
 3. Copy `assets/AGENTS.template.md` from this skill folder to the repo root as
-   `AGENTS.md`; fill the placeholders (spec path, analyze/test/build commands).
+   `AGENTS.md`; fill the placeholders (spec path, analyze/test/build commands,
+   and absolute paths to the bundled `scripts/` drivers if this project will do
+   device or web acceptance).
 4. Issue the one-shot brief. The contract MUST be FROZEN with no open questions
    (or with recorded waivers) before Stage 2 begins.
 5. Never ship the first artifact. Never push until the pre-push sweep passes.
@@ -224,52 +227,43 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
 
 ## Target bridge (optional, lean)
 
-For Android, mobile-mcp (Mobile Next) via opencode `mcp` config; pinned
-version, telemetry off, timeout raised for npx cold start:
+For Android, mobile-mcp (Mobile Next) via opencode `mcp` config: pinned
+version, telemetry off, startup timeout raised for the npx cold start.
 
 ```json
 "mcp": {
-  "mobile-mcp": {
-    "type": "local",
-    "command": ["npx", "-y", "@mobilenext/mobile-mcp@1.0.11"],
-    "environment": { "MOBILEMCP_DISABLE_TELEMETRY": "1" },
-    "enabled": true,
-    "timeout": 20000
+  "servers": {
+    "mobile-mcp": {
+      "type": "local",
+      "command": ["npx", "-y", "@mobilenext/mobile-mcp@1.0.11"],
+      "environment": { "MOBILEMCP_DISABLE_TELEMETRY": "1" },
+      "timeout": { "startup": 20000 }
+    }
   }
 }
 ```
 
-MCP tools load at session start, restart the agent after wiring.
+This is the opencode v2 shape (`mcp.servers`, `timeout` as an object). Older
+builds take the flat form: `"mcp": {"mobile-mcp": {... "enabled": true,
+"timeout": 20000}}`. Reload the agent after wiring (`/reload` in v2).
 
-Fallback bundled in this skill: `scripts/uitap.py`, an adb + uiautomator
-device driver. Verbs: dump-labels, find, tap, wait, wait-gone, wait-stable,
-scroll-to, text (--into, --clear), clear, key, swipe, shot, screen, selftest,
-version. Selectors: substring, --exact, --regex, --id, --package, --nth, and
-position ordering (--topmost, --bottommost, --leftmost, --rightmost).
-Reliability: taps land on the nearest clickable ancestor, --retry and
---dry-run, --expect assertions after a tap, transient-error tolerance while
-polling, and gestures hide the open keyboard first. Globals: -s, --verbose,
---log, --json. Exit codes: 0 hit, 1 miss or timeout, 2 device or usage error.
-Android-only and framework-agnostic: works with any app that exposes
-accessibility labels (Flutter, Compose, native Views, React Native) and falls
-back to raw-coordinate taps for canvas-only apps. Needs python3 and adb on
-PATH.
+Two bundled drivers share one contract (single file, argparse, exit codes
+0/1/2, a `selftest` that needs no target): `scripts/uitap.py` (Android, adb +
+uiautomator) and `scripts/webtap.py` (web, Playwright). Full verb lists,
+flags, evidence layout, and traps: README "Device driver" and "Web driver".
 
-Web targets use `scripts/webtap.py` (v0.1.1, bundled since skill v0.3.0),
-the Playwright counterpart with the same contract (single file, argparse,
-exit codes 0/1/2). Verbs mirror uitap.py (dump-labels, find, tap, wait,
-wait-gone, wait-stable, scroll-to, text, clear, key, shot, screen, selftest,
-version) and add web-only ones: goto, url, title, console, network, flow.
-Selectors: accessible-name substring, --exact, --regex, --case-sensitive,
---role, --id (CSS), --within, --nth, position ordering. Strict mode: multiple
-matches are a miss unless --nth or a position flag narrows them. The session
-is stateless per command with a storage-state file (.webtap/state.json); DOM
-commands reopen the last visited URL automatically, and in-memory page state
-(form fields, JS variables) does not survive between commands, so use
-`flow <file.json>` for multi-step acceptance: one browser, per-step evidence
-under .webtap/evidence/, first non-zero step aborts. Needs python3 3.9+ and
-`pip install playwright && playwright install chromium`. `.webtap/` holds
-credential-adjacent state: gitignore it in target projects.
+- Android: framework-agnostic via accessibility labels (Flutter, Compose,
+  Views, React Native), raw-coordinate fallback. `-s/--serial`,
+  `--verbose`, `--log` work on either side of the verb; `--json` exists only
+  on `find` and `dump-labels`. Needs python3 and adb.
+- Web: accessible-name selectors with strict mode (multiple matches are a
+  miss unless `--nth` or a position flag narrows them). Stateless per
+  command with a storage-state file (`.webtap/state.json`); use
+  `flow <file.json>` for multi-step acceptance (one browser, per-step
+  evidence, first non-zero step aborts). Needs python3 3.9+ and
+  `pip install playwright && playwright install chromium`.
+- `.webtap/state.json` is credential material: gitignore `.webtap/` in
+  target projects. Evidence receipts are release-gating artifacts, not logs.
 
 ## Bundled references (load on demand)
 
