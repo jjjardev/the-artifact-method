@@ -66,7 +66,7 @@ import time
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -132,7 +132,7 @@ LONG_FLAGS = [
     "expect-body", "max-redirects", "format", "element", "pixels", "since",
     "lines", "filter", "state", "browser", "log", "evidence-name", "dialog",
     "serial", "retry", "retry-delay", "expect-timeout", "distance",
-    "duration", "length", "max", "xy", "json", "tree", "dry-run", "clear",
+    "duration", "length", "max", "direction", "limit", "xy", "json", "tree", "dry-run", "clear",
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle",
 ]
@@ -1024,6 +1024,20 @@ def selftest():
           "compound client_secret redacted (uitap round-4)")
     check("hunter2spaced" not in redact_text("token = hunter2spaced"),
           "spaced equals redacted (uitap round-4)")
+
+    # Debloat round: every parser flag must be in LONG_FLAGS, or its value is
+    # redacted as if secret (--direction regression).
+    _opts = set()
+    _stack = [build_parser()]
+    while _stack:
+        _p = _stack.pop()
+        for _a in _p._actions:
+            _opts.update(o[2:] for o in _a.option_strings if o.startswith("--"))
+            if isinstance(_a, argparse._SubParsersAction):
+                _stack.extend(_a.choices.values())
+    check(_opts - {"help"} <= set(LONG_FLAGS), "LONG_FLAGS covers every parser flag (uitap)")
+    check(redact_argv(["scroll-to", "--direction", "down", "Foo"])[2] == "down",
+          "--direction value not redacted (uitap)")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -1317,20 +1331,7 @@ def cmd_tap(args, serial, log):
             print(f"tapped {sel.describe()} at ({x},{y})")
             log.write(f"tap {sel.describe()} -> ({x},{y}) attempt {attempt}")
             if args.expect:
-                esc = selector_namespace(
-                    label=args.expect,
-                    exact=args.expect_exact,
-                    regex=args.expect_regex,
-                    case_sensitive=args.case_sensitive,
-                )
-                ok, _ = wait_match(serial, Selector(esc), args.expect_timeout, 0.5)
-                if ok:
-                    print(f"expect ok: {args.expect!r} present")
-                    log.write(f"expect {args.expect!r} -> ok")
-                    return 0
-                print(f"EXPECT FAILED: {args.expect!r} not present after {args.expect_timeout}s", file=sys.stderr)
-                log.write(f"expect {args.expect!r} -> failed")
-                return 1
+                return _expect_after(args, serial, log)
             return 0
         last_reason = f"no node matching {sel.describe()}"
         if attempt < args.retry:
@@ -1834,6 +1835,25 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
         fh.write("\n".join(lines))
 
 
+def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, log, line, log_line):
+    """Write the step receipt + flow summary for an early (pre-run) failure."""
+    failed = _failed_entry(number, argv)
+    failed["error"] = reason
+    os.makedirs(os.path.join(root, f"step-{number:02d}"), exist_ok=True)
+    try:
+        with open(os.path.join(root, f"step-{number:02d}", "receipt.json"), "w", encoding="utf-8") as fh:
+            json.dump(failed, fh, ensure_ascii=False, indent=2)
+    except OSError:
+        pass
+    try:
+        write_flow_summary(root, [failed], total, time.time() - started, flow_file, serial)
+    except OSError as exc:
+        print(f"warning: flow summary failed: {exc}", file=sys.stderr)
+    print(f"{line} | evidence: {root}")
+    log.write(log_line)
+    return 2
+
+
 def cmd_flow(args, serial, log):
     parser = build_parser()
     root = os.path.join(
@@ -1851,23 +1871,10 @@ def cmd_flow(args, serial, log):
         steps = load_flow(args.file)
     except AdbError as exc:
         reason = redact_text(str(exc))
-        failed = _failed_entry(1, [])
-        failed["error"] = reason
-        os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
-        try:
-            with open(os.path.join(root, "step-01", "receipt.json"), "w", encoding="utf-8") as fh:
-                json.dump(failed, fh, ensure_ascii=False, indent=2)
-        except OSError:
-            pass
         print(f"ERROR: {reason}", file=sys.stderr)
-        try:
-            write_flow_summary(root, [failed], 1, time.time() - started,
-                               args.file, serial)
-        except OSError as exc2:
-            print(f"warning: flow summary failed: {exc2}", file=sys.stderr)
-        print(f"flow FAILED (invalid flow file) | evidence: {root}")
-        log.write("flow FAILED (invalid flow file)")
-        return 2
+        return _flow_fail(root, 1, [], reason, 1, started, args.file, serial, log,
+                          "flow FAILED (invalid flow file)",
+                          "flow FAILED (invalid flow file)")
     # Pre-flight: validate EVERY step before executing any of them, so a
     # typo in step 9 cannot run steps 1-8 (with side effects) first.
     # Argparse's own error text is captured and discarded: it echoes raw
@@ -1898,45 +1905,20 @@ def cmd_flow(args, serial, log):
                 "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
                 else type(step).__name__)
             print(f"ERROR: step {number}: invalid step {shown}: {reason}", file=sys.stderr)
-            failed = _failed_entry(number, argv)
-            failed["error"] = reason
-            os.makedirs(os.path.join(root, f"step-{number:02d}"), exist_ok=True)
-            try:
-                with open(os.path.join(root, f"step-{number:02d}", "receipt.json"),
-                          "w", encoding="utf-8") as fh:
-                    json.dump(failed, fh, ensure_ascii=False, indent=2)
-            except OSError:
-                pass
-            try:
-                write_flow_summary(root, [failed], len(steps),
-                                   time.time() - started, args.file, serial)
-            except OSError as exc:
-                print(f"warning: flow summary failed: {exc}", file=sys.stderr)
-            print(f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed) | evidence: {root}")
-            log.write(f"flow FAILED at step {number} (invalid step)")
-            return 2
+            return _flow_fail(root, number, argv, reason, len(steps), started,
+                              args.file, serial, log,
+                              f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)",
+                              f"flow FAILED at step {number} (invalid step)")
         parsed_steps.append((argv, step_args))
     try:
         serial = resolve_serial(serial)
     except AdbError as exc:
         reason = redact_text(f"cannot resolve device: {exc}")
-        failed = _failed_entry(1, [])
-        failed["error"] = reason
-        os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
-        try:
-            with open(os.path.join(root, "step-01", "receipt.json"), "w", encoding="utf-8") as fh:
-                json.dump(failed, fh, ensure_ascii=False, indent=2)
-        except OSError:
-            pass
         print(f"ERROR: {reason}", file=sys.stderr)
-        try:
-            write_flow_summary(root, [failed], len(steps),
-                               time.time() - started, args.file, serial)
-        except OSError as exc2:
-            print(f"warning: flow summary failed: {exc2}", file=sys.stderr)
-        print(f"flow FAILED at step 1 of {len(steps)} (0/1 run steps passed) | evidence: {root}")
-        log.write("flow FAILED (cannot resolve device)")
-        return 2
+        return _flow_fail(root, 1, [], reason, len(steps), started, args.file,
+                          serial, log,
+                          f"flow FAILED at step 1 of {len(steps)} (0/1 run steps passed)",
+                          "flow FAILED (cannot resolve device)")
     index = []
     rc_total = 0
     for number, (argv, step_args) in enumerate(parsed_steps, 1):

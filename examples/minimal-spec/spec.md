@@ -6,7 +6,7 @@
 | Status | FROZEN (revision 1) |
 | Decisions | 2 (D1 to D2), 0 OPEN |
 | Completeness at draft | 100% |
-| Skill version | 0.6.3 |
+| Skill version | 0.6.8 |
 | Author | fixture |
 
 ## 0. How to Read This Spec

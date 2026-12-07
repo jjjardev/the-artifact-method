@@ -103,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -506,7 +506,7 @@ LONG_FLAGS = [
     "expect-body", "max-redirects", "format", "element", "pixels", "since",
     "lines", "filter", "state", "browser", "log", "evidence-name", "dialog",
     "serial", "retry", "retry-delay", "expect-timeout", "distance",
-    "duration", "length", "max", "xy", "json", "tree", "dry-run", "clear",
+    "duration", "length", "max", "direction", "limit", "xy", "json", "tree", "dry-run", "clear",
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle",
 ]
@@ -1519,7 +1519,7 @@ def cmd_goto(args, s):
     return 0
 
 
-def cmd_url(args, s):
+def _goto_or_prime(args, s):
     if getattr(args, "url", None) == "":
         raise WebtapError("url must not be empty")
     if args.url:
@@ -1532,21 +1532,16 @@ def cmd_url(args, s):
             raise WebtapError(f"cannot reopen last URL: {s._prime_error}")
     else:
         raise WebtapError("no URL: pass one or run goto first")
+
+
+def cmd_url(args, s):
+    _goto_or_prime(args, s)
     print(redact_url(s.page.url))
     return 0
 
 
 def cmd_title(args, s):
-    if getattr(args, "url", None) == "":
-        raise WebtapError("url must not be empty")
-    if args.url:
-        navigate(s, join_url(s.cfg.get("base_url"), args.url), s.cfg["timeout_default"])
-    elif s.last_url():
-        s.prime()
-        if getattr(s, "_prime_error", None):
-            raise WebtapError(f"cannot reopen last URL: {s._prime_error}")
-    else:
-        raise WebtapError("no URL: pass one or run goto first")
+    _goto_or_prime(args, s)
     print(redact_text(s.page.title()))
     return 0
 
@@ -2368,6 +2363,26 @@ def write_flow_summary(root, index, steps_total, duration, flow_path):
         fh.write("\n".join(lines))
 
 
+def _flow_fail(s, root, failed, total, started, flow_file, verdict):
+    """Write the step receipt + flow summary for an early (pre-run) failure."""
+    os.makedirs(os.path.join(root, f"step-{failed['step']:02d}"), exist_ok=True)
+    try:
+        with open(os.path.join(root, f"step-{failed['step']:02d}", "receipt.json"),
+                  "w", encoding="utf-8") as fh:
+            json.dump(failed, fh, ensure_ascii=False, indent=2)
+    except OSError:
+        pass
+    if s.cfg.get("evidence_enabled", True):
+        try:
+            write_flow_summary(root, [failed], total, time.time() - started, flow_file)
+        except OSError as exc:
+            print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
+    where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
+    print(verdict + where)
+    s.log.write(verdict)
+    return 2
+
+
 def cmd_flow(args, s):
     parser = build_parser()
     stamp = time.strftime("flow-%Y%m%d-%H%M%S")
@@ -2385,23 +2400,9 @@ def cmd_flow(args, s):
         reason = redact_text(str(exc))
         failed = {"step": 1, "cmd": "?", "argv": [], "exit": 2, "duration_s": 0.0,
                   "dir": "step-01", "error": reason}
-        os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
-        try:
-            with open(os.path.join(root, "step-01", "receipt.json"), "w", encoding="utf-8") as fh:
-                json.dump(failed, fh, ensure_ascii=False, indent=2)
-        except OSError:
-            pass
         print(f"ERROR: {reason}", file=sys.stderr)
-        if s.cfg.get("evidence_enabled", True):
-            try:
-                write_flow_summary(root, [failed], 1, time.time() - started, args.file)
-            except OSError as exc:
-                print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
-        verdict = "flow FAILED (invalid flow file)"
-        where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
-        print(verdict + where)
-        s.log.write(verdict)
-        return 2
+        return _flow_fail(s, root, failed, 1, started, args.file,
+                          "flow FAILED (invalid flow file)")
     # Pre-flight: validate EVERY step before executing any of them (and
     # before prime() navigates anywhere), so a typo in step 9 cannot run
     # steps 1-8 first. Argparse error text is captured/discarded: it echoes
@@ -2436,24 +2437,8 @@ def cmd_flow(args, s):
             failed = {"step": number, "cmd": cmd_name, "argv": redact_argv(argv),
                       "exit": 2, "duration_s": 0.0, "dir": f"step-{number:02d}",
                       "error": reason}
-            os.makedirs(os.path.join(root, f"step-{number:02d}"), exist_ok=True)
-            try:
-                with open(os.path.join(root, f"step-{number:02d}", "receipt.json"),
-                          "w", encoding="utf-8") as fh:
-                    json.dump(failed, fh, ensure_ascii=False, indent=2)
-            except OSError:
-                pass
-            if s.cfg.get("evidence_enabled", True):
-                try:
-                    write_flow_summary(root, [failed], len(steps),
-                                       time.time() - started, args.file)
-                except OSError as exc:
-                    print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
-            verdict = f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)"
-            where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
-            print(verdict + where)
-            s.log.write(verdict)
-            return 2
+            return _flow_fail(s, root, failed, len(steps), started, args.file,
+                              f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)")
         parsed_steps.append((argv, step_args))
     first = steps[0].get("cmd") if isinstance(steps[0], dict) else None
     if str(first).strip().lower().replace("_", "-") not in ("goto", "url", "title"):
@@ -3580,6 +3565,20 @@ def selftest():
     _vout = _vbuf.getvalue()
     check(_vout.index("name='Save'") < _vout.index("Save changes") < _vout.index("name=''"),
           "verbose ranking: exact, substring, then unnamed")
+
+    # Debloat round: every parser flag must be in LONG_FLAGS, or its value is
+    # redacted as if secret (--limit regression).
+    _opts = set()
+    _stack = [build_parser()]
+    while _stack:
+        _p = _stack.pop()
+        for _a in _p._actions:
+            _opts.update(o[2:] for o in _a.option_strings if o.startswith("--"))
+            if isinstance(_a, argparse._SubParsersAction):
+                _stack.extend(_a.choices.values())
+    check(_opts - {"help"} <= set(LONG_FLAGS), "LONG_FLAGS covers every parser flag (webtap)")
+    check(redact_argv(["dump-labels", "--limit", "5"]) == ["dump-labels", "--limit", "5"],
+          "--limit value not redacted (webtap)")
 
     print(f"selftest ok ({checks} checks)")
 

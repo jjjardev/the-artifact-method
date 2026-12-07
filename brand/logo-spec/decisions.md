@@ -2,10 +2,10 @@
 
 Project: The Artifact Method — logo
 Started: 2026-12-07
-Skill version: 0.6.7
-Completeness history: R1 55% → R2 59% → R3 76% → R4 74% → R5 100% → freeze 100% → D47 refinement 100%
+Skill version: 0.6.8
+Completeness history: R1 55% → R2 59% → R3 76% → R4 74% → R5 100% → freeze 100% → D47 refinement 100% → D49 hygiene 100%
 Status: FROZEN
-Decisions: 48 total, 4 OPEN
+Decisions: 49 total, 4 OPEN
 
 - D1 [DECIDED] Master artwork is hand-authored vector SVG with no embedded raster images or outlined-font dependency for the mark — source: seed
 - D2 [DECIDED] Deliverables are a primary tile mark, a horizontal wordmark lockup, a single-colour mono variant, and a favicon copy of the mark — source: seed
@@ -55,3 +55,4 @@ Decisions: 48 total, 4 OPEN
 - D46 [DECIDED] Final logo approved and frozen: polished Concept C is the final logo; freeze waiver for D7, D8, D30, D31 — integration approved for README header, repo avatar/social preview — source: review
 - D47 [DECIDED] Refinement: arrows slimmer and sharper (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match), superseding the chunky round-capped execution — source: review
 - D48 [DELEGATED] Production refinement: crop mark viewBox to the document, widen chevron pitch to 64 with stroke 16, notch the right page edge at the arrow row, shrink the fold, true single-ink mono via even-odd holes, alpha-preserved PNG exports — fresh-eyes audits measured the 32px collapse (AC-1 fail) and flattened PNGs; rationale: make the selected mark pass its own ACs at favicon size — source: review rounds, round 4 logo audit
+- D49 [DELEGATED] Repo hygiene: logo spec trio moved `spec/` → `brand/logo-spec/` so this repo's own dogfood trio no longer squats on the Stage 0/1 output path agents write to (`./spec/` resume trap in SKILL modes, verifier default dir); PNG exports remain repo deliverables (D21) but are excluded from the release zip — source: review rounds, round 5 debloat audit

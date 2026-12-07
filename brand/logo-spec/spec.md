@@ -3,10 +3,10 @@
 | Artifact | Vector logo for The Artifact Method (skill/repo branding) |
 |---|---|
 | Date | 2026-12-07 |
-| Status | FROZEN (revision 7) |
-| Decisions | 48 (D1 to D48), 4 OPEN |
+| Status | FROZEN (revision 8) |
+| Decisions | 49 (D1 to D49), 4 OPEN |
 | Completeness at draft | 100% |
-| Skill version | 0.6.7 |
+| Skill version | 0.6.8 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec
@@ -17,7 +17,7 @@ Written for the designer/agent that will produce and refine this logo, and for t
 - Lines beginning `NOTE:` are Oracle review annotations. The Scribe enumerates every NOTE and revises; the human does not edit normative text directly.
 - OPEN markers are unresolved. Do not integrate the artwork (README header, social preview, avatar) while OPEN items exist unless the Oracle records a waiver.
 - MUST, SHOULD, and MAY follow RFC 2119.
-- Revision 7 applies the measured production refinement: cropped viewBox, wider chevron pitch (64) at stroke 16, a notch in the right page edge the third chevron points into, smaller fold, true single-ink mono, alpha-preserved PNGs. (D48) Revision 6 is an Oracle-directed refinement of the frozen artwork: slimmer, sharper arrows (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match). (D47) Revision 5 froze this spec: the Oracle approved polished Concept C as the final logo (D46), waiving D7/D8/D30/D31 at freeze. Revision 4 selected Concept C (black document silhouette, white triple-arrow row) and polished it (D43) (D45). Revision 3 superseded the revision-2 executions (rejected, D39) with the triple-arrow direction (D40) (D42) (D34) (D28); palette is decided black-and-white (D41, superseding D30) and personality bold/minimal (D44, superseding D31).
+- Revision 8 is debloat-round repo hygiene: this trio moved from `spec/` to `brand/logo-spec/` so it no longer squats on the Stage 0/1 output path (`./spec/` resume trap, verifier default dir), and the PNG exports remain repo deliverables but are excluded from the release zip. (D49) Revision 7 applies the measured production refinement: cropped viewBox, wider chevron pitch (64) at stroke 16, a notch in the right page edge the third chevron points into, smaller fold, true single-ink mono, alpha-preserved PNGs. (D48) Revision 6 is an Oracle-directed refinement of the frozen artwork: slimmer, sharper arrows (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match). (D47) Revision 5 froze this spec: the Oracle approved polished Concept C as the final logo (D46), waiving D7/D8/D30/D31 at freeze. Revision 4 selected Concept C (black document silhouette, white triple-arrow row) and polished it (D43) (D45). Revision 3 superseded the revision-2 executions (rejected, D39) with the triple-arrow direction (D40) (D42) (D34) (D28); palette is decided black-and-white (D41, superseding D30) and personality bold/minimal (D44, superseding D31).
 
 ## 1. Goals and Non-Goals
 
@@ -56,7 +56,7 @@ Final assets (regenerated from the selected Concept C at freeze):
 | `assets/logo-reversed.svg` | 512×512, transparent | White silhouette for dark grounds (D18) (D23) |
 | `assets/logo-lockup-reversed.svg` | 1400×512 lockup | Reversed lockup for dark grounds (D18) |
 | `assets/favicon.svg` | 512×512 | Favicon copy of the primary mark (D2) |
-| `assets/png/logo-mark-{512,256,128}.png`, `assets/png/logo-lockup-1400.png` | raster exports | PNG exports of the above (D21) |
+| `assets/png/logo-mark-{512,256,128}.png`, `assets/png/logo-lockup-1400.png` | raster exports | PNG exports of the above (D21); repo deliverables, excluded from the release zip (D49) |
 
 Colour tokens (black-and-white theme, superseding the navy/amber palette of D4/D30): ink `#000000`, paper `#FFFFFF`, fold grey `#8E9AAF`. (D41) Geometry lives on a 512-unit grid; any tile corner radius is 112 units. (D5) (D11)
 
@@ -133,6 +133,7 @@ Production sequence (each step gated by the spec, not by taste alone):
 - D46 Final logo approved and frozen; freeze waiver for D7, D8, D30, D31 — source: review
 - D47 Slimmer, sharper arrows (mitered, thinner); lines slimmed to match — source: review
 - D48 Production refinement: cropped viewBox, pitch 64/stroke 16, edge notch, smaller fold, true mono, alpha PNGs — source: review rounds
+- D49 Repo hygiene: trio moved `spec/` → `brand/logo-spec/`; PNGs stay in the repo, excluded from the release zip — source: review rounds
 
 ## 7. Acceptance Criteria
 

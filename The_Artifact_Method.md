@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.7
+**Version:** 1.7.8
 **Date:** 2026-12-07
-**Tooling:** skill 0.6.7 (uitap.py 0.3.0, webtap.py 0.2.2), Stage 0/1 interview built in (protocol v0.1.3)
+**Tooling:** skill 0.6.8 (uitap.py 0.3.1, webtap.py 0.2.3), Stage 0/1 interview built in (protocol v0.1.3)
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -335,7 +335,7 @@ framework-agnostic.
 Both paths are harness-equivalent for black-box flows; the MCP path remains to be
 exercised in a future session (§13).
 
-Web targets bind the same stage to `scripts/webtap.py` (v0.2.2, bundled since
+Web targets bind the same stage to `scripts/webtap.py` (v0.2.3, bundled since
 skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
@@ -677,11 +677,14 @@ method, and that is a real case, recorded here as fact:
   smoke coverage); `v0.6.6` branding/adoption pass (landing restructure,
   driver manuals to `docs/`, minimal example trio); `v0.6.7` logo production
   refinement (cropped viewBox, chevron pitch/stroke, edge notch, true mono,
-  alpha PNGs — spec D48/revision 7).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.7` (no `v0.5.0` tag; skill v0.5.0
+  alpha PNGs — spec D48/revision 7); `v0.6.8` context debloat (Scribe
+  protocol and Target bridge extracted from `SKILL.md` to `references/`
+  behind MUST-load stubs, chat-edition prompt sync check, redaction
+  flag-table fix; uitap 0.3.1, webtap 0.2.3).
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.8` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.0 and `webtap.py` 0.2.2 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 104, 196, 27, 34 respectively at v0.6.7);
+- Tools: `uitap.py` 0.3.1 and `webtap.py` 0.2.3 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 106, 198, 27, 34 respectively at v0.6.8);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by

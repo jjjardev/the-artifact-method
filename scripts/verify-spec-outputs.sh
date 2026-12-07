@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verify TAM Stage 0/1 outputs (see SKILL.md "Stages 0/1" for the
+# Verify TAM Stage 0/1 outputs (see references/scribe-protocol.md for the
 # authoring rules this checks structurally).
 # Usage: scripts/verify-spec-outputs.sh [spec-dir]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.

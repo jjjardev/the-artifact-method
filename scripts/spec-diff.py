@@ -499,11 +499,6 @@ def _num_list(value):
             for x in value.split(",") if x.strip()}
 
 
-USAGE = ("usage: spec-diff.py [SPEC_DIR] [--since N] [--snapshot FILE] "
-         "[--save-snapshot FILE] [--allow-open N,N] [--allow-uncited N,N] "
-         "[--strict] [--json]")
-
-
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "selftest":

@@ -1,0 +1,65 @@
+# Target bridge
+
+Loaded on demand: `SKILL.md` carries only a stub for this section. Read this
+file before Stage 6b/7 work: MCP wiring, either driver, or any flow/evidence
+run. For verbs and flags, agents read `<driver> --help`; `docs/uitap.md` and
+`docs/webtap.md` are the human walkthroughs.
+
+## Target bridge (optional, lean)
+
+For Android, mobile-mcp (Mobile Next) via opencode `mcp` config: pinned
+version, telemetry off, startup timeout raised for the npx cold start.
+
+```json
+"mcp": {
+  "servers": {
+    "mobile-mcp": {
+      "type": "local",
+      "command": ["npx", "-y", "@mobilenext/mobile-mcp@1.0.11"],
+      "environment": { "MOBILEMCP_DISABLE_TELEMETRY": "1" },
+      "timeout": { "startup": 20000 }
+    }
+  }
+}
+```
+
+This is the opencode v2 shape (`mcp.servers`, `timeout` as an object). Older
+builds take the flat form: `"mcp": {"mobile-mcp": {... "enabled": true,
+"timeout": 20000}}`. Reload the agent after wiring (`/reload` in v2).
+
+Two bundled drivers share one contract (single file, argparse, exit codes
+0/1/2, a `selftest` that needs no target): `scripts/uitap.py` (Android, adb +
+uiautomator) and `scripts/webtap.py` (web, Playwright). For verbs and flags,
+agents read `<driver> --help`; for evidence layout and traps, that help text
+and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
+
+- Android: framework-agnostic via accessibility labels (Flutter, Compose,
+  Views, React Native), raw-coordinate fallback. `-s/--serial`,
+  `--verbose`, `--log` work on either side of the verb; `--json` exists only
+  on `find` and `dump-labels`. Needs python3 and adb.
+- Web: accessible-name selectors with strict mode (multiple matches are a
+  miss unless `--nth` or a position flag narrows them). Stateless per
+  command with a storage-state file (`.webtap/state.json`); use
+  `flow <file.json>` for multi-step acceptance (one browser, per-step
+  evidence, first non-zero step aborts). Native dialogs are auto-dismissed
+  unless `--dialog accept` (or a flow step's `"dialog": "accept"`) is set —
+  required for `confirm()`-gated submits. The raw `http` verb checks
+  HTTP-level expectations (e.g. a CSRF-less POST expecting 419) through the
+  browser context: redirects unfollowed by default, `--expect-status`/
+  `--expect-body` gate the exit code. Needs python3 3.9+ and
+  `pip install playwright && playwright install chromium`.
+- `.webtap/` is credential material (see AGENTS template): gitignore it.
+  Evidence receipts are release-gating artifacts, not logs.
+
+Same verb names, different semantics — the parity traps:
+
+| Verb / flag | Android (`uitap.py`) | Web (`webtap.py`) |
+|---|---|---|
+| `wait` / `tap --expect` | **presence** in the accessibility tree | **visibility** on the page |
+| `scroll-to` | swipe loop until found (`--max`) | one-shot scroll-into-view (first match) |
+| `--id` | Android resource-id (exact, or `--regex`) | CSS selector (`--regex` with `--id` is rejected) |
+| multiple matches | silently takes the first | strict miss unless `--nth`/position narrows — exceptions: `wait` passes when any match is visible, `scroll-to` takes the first, `text/clear --into` pick the first form control |
+| `text --into` / `clear` | `text --into` taps the first EditText/TextField hit (else first hit) and settle-waits; `clear` has NO `--into` (focused field only, `--length`). Focused (no-`--into`) typing/clearing with nothing focused exits 2 on both | picks the first form control among matches; `clear` takes `--into`; focused typing with nothing focused exits 2 |
+| `wait-stable --save` | accessibility XML | ARIA snapshot text (values redacted) |
+| `find --json` | `{text,desc,id,class,package,clickable,enabled,focusable,focused,bounds:[x1,y1,x2,y2],center}` | `{role,name,tag,bounds:[x,y,w,h] or null}` (null = hidden/no box) |
+

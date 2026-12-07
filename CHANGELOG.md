@@ -3,6 +3,41 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [Unreleased]
+
+## [0.6.8] - 2026-12-07
+
+### Changed
+- Context debloat: the Scribe protocol and the Target bridge moved out of
+  `SKILL.md` into `references/scribe-protocol.md` and
+  `references/target-bridge.md` behind MUST-load stubs (SKILL.md
+  21,354 → 11,860 bytes, ~5,338 → ~2,965 tokens on every non-Stage 0/1 load).
+  The Freeze Gate now imperatively requires a `verify-spec-outputs.sh` PASS
+  before FROZEN is announced, and the interview loop points at
+  `references/expert-defaults.md` where defaults are constructed.
+- Prompt sync check (`tests/prompt_sync_check.py`, 24 checks): pins the chat
+  edition to the file-based protocol — version stamps, 6-round/90-question
+  caps, concern weights, decision entry format, waiver form, meter formula,
+  and spec section order must agree in both copies.
+- Hygiene: example trio version 0.6.3 → 0.6.8; logo spec trio moved
+  `spec/` → `brand/logo-spec/` (spec D49; the repo's dogfood trio no longer
+  squats on the `./spec/` path Stage 0/1 writes to); release ceremony codified
+  in `RELEASE.md`, with logo PNGs excluded from the release zip (they remain
+  in the repo).
+
+### Fixed
+- Redaction flag tables in both drivers were missing `--direction` (uitap)
+  and `--limit` (webtap), so their values were over-redacted as if secret in
+  evidence receipts. Added to `LONG_FLAGS` in both, plus selftests asserting
+  every parser flag is covered (uitap 104 → 106 checks, webtap 196 → 198).
+
+### Internal
+- Micro-dedupes, no behaviour change intended: uitap label-path taps reuse
+  `_expect_after` (flow receipts now carry `_flow_error` on that path);
+  webtap `url`/`title` share `_goto_or_prime`; both `cmd_flow`s share an
+  internal `_flow_fail` for early failures; spec-diff's unused `USAGE`
+  constant removed.
+
 ## [0.6.7] - 2026-12-07
 
 ### Changed
