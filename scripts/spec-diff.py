@@ -108,6 +108,8 @@ def waiver_map(decisions):
     Returns (waived_numbers, waiver_numbers).
     """
     waived, waivers = set(), set()
+    neg_after = re.compile(
+        r"\b(reject\w*|denied|refus\w*|declined|not granted|not approved|still open)\b", re.I)
     for n, d in decisions.items():
         status = d["status"].upper()
         if status.startswith("OPEN") and "WAIV" in status:
@@ -115,15 +117,22 @@ def waiver_map(decisions):
             continue
         if status.startswith("OPEN"):
             continue  # an OPEN decision never waives itself or others
-        for m in re.finditer(r"waiv\w*\s+for\s+D(\d+)", d["text"], re.I):
-            target = int(m.group(1))
-            if target >= n:
-                continue  # must be a later decision, not self/earlier
-            tail = d["text"][m.end():m.end() + 40]
-            if re.search(r"\breject", tail, re.I):
-                continue  # "waiver for D1 rejected" waives nothing
-            waived.add(target)
-            waivers.add(n)
+        text = d["text"]
+        # Canonical multi-target form: "waiver for D<a>, D<b> and D<c>"
+        for m in re.finditer(r"waiv\w*\s+for\s+((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", text, re.I):
+            prefix = text[max(0, m.start() - 24):m.start()]
+            if re.search(r"\b(no|not|never|rejected|denied)\s*$", prefix, re.I):
+                continue  # "Rejected waiver for D1" / "No waiver for D1"
+            seg_end = text.find("— source", m.start())
+            after_list = text[m.end():seg_end if seg_end != -1 else len(text)]
+            if neg_after.search(after_list):
+                continue  # "waiver for D1, D2 rejected" / "…finally rejected"
+            for tm in re.finditer(r"D(\d+)", m.group(1)):
+                target = int(tm.group(1))
+                if target >= n:
+                    continue  # must be a later decision, not self/earlier
+                waived.add(target)
+                waivers.add(n)
     return waived, waivers
 
 
@@ -437,6 +446,24 @@ def selftest():
         expect(quiet(fixture(td, earlier, header + "- G-1. goal. (D2)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "earlier decision cannot waive a later OPEN")
+        # Canonical multi-target waiver waives every listed decision
+        multi_dec = ("# log\n"
+                     "- D1 [OPEN] a - source: Q1\n"
+                     "- D2 [OPEN] b - source: Q2\n"
+                     "- D3 [DECIDED] Freeze waiver for D1, D2 - waived for v1; source: freeze gate\n")
+        multi_spec = header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n"
+        expect(quiet(fixture(td, multi_dec, multi_spec), None, None, None,
+                       set(), set(), False, False) == 0,
+               "multi-target waiver waives all listed decisions")
+        # Broader negations must not waive
+        for neg_text in ("Waiver for D1 not granted", "Waiver for D1 denied",
+                         "Rejected waiver for D1", "No waiver for D1",
+                         "Waiver for D1 was discussed at length and finally rejected"):
+            neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
+                       f"- D2 [DECIDED] {neg_text} - source: Q2\n")
+            expect(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
+                           set(), set(), False, False) == 1,
+                   f"negated waiver does not waive: {neg_text[:28]}")
         # Out-of-scope waiver decision must not warn/fail under --strict
         expect(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
                        2, None, None, set(), set(), True, False) == 0,

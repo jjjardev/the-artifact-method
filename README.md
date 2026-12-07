@@ -120,7 +120,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.4) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.5) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -254,9 +254,10 @@ plus the `playwright` package.
   ordering (`--topmost`, `--bottommost`, `--leftmost`, `--rightmost`).
 - Strict mode: multiple matches are a miss, not a guess
   (`MISS: 2 matches ...; use --nth`), unlike uitap.py which takes the first.
-  One documented exception: `text --into`/`clear --into` pick the first form
-  control among matches. Relative URLs (`goto /x`, `http /void`) need a
-  `base_url` (`.webtap.json` or `WEBTAP_BASE_URL`).
+  Documented exceptions: `wait` passes when any match is visible,
+  `scroll-to` takes the first match, and `text --into`/`clear --into` pick
+  the first form control among matches. Relative URLs (`goto /x`,
+  `http /void`) need a `base_url` (`.webtap.json` or `WEBTAP_BASE_URL`).
 - Session model: stateless per command with a storage-state file
   (`.webtap/state.json`) so cookies and localStorage survive between
   commands. DOM commands reopen the last visited URL automatically; page
@@ -330,7 +331,7 @@ only); a status-level check is a step like
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.4). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.5). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a

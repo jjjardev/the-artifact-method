@@ -184,13 +184,19 @@ if dec_text:
             continue
         if _s.upper().startswith("OPEN"):
             continue  # an OPEN decision never waives anything
-        for _m in re.finditer(r"waiv\w*\s+for\s+D(\d+)", _rest, re.I):
-            _target = int(_m.group(1))
-            if _target >= _num:
+        for _m in re.finditer(r"waiv\w*\s+for\s+((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", _rest, re.I):
+            _prefix = _rest[max(0, _m.start() - 24):_m.start()]
+            if re.search(r"\b(no|not|never|rejected|denied)\s*$", _prefix, re.I):
                 continue
-            if re.search(r"\breject", _rest[_m.end():_m.end() + 40], re.I):
+            _seg_end = _rest.find("— source", _m.start())
+            _after = _rest[_m.end():_seg_end if _seg_end != -1 else len(_rest)]
+            if re.search(r"\b(reject\w*|denied|refus\w*|declined|not granted|not approved|still open)\b", _after, re.I):
                 continue
-            waived_nums.add(_target)
+            for _tm in re.finditer(r"D(\d+)", _m.group(1)):
+                _target = int(_tm.group(1))
+                if _target >= _num:
+                    continue
+                waived_nums.add(_target)
 waived = bool(waived_nums)
 unwaived = [n for n in open_nums if n not in waived_nums]
 if oq_text is None:

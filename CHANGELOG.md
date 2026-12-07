@@ -3,6 +3,22 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [0.6.5] - 2026-12-07
+
+### Fixed
+- Review round 4 (four read-only subagents): waiver recognition now handles
+  the canonical multi-target form and broader negations ("not granted",
+  "denied", "refused", leading "No/Rejected waiver for …") in both spec
+  tools; flow preflight also compiles selector/expect regexes and rejects
+  empty selectors/URLs, negative limits/timeouts/intervals, and invalid
+  http timeout/redirect values before any step executes; preflight error
+  reasons are scrubbed of unquoted values too; dialog warnings fire exactly
+  once per step (never duplicated at flow level, never skipped on prime
+  failure); return-1 verdicts (wait/http/expect) record an error for flow
+  evidence; verbose candidates no longer rank empty names as matches;
+  gate-check resolves its beside-script matrix through symlinks; the smoke
+  fixture now covers prompt() defaults and asserts receipts/index/notes.
+
 ## [0.6.4] - 2026-12-07
 
 ### Fixed

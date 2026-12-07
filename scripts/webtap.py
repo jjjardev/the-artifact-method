@@ -103,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -389,6 +389,24 @@ def _redact_pairs(text):
     return "".join(out)
 
 
+_RESET_SEGMENTS = {
+    "reset", "verify", "confirm", "activate", "invite", "password-reset",
+    "reset-password", "forgot", "forgot-password", "verify-email",
+    "confirm-email", "email-verify", "change-password", "set-password", "token",
+}
+
+
+def _redact_path_segments(path):
+    """Redact the segment after password-reset style path segments."""
+    if not path:
+        return path
+    segs = path.split("/")
+    for idx, seg in enumerate(segs[:-1]):
+        if seg.lower() in _RESET_SEGMENTS and len(segs[idx + 1]) > 8:
+            segs[idx + 1] = "REDACTED"
+    return "/".join(segs)
+
+
 def redact_url(url):
     try:
         parts = urllib.parse.urlsplit(url)
@@ -402,21 +420,16 @@ def redact_url(url):
     # survive: redact a pure key=value fragment as pairs, and redact the
     # query part of a hash route (#/reset?token=...) while keeping the route.
     fragment = parts.fragment
-    if fragment and re.fullmatch(r"[A-Za-z_][\w.-]*=[^&]*(?:&[A-Za-z_][\w.-]*=[^&]*)*", fragment):
+    if fragment and re.fullmatch(r"[A-Za-z_][\w.-]*=[^&]*(?:&[A-Za-z_][\w.-]*=[^&]*)*",
+                                 urllib.parse.unquote(fragment)):
         fragment = _redact_pairs(fragment)
     elif fragment and "?" in fragment:
         head, _, tail = fragment.partition("?")
-        fragment = head + "?" + _redact_pairs(tail)
-    # Path tokens after password-reset style segments are credentials too:
-    # /reset/<token>/, /verify/<token> keep their shape, lose the secret.
-    path = parts.path
-    if path:
-        segs = path.split("/")
-        for idx, seg in enumerate(segs[:-1]):
-            if seg.lower() in ("reset", "verify", "confirm", "activate", "invite",
-                               "password-reset", "forgot", "token") and len(segs[idx + 1]) > 8:
-                segs[idx + 1] = "REDACTED"
-        path = "/".join(segs)
+        fragment = _redact_path_segments(head) + "?" + _redact_pairs(tail)
+    elif fragment:
+        fragment = _redact_path_segments(fragment)
+    # Path tokens after password-reset style segments are credentials too.
+    path = _redact_path_segments(parts.path)
     # Userinfo password (https://user:pass@host/...) must not survive either.
     netloc = parts.netloc
     if "@" in netloc:
@@ -441,7 +454,7 @@ def redact_text(text):
     text = _URL_TEXT_RE.sub(lambda m: redact_url(m.group(0)), text)
     # JSON-quoted values: {"token": "abc"} (quote between key and colon)
     text = re.sub(
-        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|signature|hmac)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
+        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|signature|hmac|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|sessionid)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
         r"\1REDACTED\2", text)
     # ARIA snapshots: - textbox "Password": hunter2
     text = re.sub(
@@ -450,19 +463,24 @@ def redact_text(text):
     text = re.sub(r"(?i)\b(Authorization\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)[^\s&,;\"']+",
                   r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", r"\1REDACTED", text)
-    text = re.sub(r"(?i)\b(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     # Unquoted password with a multi-word value: scrub to end of line.
     # (Quoted values were handled by the JSON pattern above; the negative
     # lookahead keeps this from consuming the rest of a JSON object.)
-    text = re.sub(r"(?i)\b(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
                   r"\1\2REDACTED", text)
-    # Spaced forms: "OTP 123456", "verification code 123456", "password hunter2".
+    # key=value BEFORE spaced forms, so "token = hunter2" redacts hunter2
+    # (the spaced pattern would otherwise eat the "=" as the value).
     # (?<![A-Za-z]) (not \b) so compound keys like client_secret= also match:
     # underscore is a word character and would defeat \b.
-    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)[^\s&,;:]+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    # Two-word labels first: "pin code 123456" must not eat "code" as the value.
+    text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",
+                  r"\1\2REDACTED", text)
+    # Spaced forms: "OTP 123456", "verification code 123456", "password hunter2".
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
     return text
 
@@ -1502,6 +1520,8 @@ def cmd_goto(args, s):
 
 
 def cmd_url(args, s):
+    if getattr(args, "url", None) == "":
+        raise WebtapError("url must not be empty")
     if args.url:
         navigate(s, join_url(s.cfg.get("base_url"), args.url), s.cfg["timeout_default"])
     elif s.last_url():
@@ -1517,6 +1537,8 @@ def cmd_url(args, s):
 
 
 def cmd_title(args, s):
+    if getattr(args, "url", None) == "":
+        raise WebtapError("url must not be empty")
     if args.url:
         navigate(s, join_url(s.cfg.get("base_url"), args.url), s.cfg["timeout_default"])
     elif s.last_url():
@@ -1574,17 +1596,17 @@ def _verbose_candidates(s, label=None, limit=20):
     def rank(info):
         name = (info.get("name") or "").lower()
         role = (info.get("role") or "").lower()
-        score = 2
-        if label:
-            low = label.lower()
-            if name == low:
-                score = 0
-            elif low_pr and (low in name or name in low):
-                score = 1
+        if not name:
+            score = 3  # "" is a substring of everything; never rank it up
+        elif label and name == label.lower():
+            score = 0
+        elif label and label.lower() in name:
+            score = 1
+        else:
+            score = 2
         if role == "generic" and info.get("tag") in ("html", "body"):
             score += 2
         return score
-    low_pr = bool(label)
     infos.sort(key=rank)
     print("verbose: visible elements (first %d):" % limit, file=sys.stderr)
     for info in infos[:limit]:
@@ -1599,6 +1621,7 @@ def cmd_find(args, s):
     except SelectionMiss as exc:
         if getattr(args, "json", False):
             print(json.dumps({"error": redact_text(str(exc))}, ensure_ascii=False))
+            s._json_envelope_emitted = True
         _verbose_candidates(s, label=getattr(args, "label", None))
         raise
     info = describe_match(locs[0])
@@ -1623,6 +1646,7 @@ def _expect_visible(s, args):
         return 0
     print(f"EXPECT FAILED: {args.expect!r} not visible after {args.expect_timeout}s",
           file=sys.stderr)
+    s.last_error = redact_text(f"expect {args.expect!r} not visible after {args.expect_timeout}s")
     s.log.write(f"expect {args.expect!r} -> failed")
     return 1
 
@@ -1638,6 +1662,14 @@ def _warn_id_label(args):
 
 
 def _warn_inert_coord(args):
+    if (getattr(args, "expect_exact", False) or getattr(args, "expect_regex", False)) \
+            and not getattr(args, "expect", None):
+        print("warning: --expect-exact/--expect-regex have no effect without --expect",
+              file=sys.stderr)
+    if getattr(args, "retry", 1) <= 1 and getattr(args, "retry_delay", 0.4) != 0.4:
+        print("warning: --retry-delay has no effect with --retry 1", file=sys.stderr)
+    if not getattr(args, "expect", None) and getattr(args, "expect_timeout", 5) != 5:
+        print("warning: --expect-timeout has no effect without --expect", file=sys.stderr)
     if getattr(args, "xy", None) and getattr(args, "target", None):
         print("warning: label is ignored for coordinate taps (--xy/coordinates win)",
               file=sys.stderr)
@@ -1692,6 +1724,10 @@ def cmd_tap(args, s):
     if target:
         args.label = " ".join(target)
     _warn_id_label(args)
+    if (getattr(args, "expect_exact", False) or getattr(args, "expect_regex", False)) \
+            and not getattr(args, "expect", None):
+        print("warning: --expect-exact/--expect-regex have no effect without --expect",
+              file=sys.stderr)
     sel = Selector(args)
     attempts = max(1, args.retry)
     for attempt in range(1, attempts + 1):
@@ -1738,6 +1774,8 @@ def cmd_tap(args, s):
                 f"{args.expect_timeout}s",
                 file=sys.stderr,
             )
+            s.last_error = redact_text(
+                f"expect {args.expect!r} not visible after {args.expect_timeout}s")
             s.log.write(f"expect {args.expect!r} -> failed")
             return 1
         return 0
@@ -1747,11 +1785,14 @@ def cmd_wait(args, s):
     _warn_id_label(args)
     sel = Selector(args)
     timeout = args.timeout if args.timeout is not None else s.cfg["timeout_default"]
+    if timeout < 0:
+        raise WebtapError("--timeout must be >= 0")
     if wait_visible(s, sel, timeout):
         print(f"wait ok: {sel.describe()} visible")
         s.log.write(f"wait {sel.describe()} -> ok")
         return 0
     print(f"TIMEOUT: {sel.describe()} not visible within {timeout}s", file=sys.stderr)
+    s.last_error = redact_text(f"{sel.describe()} not visible within {timeout}s")
     _verbose_candidates(s, label=sel.label)
     s.log.write("wait -> timeout")
     return 1
@@ -1761,11 +1802,14 @@ def cmd_wait_gone(args, s):
     _warn_id_label(args)
     sel = Selector(args)
     timeout = args.timeout if args.timeout is not None else s.cfg["timeout_default"]
+    if timeout < 0:
+        raise WebtapError("--timeout must be >= 0")
     if wait_hidden(s, sel, timeout):
         print(f"wait-gone ok: {sel.describe()} no longer visible")
         s.log.write(f"wait-gone {sel.describe()} -> ok")
         return 0
     print(f"TIMEOUT: {sel.describe()} still visible within {timeout}s", file=sys.stderr)
+    s.last_error = redact_text(f"{sel.describe()} still visible within {timeout}s")
     _verbose_candidates(s, label=sel.label)
     s.log.write("wait-gone -> timeout")
     return 1
@@ -1808,6 +1852,7 @@ def cmd_wait_stable(args, s):
                 return 0
         time.sleep(args.interval)
     print(f"TIMEOUT: DOM never stabilized within {args.timeout}s", file=sys.stderr)
+    s.last_error = f"DOM never stabilized within {args.timeout}s"
     s.log.write("wait-stable -> timeout")
     return 1
 
@@ -2116,6 +2161,7 @@ def cmd_http(args, s):
     safe_headers = {
         k: ("REDACTED" if SENSITIVE_KEY_RE.search(str(k)) or
             str(k).lower() in ("cookie", "set-cookie", "authorization")
+            else redact_url(str(v)) if (str(v).startswith("/") or "://" in str(v))
             else redact_text(str(v)))
         for k, v in resp_headers.items()
     }
@@ -2154,10 +2200,12 @@ def cmd_http(args, s):
                 and (args.max_redirects is None or args.max_redirects == 0) else "")
         print(f"EXPECT FAILED: status {status} != expected {args.expect_status}{hint}",
               file=sys.stderr)
+        s.last_error = f"expect-status mismatch: got {status}"
         return 1
     if args.expect_body is not None and args.expect_body not in body_text:
         # Do not echo the expected text: it may itself be a secret probe.
         print("EXPECT FAILED: body does not contain the expected text", file=sys.stderr)
+        s.last_error = "expect-body mismatch"
         return 1
     # Save the body only after the verdict is known: a failed save must not
     # mask (or precede) the status/expectation outcome.
@@ -2181,15 +2229,50 @@ def validate_step_semantics(args, cfg=None):
         raise WebtapError(f"{cmd} is not a flow step")
     if getattr(args, "id", None) and getattr(args, "regex", False):
         raise WebtapError("--regex cannot be combined with --id")
-    if cmd in ("find", "wait", "wait-gone", "scroll-to"):
+    if cmd in ("find", "wait", "wait-gone", "scroll-to", "dump-labels"):
         sel = Selector(args)
-        if sel.label is None and sel.role is None and sel.rid is None:
+        if sel.label == "":
+            raise WebtapError(f"{cmd} selector must not be empty")
+        if cmd != "dump-labels" and sel.label is None and sel.role is None and sel.rid is None:
             raise WebtapError(f"{cmd} needs a label, --role, or --id selector")
+    if getattr(args, "nth", None) is not None and args.nth < 0:
+        raise WebtapError("--nth must be >= 0")
+    if getattr(args, "regex", False) and getattr(args, "label", None):
+        try:
+            re.compile(args.label)
+        except re.error as exc:
+            raise WebtapError(f"bad regex: {exc}")
+    if cmd == "tap" and getattr(args, "expect_regex", False) and getattr(args, "expect", None):
+        try:
+            re.compile(args.expect)
+        except re.error as exc:
+            raise WebtapError(f"bad regex: {exc}")
+    if cmd == "dump-labels" and getattr(args, "limit", 0) < 0:
+        raise WebtapError("--limit must be >= 0")
+    if cmd in ("console", "network") and getattr(args, "lines", 0) < 0:
+        raise WebtapError("--lines must be >= 0")
+    if cmd in ("wait", "wait-gone") and getattr(args, "timeout", None) is not None \
+            and args.timeout < 0:
+        raise WebtapError("--timeout must be >= 0")
+    if cmd == "wait-stable":
+        if getattr(args, "rounds", 1) < 1:
+            raise WebtapError("--rounds must be >= 1")
+        if getattr(args, "timeout", 0) < 0 or getattr(args, "interval", 0) < 0:
+            raise WebtapError("--timeout/--interval must be >= 0")
     if cmd == "tap" and not getattr(args, "xy", None) and not getattr(args, "target", None) \
             and getattr(args, "label", None) is None and getattr(args, "id", None) is None \
             and getattr(args, "role", None) is None:
         raise WebtapError("tap needs a label, X Y, or --xy X Y")
+    if cmd == "tap" and getattr(args, "target", None) \
+            and " ".join(args.target) == "":
+        raise WebtapError("tap target must not be empty")
     if cmd == "http":
+        if not args.url:
+            raise WebtapError("http URL must not be empty")
+        if getattr(args, "timeout", None) is not None and args.timeout < 0:
+            raise WebtapError("--timeout must be >= 0")
+        if getattr(args, "max_redirects", None) is not None and args.max_redirects < 0:
+            raise WebtapError("--max-redirects must be >= 0")
         base = (cfg or {}).get("base_url")
         join_url(base, args.url)  # raises for relative URL without base_url
         parse_http_headers(args.header)
@@ -2198,8 +2281,12 @@ def validate_step_semantics(args, cfg=None):
             raise WebtapError("--data and --form are mutually exclusive")
         if args.expect_status is not None and not (100 <= args.expect_status <= 599):
             raise WebtapError(f"--expect-status {args.expect_status} is not a valid HTTP status (100-599)")
+    if cmd in ("goto", "url", "title") and getattr(args, "url", None) == "":
+        raise WebtapError(f"{cmd} URL must not be empty")
     if cmd in ("goto", "url", "title") and getattr(args, "url", None):
         join_url((cfg or {}).get("base_url"), args.url)
+    if cmd == "shot" and not getattr(args, "name", None):
+        raise WebtapError("shot name must not be empty")
     if cmd == "key":
         normalize_key(args.name)
     if cmd == "shot" and getattr(args, "element", None) and getattr(args, "full_page", False):
@@ -2215,6 +2302,10 @@ def _flow_argparse_reason(captured):
         return "rejected by the argument parser (see flow --help)"
     line = lines[-1]
     line = line[line.index("error:"):]
+    def _scrub_unrecognized(m):
+        toks = [t if t.startswith("-") else "…" for t in m.group(2).split()]
+        return m.group(1) + " ".join(toks)
+    line = re.sub(r"(unrecognized arguments:\s*)(.*)", _scrub_unrecognized, line)
     return line[:160]
 
 
@@ -2295,13 +2386,18 @@ def cmd_flow(args, s):
         failed = {"step": 1, "cmd": "?", "argv": [], "exit": 2, "duration_s": 0.0,
                   "dir": "step-01", "error": reason}
         os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
+        try:
+            with open(os.path.join(root, "step-01", "receipt.json"), "w", encoding="utf-8") as fh:
+                json.dump(failed, fh, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
         print(f"ERROR: {reason}", file=sys.stderr)
         if s.cfg.get("evidence_enabled", True):
             try:
                 write_flow_summary(root, [failed], 1, time.time() - started, args.file)
             except OSError as exc:
                 print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
-        verdict = "flow FAILED at step 1 of 1 (0/1 run steps passed)"
+        verdict = "flow FAILED (invalid flow file)"
         where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
         print(verdict + where)
         s.log.write(verdict)
@@ -2321,7 +2417,7 @@ def cmd_flow(args, s):
             with contextlib.redirect_stderr(_cap):
                 step_args = parser.parse_args(argv)
         except WebtapError as exc:
-            reason = str(exc)
+            reason = redact_text(str(exc))
         except SystemExit:
             reason = _flow_argparse_reason(_cap.getvalue())
         if reason is None and step_args.cmd == "flow":
@@ -2330,7 +2426,7 @@ def cmd_flow(args, s):
             try:
                 validate_step_semantics(step_args, s.cfg)
             except WebtapError as exc:
-                reason = str(exc)
+                reason = redact_text(str(exc))
         if reason is not None:
             shown = redact_argv(argv) if argv else (
                 "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
@@ -2341,6 +2437,12 @@ def cmd_flow(args, s):
                       "exit": 2, "duration_s": 0.0, "dir": f"step-{number:02d}",
                       "error": reason}
             os.makedirs(os.path.join(root, f"step-{number:02d}"), exist_ok=True)
+            try:
+                with open(os.path.join(root, f"step-{number:02d}", "receipt.json"),
+                          "w", encoding="utf-8") as fh:
+                    json.dump(failed, fh, ensure_ascii=False, indent=2)
+            except OSError:
+                pass
             if s.cfg.get("evidence_enabled", True):
                 try:
                     write_flow_summary(root, [failed], len(steps),
@@ -2441,6 +2543,9 @@ def cmd_flow(args, s):
         if rc != 0 and getattr(s, "last_error", None):
             _entry["error"] = s.last_error
         index.append(_entry)
+        # Receipt captured; clear so the outer flow command does not re-warn
+        # the step's dialog at flow level (the step already warned).
+        s.last_dialog = None
         if rc != 0:
             rc_total = rc
             break
@@ -2489,6 +2594,15 @@ DISPATCH = {
 }
 
 
+def _warn_dialog(s):
+    d = getattr(s, "last_dialog", None)
+    if not d:
+        return
+    suffix = "; the gated action did not happen" if d.get("action") == "dismiss" else ""
+    print(f"warning: dialog {d.get('action')} {d.get('type')}: "
+          f"{d.get('message')!r}{suffix}", file=sys.stderr)
+
+
 def run_command(args, s, evidence=True):
     fn = DISPATCH.get(args.cmd)
     if fn is None:
@@ -2501,6 +2615,7 @@ def run_command(args, s, evidence=True):
     s.last_dialog = None
     s.last_http = None
     s.last_error = None
+    s._json_envelope_emitted = False
     dialog = getattr(args, "dialog", None)
     if dialog:
         s.dialog_action = dialog
@@ -2512,12 +2627,18 @@ def run_command(args, s, evidence=True):
                 msg = redact_text(first_line(exc))
                 print(f"ERROR: {msg}", file=sys.stderr)
                 s.last_error = msg
+                _warn_dialog(s)
+                if getattr(args, "json", False) and args.cmd in ("find", "dump-labels", "http"):
+                    print(json.dumps({"error": msg}, ensure_ascii=False))
                 s.log.write(f"error: {msg}")
                 return 2
             if getattr(s, "_prime_error", None):
                 msg = redact_text(f"cannot reopen last URL: {s._prime_error}")
                 print(f"ERROR: {msg}", file=sys.stderr)
                 s.last_error = msg
+                _warn_dialog(s)
+                if getattr(args, "json", False) and args.cmd in ("find", "dump-labels", "http"):
+                    print(json.dumps({"error": msg}, ensure_ascii=False))
                 s.log.write(f"error: {msg}")
                 return 2
         try:
@@ -2540,11 +2661,13 @@ def run_command(args, s, evidence=True):
             print(f"ERROR: {msg}", file=sys.stderr)
             s.last_error = msg
             s.log.write(f"error: {msg}")
-        if getattr(s, "last_dialog", None):
-            _d = s.last_dialog
-            _suffix = "; the gated action did not happen" if _d.get("action") == "dismiss" else ""
-            print(f"warning: dialog {_d.get('action')} {_d.get('type')}: "
-                  f"{_d.get('message')!r}{_suffix}", file=sys.stderr)
+        _warn_dialog(s)
+        if rc != 0 and getattr(args, "json", False) \
+                and args.cmd in ("find", "dump-labels", "http") \
+                and not getattr(s, "_json_envelope_emitted", False):
+            print(json.dumps({"error": getattr(s, "last_error", None) or f"exit {rc}"},
+                             ensure_ascii=False))
+            s._json_envelope_emitted = True
         if evidence and args.cmd in EVIDENCE_VERBS and s.launched \
                 and not getattr(args, "dry_run", False):
             write_evidence(s, args, rc)
@@ -3412,6 +3535,51 @@ def selftest():
         check(False, "dump-labels negative limit rejected")
     except WebtapError:
         check(True, "dump-labels negative limit rejected")
+
+    # Round-4 redaction edges: compound keys, spaced equals, reset routes
+    check("csvalue" not in redact_text("auth_token=csvalue"
+                                       if False else "client_secret=csvalue"),
+          "client_secret redacted (round-4 battery)")
+    for _shape, _secret in (("token = hunter2spaced", "hunter2spaced"),
+                            ("otp: 987654", "987654"), ("pin: 1234", "1234"),
+                            ("secret_key=shhsecret", "shhsecret"),
+                            ('{"secret_key": "shhsecret"}', "shhsecret"),
+                            ("authToken=shhsecret", "shhsecret"),
+                            ("pin code 654321", "654321"),
+                            ("user_password: alpha hunter2multi", "hunter2multi")):
+        check(_secret not in redact_text(_shape), f"redact_text covers: {_shape[:30]}")
+    check(redact_url("http://x/reset-password/abc123tokenxyz") ==
+          "http://x/reset-password/REDACTED", "reset-password path segment redacted")
+    check(redact_url("http://x/#/reset/abc123tokenxyz") ==
+          "http://x/#/reset/REDACTED", "hash-route reset segment redacted")
+    check(_sem_invalid(["find", "[", "--regex"]), "bad regex rejected semantically")
+    check(_sem_invalid(["find", "Save", "--nth", "-1"]), "negative nth rejected semantically")
+    check(_sem_invalid(["dump-labels", "--limit", "-1"]), "negative limit rejected semantically")
+    check(_sem_invalid(["http", "http://x/", "--max-redirects", "-1"]),
+          "negative max-redirects rejected semantically")
+    check(_sem_invalid(["goto", ""]), "empty goto URL rejected semantically")
+    check(_sem_invalid(["tap", "Save", "--expect", "[", "--expect-regex"]),
+          "bad expect-regex rejected semantically")
+
+    # Verbose ranking: exact > substring > other > unnamed (never promoted)
+    class _FakeVerbosePage:
+        def evaluate(self, _js, _limit):
+            return [
+                {"role": "button", "name": "", "tag": "button", "bounds": [0, 0, 5, 5]},
+                {"role": "button", "name": "Save changes", "tag": "button", "bounds": [0, 0, 5, 5]},
+                {"role": "button", "name": "Save", "tag": "button", "bounds": [0, 0, 5, 5]},
+                {"role": "generic", "name": "", "tag": "body", "bounds": [0, 0, 5, 5]},
+            ]
+
+    class _FakeVerboseSession:
+        cfg = {"verbose": True}
+        page = _FakeVerbosePage()
+    _vbuf = io.StringIO()
+    with contextlib.redirect_stderr(_vbuf):
+        _verbose_candidates(_FakeVerboseSession(), label="Save", limit=20)
+    _vout = _vbuf.getvalue()
+    check(_vout.index("name='Save'") < _vout.index("Save changes") < _vout.index("name=''"),
+          "verbose ranking: exact, substring, then unnamed")
 
     print(f"selftest ok ({checks} checks)")
 

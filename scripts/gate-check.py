@@ -13,8 +13,9 @@ with columns id, class, author, gate, evidence, decision (case-insensitive,
 any order). Each finding needs id, class, author (or --author), and decision
 in {auto-accept, fix, defer}; gate and evidence are optional.
 
-The matrix defaults to the table in The_Artifact_Method.md §5, searched in the
-current directory, its parent, or $TAM_REFERENCE. --matrix accepts a markdown
+The matrix defaults to the table in The_Artifact_Method.md §5, searched in
+$TAM_REFERENCE, the current directory, its parent, or beside this script.
+--matrix accepts a markdown
 file containing that table or a JSON {"classes": {"<class>": ["<gate>", ...]}}.
 
 Exit codes: 0 pass, 1 a violation, 2 usage/IO/schema error.
@@ -145,7 +146,7 @@ def load_matrix(path):
     for base in (".", ".."):
         candidates.append(os.path.join(base, "The_Artifact_Method.md"))
     # Beside the script (installed-skill layout: <skill>/scripts/../The_Artifact_Method.md)
-    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+    candidates.append(os.path.join(os.path.dirname(os.path.realpath(__file__)),
                                    "..", "The_Artifact_Method.md"))
     for cand in candidates:
         if os.path.isfile(cand):
@@ -412,6 +413,36 @@ def selftest():
         rc = main(["--json"])
     expect(rc == 2 and "error" in json.loads(out.getvalue()),
            "argparse --json error envelope")
+
+    # Beside-script matrix search resolves through a file symlink
+    import subprocess
+    import sys
+    with tempfile.TemporaryDirectory() as td:
+        skill_dir = os.path.join(td, "skill")
+        os.makedirs(os.path.join(skill_dir, "scripts"))
+        with open(os.path.join(skill_dir, "The_Artifact_Method.md"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("**Gate-to-failure-class matrix**\n\n"
+                     "| Failure class | Primary gate |\n|---|---|\n"
+                     "| Omission | Stage 3 use |\n")
+        link = os.path.join(td, "gate-check-link.py")
+        os.symlink(os.path.abspath(__file__), link)
+        # The script beside the matrix is a copy in <skill>/scripts so that
+        # realpath(<skill>/scripts/../The_Artifact_Method.md) exists.
+        import shutil
+        shutil.copy(os.path.abspath(__file__),
+                    os.path.join(skill_dir, "scripts", "gate-check.py"))
+        os.symlink(os.path.join(skill_dir, "scripts", "gate-check.py"), link + ".2")
+        findings = os.path.join(td, "f.json")
+        with open(findings, "w", encoding="utf-8") as fh:
+            fh.write('[{"id":"F1","class":"Omission","author":"audit-swarm-1",'
+                     '"gate":"Stage 3 use","decision":"auto-accept"}]')
+        elsewhere = os.path.join(td, "elsewhere")
+        os.makedirs(elsewhere)
+        proc = subprocess.run([sys.executable, link + ".2", findings],
+                              cwd=elsewhere, capture_output=True, text=True)
+        expect(proc.returncode == 0,
+               "beside-script matrix found through file symlink")
     print(f"selftest ok ({checks} checks)")
 
 

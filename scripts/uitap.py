@@ -184,14 +184,17 @@ def redact_text(text):
     text = re.sub(r"(?i)\b(Authorization\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)[^\s&,;\"']+",
                   r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", r"\1REDACTED", text)
-    text = re.sub(r"(?i)\b(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)\b(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
                   r"\1\2REDACTED", text)
-    # (?<![A-Za-z]) not \b: underscore-joined keys (client_secret=) must match
-    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)[^\s&,;:]+",
+    # key=value before spaced forms (so "token = hunter2" redacts hunter2);
+    # (?<![A-Za-z]) not \b: underscore-joined keys (client_secret=) must match.
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",
+                  r"\1\2REDACTED", text)
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
     return text
 
@@ -492,7 +495,7 @@ class Selector:
 
 def _has_selector(args):
     sel = Selector(args)
-    return sel.label is not None or sel.rid is not None
+    return bool(sel.label) or sel.rid is not None
 
 
 def _require_selector(args, verb):
@@ -514,6 +517,14 @@ def _warn_id_label(args):
 
 
 def _warn_inert_coord(args):
+    if (getattr(args, "expect_exact", False) or getattr(args, "expect_regex", False)) \
+            and not getattr(args, "expect", None):
+        print("warning: --expect-exact/--expect-regex have no effect without --expect",
+              file=sys.stderr)
+    if getattr(args, "retry", 1) <= 1 and getattr(args, "retry_delay", 0.4) != 0.4:
+        print("warning: --retry-delay has no effect with --retry 1", file=sys.stderr)
+    if not getattr(args, "expect", None) and getattr(args, "expect_timeout", 5) != 5:
+        print("warning: --expect-timeout has no effect without --expect", file=sys.stderr)
     if getattr(args, "xy", None) and getattr(args, "target", None):
         print("warning: label is ignored for coordinate taps (--xy/coordinates win)",
               file=sys.stderr)
@@ -1002,6 +1013,17 @@ def selftest():
                 check(True, "truncated PNG signature rejected")
     finally:
         subprocess.run = _orig_run2
+
+    # Round-4: semantic negatives + compound-key redaction (uitap mirror)
+    check(_sem_invalid(["find", "[", "--regex"]), "bad regex rejected semantically (uitap)")
+    check(_sem_invalid(["wait", "Save", "--interval", "-1"]),
+          "negative interval rejected semantically")
+    check(_sem_invalid(["tap", "Save", "--retry", "0"]),
+          "retry 0 rejected semantically")
+    check("csvalue" not in redact_text("client_secret=csvalue"),
+          "compound client_secret redacted (uitap round-4)")
+    check("hunter2spaced" not in redact_text("token = hunter2spaced"),
+          "spaced equals redacted (uitap round-4)")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -1190,6 +1212,9 @@ def cmd_dump_labels(args, serial, log):
 
 def cmd_find(args, serial, log):
     if not _require_selector(args, "find"):
+        if getattr(args, "json", False):
+            print(json.dumps({"error": "find needs a label or --id selector"},
+                             ensure_ascii=False))
         return 2
     _warn_id_label(args)
     _, _, hits = selector_env(serial, Selector(args), verbose=args.verbose)
@@ -1197,6 +1222,7 @@ def cmd_find(args, serial, log):
         if args.json:
             print(json.dumps({"error": f"no node matching {Selector(args).describe()}"},
                              ensure_ascii=False))
+        args._flow_error = redact_text(f"no node matching {Selector(args).describe()}")
         print(f"MISS: no node matching {Selector(args).describe()}", file=sys.stderr)
         log.write("find -> miss")
         return 1
@@ -1225,6 +1251,7 @@ def _expect_after(args, serial, log):
         log.write(f"expect {args.expect!r} -> ok")
         return 0
     print(f"EXPECT FAILED: {args.expect!r} not present after {args.expect_timeout}s", file=sys.stderr)
+    args._flow_error = redact_text(f"expect {args.expect!r} not present after {args.expect_timeout}s")
     log.write(f"expect {args.expect!r} -> failed")
     return 1
 
@@ -1266,6 +1293,10 @@ def cmd_tap(args, serial, log):
     if target:
         args.label = " ".join(target)
     _warn_id_label(args)
+    if (getattr(args, "expect_exact", False) or getattr(args, "expect_regex", False)) \
+            and not getattr(args, "expect", None):
+        print("warning: --expect-exact/--expect-regex have no effect without --expect",
+              file=sys.stderr)
     sel = Selector(args)
     if sel.label is None and sel.rid is None:
         print("tap needs a label, X Y, or --xy X Y", file=sys.stderr)
@@ -1304,6 +1335,7 @@ def cmd_tap(args, serial, log):
         last_reason = f"no node matching {sel.describe()}"
         if attempt < args.retry:
             time.sleep(args.retry_delay)
+    args._flow_error = redact_text(last_reason)
     print(f"MISS: {last_reason}", file=sys.stderr)
     log.write(f"tap {sel.describe()} -> miss")
     return 1
@@ -1321,6 +1353,8 @@ def cmd_wait(args, serial, log, want_gone=False):
     if not ok:
         want = "disappear" if want_gone else "appear"
         print(f"TIMEOUT: {Selector(args).describe()} did not {want} within {args.timeout}s", file=sys.stderr)
+        args._flow_error = redact_text(
+            f"{Selector(args).describe()} did not {want} within {args.timeout}s")
         log.write(f"{verb} -> timeout")
         return 1
     if want_gone:
@@ -1616,9 +1650,44 @@ def validate_step_semantics(args):
         raise AdbError(f"{cmd} is not a flow step")
     if cmd in ("find", "wait", "wait-gone", "scroll-to") and not _has_selector(args):
         raise AdbError(f"{cmd} needs a label or --id selector")
+    if getattr(args, "label", None) == "":
+        raise AdbError(f"{cmd} selector must not be empty")
+    if getattr(args, "nth", None) is not None and args.nth < 0:
+        raise AdbError("--nth must be >= 0")
+    if getattr(args, "regex", False):
+        _pat = getattr(args, "label", None) or getattr(args, "id", None)
+        if _pat:
+            try:
+                re.compile(_pat)
+            except re.error as exc:
+                raise AdbError(f"bad regex: {exc}")
+    if cmd == "tap" and getattr(args, "expect_regex", False) and getattr(args, "expect", None):
+        try:
+            re.compile(args.expect)
+        except re.error as exc:
+            raise AdbError(f"bad regex: {exc}")
+    # Negative numeric flags are usage errors (never sleep(-x) tracebacks)
+    for _attr, _label in (("timeout", "--timeout"), ("interval", "--interval"),
+                          ("expect_timeout", "--expect-timeout"),
+                          ("retry_delay", "--retry-delay")):
+        _v = getattr(args, _attr, None)
+        if _v is not None and _v < 0:
+            raise AdbError(f"{_label} must be >= 0")
+    if cmd == "tap" and getattr(args, "retry", 1) < 1:
+        raise AdbError("--retry must be >= 1")
+    if cmd == "scroll-to" and getattr(args, "max_swipes", 0) < 0:
+        raise AdbError("--max must be >= 0")
+    if cmd == "swipe":
+        if getattr(args, "distance", None) is not None and args.distance < 0:
+            raise AdbError("--distance must be >= 0")
+        if getattr(args, "duration", 0) < 0:
+            raise AdbError("--duration must be >= 0")
     if cmd == "tap" and not getattr(args, "xy", None) and not getattr(args, "target", None) \
             and getattr(args, "label", None) is None and getattr(args, "id", None) is None:
         raise AdbError("tap needs a label, X Y, or --xy X Y")
+    if cmd == "tap" and getattr(args, "target", None) \
+            and " ".join(args.target) == "":
+        raise AdbError("tap target must not be empty")
     if cmd == "key":
         name = args.name.upper()
         if name not in KEYCODES and not name.lstrip("-").isdigit():
@@ -1643,6 +1712,10 @@ def _flow_argparse_reason(captured):
         return "rejected by the argument parser (see flow --help)"
     line = lines[-1]
     line = line[line.index("error:"):]
+    def _scrub_unrecognized(m):
+        toks = [t if t.startswith("-") else "…" for t in m.group(2).split()]
+        return m.group(1) + " ".join(toks)
+    line = re.sub(r"(unrecognized arguments:\s*)(.*)", _scrub_unrecognized, line)
     return line[:160]
 
 
@@ -1781,14 +1854,19 @@ def cmd_flow(args, serial, log):
         failed = _failed_entry(1, [])
         failed["error"] = reason
         os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
+        try:
+            with open(os.path.join(root, "step-01", "receipt.json"), "w", encoding="utf-8") as fh:
+                json.dump(failed, fh, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
         print(f"ERROR: {reason}", file=sys.stderr)
         try:
             write_flow_summary(root, [failed], 1, time.time() - started,
                                args.file, serial)
         except OSError as exc2:
             print(f"warning: flow summary failed: {exc2}", file=sys.stderr)
-        print(f"flow FAILED at step 1 of 1 (0/1 run steps passed) | evidence: {root}")
-        log.write("flow FAILED at step 1 (invalid flow file)")
+        print(f"flow FAILED (invalid flow file) | evidence: {root}")
+        log.write("flow FAILED (invalid flow file)")
         return 2
     # Pre-flight: validate EVERY step before executing any of them, so a
     # typo in step 9 cannot run steps 1-8 (with side effects) first.
@@ -1805,7 +1883,7 @@ def cmd_flow(args, serial, log):
             with contextlib.redirect_stderr(_cap):
                 step_args = parser.parse_args(argv)
         except AdbError as exc:
-            reason = str(exc)
+            reason = redact_text(str(exc))
         except SystemExit:
             reason = _flow_argparse_reason(_cap.getvalue())
         if reason is None and step_args.cmd == "flow":
@@ -1814,7 +1892,7 @@ def cmd_flow(args, serial, log):
             try:
                 validate_step_semantics(step_args)
             except AdbError as exc:
-                reason = str(exc)
+                reason = redact_text(str(exc))
         if reason is not None:
             shown = redact_argv(argv) if argv else (
                 "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
@@ -1823,6 +1901,12 @@ def cmd_flow(args, serial, log):
             failed = _failed_entry(number, argv)
             failed["error"] = reason
             os.makedirs(os.path.join(root, f"step-{number:02d}"), exist_ok=True)
+            try:
+                with open(os.path.join(root, f"step-{number:02d}", "receipt.json"),
+                          "w", encoding="utf-8") as fh:
+                    json.dump(failed, fh, ensure_ascii=False, indent=2)
+            except OSError:
+                pass
             try:
                 write_flow_summary(root, [failed], len(steps),
                                    time.time() - started, args.file, serial)
@@ -1839,6 +1923,11 @@ def cmd_flow(args, serial, log):
         failed = _failed_entry(1, [])
         failed["error"] = reason
         os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
+        try:
+            with open(os.path.join(root, "step-01", "receipt.json"), "w", encoding="utf-8") as fh:
+                json.dump(failed, fh, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
         print(f"ERROR: {reason}", file=sys.stderr)
         try:
             write_flow_summary(root, [failed], len(steps),
@@ -1962,6 +2051,19 @@ def run_command(args, serial, log):
         except Exception:
             pass
         print(f"ERROR: {msg}", file=sys.stderr)
+        if getattr(args, "json", False) and args.cmd in ("find", "dump-labels"):
+            print(json.dumps({"error": msg}, ensure_ascii=False))
+        log.write(f"error: {msg}")
+        return 2
+    except ValueError as exc:
+        msg = redact_text(str(exc))
+        try:
+            args._flow_error = msg
+        except Exception:
+            pass
+        print(f"ERROR: {msg}", file=sys.stderr)
+        if getattr(args, "json", False) and args.cmd in ("find", "dump-labels"):
+            print(json.dumps({"error": msg}, ensure_ascii=False))
         log.write(f"error: {msg}")
         return 2
 

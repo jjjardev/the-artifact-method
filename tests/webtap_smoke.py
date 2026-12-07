@@ -4,7 +4,7 @@
 Spins a stdlib HTTP server on an ephemeral port and drives the real
 webtap.py through a flow covering the paths unit selftests cannot:
 per-step dialog accept scoping (a following confirm must dismiss),
-prompt default preservation is covered live in CI/manual runs, raw
+prompt() submitted with its page default under dialog accept, raw
 `http` CSRF-less POST -> 419 vs token-headered -> 200, unfollowed
 redirects, and hash-route preservation in the session state.
 
@@ -35,6 +35,8 @@ PAGE = b"""<!doctype html><html><body>
 } else {
   document.body.insertAdjacentHTML('beforeend', '<p>DISMISSED</p>');
 }">Delete all</button>
+<button onclick="const v = prompt('Enter name', 'bob');
+  document.body.insertAdjacentHTML('beforeend', '<p>PROMPT:' + v + '</p>');">Prompt name</button>
 </body></html>"""
 
 
@@ -89,6 +91,8 @@ def main():
             {"cmd": "wait", "label": "VOIDED"},
             {"cmd": "tap", "label": "Delete all"},
             {"cmd": "wait", "label": "DISMISSED"},
+            {"cmd": "tap", "label": "Prompt name", "dialog": "accept"},
+            {"cmd": "wait", "label": "PROMPT:bob"},
             {"cmd": "http", "url": base + "/void", "method": "POST",
              "expect_status": 419},
             {"cmd": "http", "url": base + "/void", "method": "POST",
@@ -114,18 +118,33 @@ def main():
                     root = evidence[-1]
 
                     def receipt(step):
-                        return json.loads(
-                            (root / f"step-{step:02d}" / "receipt.json")
-                            .read_text(encoding="utf-8"))
+                        try:
+                            return json.loads(
+                                (root / f"step-{step:02d}" / "receipt.json")
+                                .read_text(encoding="utf-8"))
+                        except (OSError, json.JSONDecodeError) as exc:
+                            failures.append(f"step {step} receipt unreadable: {exc}")
+                            return {}
 
                     if (receipt(3).get("dialog") or {}).get("action") != "accept":
                         failures.append("step 3 dialog was not accepted")
                     if (receipt(5).get("dialog") or {}).get("action") != "dismiss":
                         failures.append("step 5 dialog was not dismissed (scoping broken)")
-                    if receipt(8).get("dialog") is not None:
-                        failures.append("step 8 receipt leaked a stale dialog record")
-                    if (receipt(7).get("http") or {}).get("status") != 419:
-                        failures.append("step 7 http status was not recorded as 419")
+                    prompt_dialog = receipt(7).get("dialog") or {}
+                    if prompt_dialog.get("action") != "accept" \
+                            or prompt_dialog.get("type") != "prompt":
+                        failures.append("step 7 prompt was not accepted as prompt")
+                    if receipt(10).get("dialog") is not None:
+                        failures.append("step 10 receipt leaked a stale dialog record")
+                    if (receipt(9).get("http") or {}).get("status") != 419:
+                        failures.append("step 9 http status was not recorded as 419")
+                    index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+                    if index.get("passed") != len(flow) or index.get("failed") != 0:
+                        failures.append(f"index.json verdict wrong: passed="
+                                        f"{index.get('passed')} failed={index.get('failed')}")
+                    notes = (root / "TEST_NOTES.md").read_text(encoding="utf-8")
+                    if "passed 11/11 steps" not in notes:
+                        failures.append("TEST_NOTES.md does not record the passing verdict")
                     last = json.loads(
                         (Path(td) / ".webtap" / "last.json").read_text(encoding="utf-8"))
                     if "#/dashboard?tab=1" not in last.get("url", ""):
@@ -135,6 +154,7 @@ def main():
                 print(proc.stderr, end="", file=sys.stderr)
     finally:
         server.shutdown()
+        server.server_close()
     if failures:
         for f in failures:
             print(f"SMOKE FAIL: {f}", file=sys.stderr)
