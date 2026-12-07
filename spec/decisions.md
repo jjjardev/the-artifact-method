@@ -3,9 +3,9 @@
 Project: The Artifact Method — logo
 Started: 2026-12-07
 Skill version: 0.6.6
-Completeness history: R1 55% → R2 59% → R3 76% → R4 74% → R5 100% → freeze 100%
+Completeness history: R1 55% → R2 59% → R3 76% → R4 74% → R5 100% → freeze 100% → D47 refinement 100%
 Status: FROZEN
-Decisions: 46 total, 4 OPEN
+Decisions: 47 total, 4 OPEN
 
 - D1 [DECIDED] Master artwork is hand-authored vector SVG with no embedded raster images or outlined-font dependency for the mark — source: seed
 - D2 [DECIDED] Deliverables are a primary tile mark, a horizontal wordmark lockup, a single-colour mono variant, and a favicon copy of the mark — source: seed
@@ -53,3 +53,4 @@ Decisions: 46 total, 4 OPEN
 - D44 [DECIDED] Personality is bold, minimal, high-contrast (carried by the C selection; supersedes D31) — source: review
 - D45 [DELEGATED] Polish the selected execution: fold in visible grey, enlarged arrow row, rebalanced spacing on a wider document, because v2-C's fold vanished on white and its bottom third was empty — source: setup, round 3
 - D46 [DECIDED] Final logo approved and frozen: polished Concept C is the final logo; freeze waiver for D7, D8, D30, D31 — integration approved for README header, repo avatar/social preview — source: review
+- D47 [DECIDED] Refinement: arrows slimmer and sharper (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match), superseding the chunky round-capped execution — source: review

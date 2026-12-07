@@ -3,6 +3,11 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [Unreleased]
+
+### Changed
+- Logo refinement (spec D47): triple-arrows slimmer and sharper (thin mitered strokes, tighter chevron angle; spec lines slimmed to match) across all logo variants and PNG exports.
+
 ## [0.6.6] - 2026-12-07
 
 ### Changed

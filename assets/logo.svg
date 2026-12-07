@@ -3,11 +3,11 @@
   <desc id="desc">The Artifact Method wordmark lockup: spec document with triple-arrow row, beside the name</desc>
   <path d="M164 84 H300 L376 160 V396 Q376 420 352 420 H164 Q140 420 140 396 V108 Q140 84 164 84 Z" fill="#000000"/>
   <path d="M300 84 L376 160 H300 Z" fill="#8E9AAF"/>
-  <rect x="168" y="170" width="150" height="17" rx="8.5" fill="#FFFFFF"/>
-  <rect x="168" y="208" width="112" height="17" rx="8.5" fill="#FFFFFF"/>
-  <polyline points="172,264 226,304 172,344" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="228,264 282,304 228,344" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="284,264 338,304 284,344" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="168" y="172" width="150" height="13" rx="6.5" fill="#FFFFFF"/>
+  <rect x="168" y="210" width="112" height="13" rx="6.5" fill="#FFFFFF"/>
+  <polyline points="172,274 230,304 172,334" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/>
+  <polyline points="228,274 286,304 228,334" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/>
+  <polyline points="284,274 342,304 284,334" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/>
   <text x="560" y="252" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#000000">THE ARTIFACT</text>
   <text x="560" y="340" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#000000">METHOD</text>
 </svg>

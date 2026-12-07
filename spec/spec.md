@@ -3,8 +3,8 @@
 | Artifact | Vector logo for The Artifact Method (skill/repo branding) |
 |---|---|
 | Date | 2026-12-07 |
-| Status | FROZEN (revision 5) |
-| Decisions | 46 (D1 to D46), 4 OPEN |
+| Status | FROZEN (revision 6) |
+| Decisions | 47 (D1 to D47), 4 OPEN |
 | Completeness at draft | 100% |
 | Skill version | 0.6.6 |
 | Author | jjjardev |
@@ -17,7 +17,7 @@ Written for the designer/agent that will produce and refine this logo, and for t
 - Lines beginning `NOTE:` are Oracle review annotations. The Scribe enumerates every NOTE and revises; the human does not edit normative text directly.
 - OPEN markers are unresolved. Do not integrate the artwork (README header, social preview, avatar) while OPEN items exist unless the Oracle records a waiver.
 - MUST, SHOULD, and MAY follow RFC 2119.
-- Revision 5 freezes this spec: the Oracle approved polished Concept C as the final logo (D46), waiving D7/D8/D30/D31 at freeze. Revision 4 selected Concept C (black document silhouette, white triple-arrow row) and polished it (D43) (D45). Revision 3 superseded the revision-2 executions (rejected, D39) with the triple-arrow direction (D40) (D42) (D34) (D28); palette is decided black-and-white (D41, superseding D30) and personality bold/minimal (D44, superseding D31).
+- Revision 6 is an Oracle-directed refinement of the frozen artwork: slimmer, sharper arrows (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match). (D47) Revision 5 froze this spec: the Oracle approved polished Concept C as the final logo (D46), waiving D7/D8/D30/D31 at freeze. Revision 4 selected Concept C (black document silhouette, white triple-arrow row) and polished it (D43) (D45). Revision 3 superseded the revision-2 executions (rejected, D39) with the triple-arrow direction (D40) (D42) (D34) (D28); palette is decided black-and-white (D41, superseding D30) and personality bold/minimal (D44, superseding D31).
 
 ## 1. Goals and Non-Goals
 
@@ -131,6 +131,7 @@ Production sequence (each step gated by the spec, not by taste alone):
 - D44 Personality bold/minimal/high-contrast (supersedes D31) — source: review
 - D45 Polish C: visible fold, enlarged arrows, rebalanced spacing — source: setup, round 3
 - D46 Final logo approved and frozen; freeze waiver for D7, D8, D30, D31 — source: review
+- D47 Slimmer, sharper arrows (mitered, thinner); lines slimmed to match — source: review
 
 ## 7. Acceptance Criteria
 
