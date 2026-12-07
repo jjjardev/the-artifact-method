@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verify TAM Stage 0/1 outputs against the merged Stage 0/1 spec's
-# sections 2.1-2.3 (see SKILL.md "Stages 0/1" for the authoring rules).
+# Verify TAM Stage 0/1 outputs (see SKILL.md "Stages 0/1" for the
+# authoring rules this checks structurally).
 # Usage: scripts/verify-spec-outputs.sh [spec-dir]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.
 
@@ -11,7 +11,7 @@ case "${1:-}" in
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     echo "usage: verify-spec-outputs.sh [spec-dir]"
     echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
-    echo "against the merged Stage 0/1 spec (sections 2.1-2.3; see SKILL.md)."
+    echo "against the Stage 0/1 output structure (see SKILL.md)."
     echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL, 2 = usage error."
     exit 0
     ;;
@@ -53,15 +53,16 @@ oq_text = read(oq_p)
 print(f"verify-outputs: {d}")
 
 entries = []
+open_count = 0
 # --- 2.1 decisions.md ---
 err_before_21 = len(errors)
 if dec_text is None:
     errors.append("2.1 decisions.md missing")
 else:
-    for key in ("Project:", "Started:", "Skill version:", "Completeness history:"):
+    for key in ("Project:", "Started:", "Skill version:", "Completeness history:", "Status:"):
         if key not in dec_text:
             errors.append(f'2.1 decisions.md header missing "{key}"')
-    entries = re.findall(r"^- (D(\d+)) \[([^\]]+)\] (.*)$", dec_text, re.M)
+    entries = re.findall(r"^\s*- (D(\d+)) \[([^\]]+)\] (.*)$", dec_text, re.M)
     if not entries:
         errors.append("2.1 no decision entries found")
     valid_status = {"DECIDED", "DELEGATED", "INFERRED", "INHERITED", "OPEN"}
@@ -70,7 +71,7 @@ else:
     for label, n, status, rest in entries:
         nums.append(int(n))
         s = status.strip()
-        if s not in valid_status and not s.startswith("OPEN→"):
+        if s not in valid_status and s not in ("OPEN→WAIVED", "OPEN→RESOLVED"):
             errors.append(f"2.1 {label} invalid STATUS [{s}]")
         if "—" not in rest:
             errors.append(f"2.1 {label} entry lacks source/suffix citation")
@@ -86,15 +87,17 @@ else:
 
 # --- 2.2 spec.md ---
 status_val = ""
+active_text = ""
 if spec_text is None:
     errors.append("2.2 spec.md missing")
 else:
     if not spec_text.lstrip().startswith("# "):
         errors.append("2.2 spec.md missing title heading")
-    for key in ("| Date |", "| Status |", "| Decisions |", "| Completeness at draft |", "| Skill version |", "| Author |"):
+    for key in ("| Artifact |", "| Date |", "| Status |", "| Decisions |", "| Completeness at draft |", "| Skill version |", "| Author |"):
         if key not in spec_text:
             errors.append(f'2.2 spec.md header missing "{key}"')
-    m = re.search(r"^\| Status \| (.+?) \|$", spec_text, re.M)
+    head_text = spec_text.split("\n## ", 1)[0]
+    m = re.search(r"^\| Status \| (.+?) \|$", head_text, re.M)
     if m:
         status_val = m.group(1)
         if not re.match(r"(DRAFT|REVIEW|FROZEN)(\s|\(|$)", status_val):
@@ -102,17 +105,27 @@ else:
     else:
         errors.append("2.2 spec.md status row not found")
 
+    if dec_text:
+        dm = re.search(r"^\|\s*Decisions\s*\|\s*(\d+).*?(\d+)\s+OPEN", spec_text, re.M)
+        if dm:
+            declared_total, declared_open = int(dm.group(1)), int(dm.group(2))
+            if declared_total != len(entries) or declared_open != open_count:
+                errors.append(f"2.2 Decisions header counts ({declared_total} total, {declared_open} OPEN) != actual ({len(entries)}, {open_count})")
+        else:
+            warnings.append("2.2 Decisions header counts unparseable (expected '<n> ... <k> OPEN')")
+
     # Lines inside ``` / ~~~ fences are examples, not structure: exclude them
     # from heading order and normative traceability (as spec-diff.py does).
     active_lines = []
     fence = None
     for lineno, ln in enumerate(spec_text.splitlines(), 1):
         s = ln.strip()
-        marker = s[:3] if s.startswith(("```", "~~~")) else None
+        fm = re.match(r"(`{3,}|~{3,})", s)
+        marker = fm.group(1) if fm else None
         if marker:
             if fence is None:
                 fence = marker
-            elif fence == marker:
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
                 fence = None
             continue
         if not fence:
@@ -154,23 +167,36 @@ else:
 # --- 2.3 open-questions.md ---
 err_before_23 = len(errors)
 frozen = status_val.startswith("FROZEN")
-# Waivers are per-decision: an OPEN->WAIVED status, or a later non-OPEN
-# entry containing "waiv" that cites the D-number (the append-only form
-# SKILL.md documents). A bare "waiv" mention anywhere does not waive all.
+# Waivers are per-decision, canonical form only (SKILL.md Freeze Gate):
+# an OPEN->WAIVED/RESOLVED status on the entry itself, or a LATER non-OPEN
+# entry saying "waiver for D<n>" (negations do not count). Mirrors
+# spec-diff.py's waiver_map.
 waived_nums = set()
 open_nums = []
 if dec_text:
     for _label, _n, _status, _rest in entries:
+        _num = int(_n)
         _s = _status.strip()
         if _s == "OPEN":
-            open_nums.append(int(_n))
-        if _s.upper().startswith("OPEN") and "WAIV" in _s.upper():
-            waived_nums.add(int(_n))
-        if "waiv" in _rest.lower():
-            waived_nums.update(int(m) for m in re.findall(r"\bD(\d+)\b", _rest))
+            open_nums.append(_num)
+        if _s.upper().startswith("OPEN") and ("WAIV" in _s.upper() or "RESOLV" in _s.upper()):
+            waived_nums.add(_num)
+            continue
+        if _s.upper().startswith("OPEN"):
+            continue  # an OPEN decision never waives anything
+        for _m in re.finditer(r"waiv\w*\s+for\s+D(\d+)", _rest, re.I):
+            _target = int(_m.group(1))
+            if _target >= _num:
+                continue
+            if re.search(r"\breject", _rest[_m.end():_m.end() + 40], re.I):
+                continue
+            waived_nums.add(_target)
 waived = bool(waived_nums)
+unwaived = [n for n in open_nums if n not in waived_nums]
 if oq_text is None:
-    if frozen:
+    if frozen and unwaived:
+        errors.append(f"2.3 FROZEN spec has unwaived OPEN decisions {unwaived} but open-questions.md is absent (D55)")
+    elif frozen:
         print("  2.3 open-questions.md: PASS (absent at FROZEN; allowed by 2.3)")
     else:
         errors.append("2.3 open-questions.md missing and spec is not FROZEN")
@@ -183,9 +209,13 @@ else:
     dups = sorted({n for n in oq_nums if oq_nums.count(n) > 1})
     if dups:
         errors.append(f"2.3 duplicate open-question numbers: {dups}")
-    unwaived = [n for n in open_nums if n not in waived_nums]
-    if frozen and items and unwaived:
-        errors.append(f"2.3 FROZEN spec has open questions; OPEN decisions not waived: {unwaived} (D55)")
+    if frozen and unwaived:
+        errors.append(f"2.3 FROZEN spec has OPEN decisions not waived: {unwaived} (D55)")
+    _sec10 = re.search(r"^## (?:10\.\s*)?Open Questions(.*?)(?=^## |\Z)", active_text, re.M | re.S)
+    if _sec10:
+        _spec_oq = sorted(int(x) for x in re.findall(r"OQ-(\d+)", _sec10.group(1)))
+        if _spec_oq != sorted(oq_nums):
+            warnings.append(f"2.3 spec §10 OQ numbers {_spec_oq} != open-questions.md {sorted(oq_nums)} (keep in sync)")
     if frozen and not items:
         print("  2.3 open-questions.md: PASS (empty at FROZEN)")
     elif len(errors) == err_before_23:

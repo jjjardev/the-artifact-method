@@ -3,6 +3,32 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [0.6.4] - 2026-12-07
+
+### Fixed
+- Review round 3 (four read-only subagents, adjudicated accept/reject by the
+  Builder): waiver recognition now requires the canonical later, non-OPEN,
+  non-negated "waiver for D<n>" form in both spec tools, and a FROZEN spec
+  with unwaived OPEN decisions fails even when the open-questions file is
+  absent/empty; flow preflight now also validates step semantics (selector
+  presence, http exclusivity/headers/range/base URL, key names, shot
+  exclusivity, version/selftest steps) before anything executes; redaction
+  covers compound keys (`client_secret=`, `access_token=`), hash-route query
+  tokens, percent-encoded keys, `signature=` params, reset-path token
+  segments, and unknown/ambiguous flag values in flow evidence; prime()
+  failures surface from `url`/`title` instead of false-passing on
+  about:blank and no longer poison later steps after a successful navigate;
+  fatal browser errors classify as exit 2 in tap/text/clear/scroll-to/shot;
+  `http` fetch failures are exit 2, expectations evaluate before
+  `--save-body`, and `http --json` emits the record; Android focused
+  `text`/`clear` with no focused field exits 2 (parity with webtap);
+  fence-length tracking in both spec checkers; snapshot text-hash integrity;
+  `--save-snapshot` creates parent directories; gate-check fail-closed for
+  token-less authors and beside-the-script matrix search.
+- Added `tests/webtap_smoke.py`: a committed live smoke fixture (stdlib
+  server + real Chromium flow: dialog accept scoping/dismiss, CSRF 419 vs
+  200, unfollowed 302, hash-route preservation).
+
 ## [0.6.3] - 2026-12-07
 
 ### Added

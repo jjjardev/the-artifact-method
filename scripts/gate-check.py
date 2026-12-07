@@ -144,6 +144,9 @@ def load_matrix(path):
         candidates.append(env)
     for base in (".", ".."):
         candidates.append(os.path.join(base, "The_Artifact_Method.md"))
+    # Beside the script (installed-skill layout: <skill>/scripts/../The_Artifact_Method.md)
+    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   "..", "The_Artifact_Method.md"))
     for cand in candidates:
         if os.path.isfile(cand):
             with open(cand, encoding="utf-8") as fh:
@@ -202,10 +205,15 @@ def check(finding, matrix, default_author):
         raise ValueError(f"{finding.get('id')}: decision must be auto-accept, fix, or defer")
     gates = entry["gates"] if entry else []
     non_gates = entry["non_gates"] if entry else set()
-    independent = [
-        g for g in gates
-        if not is_self(author, g) and not any(is_self(ng, g) for ng in non_gates)
-    ]
+    if not tokens(author):
+        # An author name that reduces to no tokens ("the", "7") cannot be
+        # shown independent of anything: fail closed (no independent gates).
+        independent = []
+    else:
+        independent = [
+            g for g in gates
+            if not is_self(author, g) and not any(is_self(ng, g) for ng in non_gates)
+        ]
     problems = []
     if entry is None:
         hint = f" (did you mean {near[0]!r}?)" if near else ""
@@ -239,7 +247,8 @@ def run(findings_path, matrix_path, default_author, strict, as_json):
     except (OSError, ValueError, TypeError, AttributeError) as exc:
         return fail(f"cannot read matrix: {exc}")
     if not matrix:
-        return fail("no gate matrix found")
+        return fail("no gate matrix found (searched $TAM_REFERENCE, ./, ../, and beside "
+                    "this script; pass --matrix <path/to/The_Artifact_Method.md>)")
     try:
         findings = load_findings(findings_path)
     except (OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError) as exc:
@@ -391,6 +400,18 @@ def selftest():
         expect(rc == 0, "unknown class + fix warns only (exit 0)")
         rc, _out = run_captured(warn_findings, good_matrix, None, True, False)
         expect(rc == 1, "--strict promotes WARN to FAIL via run()")
+        # Stopword-only author reduces to no tokens: cannot be independent
+        r = check({"id": "F10", "class": "Omission", "author": "the",
+                   "decision": "auto-accept"},
+                  {"omission": {"label": "Omission", "gates": ["Stage 3 use"],
+                                "non_gates": set()}}, None)
+        expect(r["verdict"] == "FAIL", "token-less author fails closed")
+    # Argparse errors with --json still emit a parseable envelope
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        rc = main(["--json"])
+    expect(rc == 2 and "error" in json.loads(out.getvalue()),
+           "argparse --json error envelope")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -408,7 +429,13 @@ def main(argv=None):
     p.add_argument("--author", default=None)
     p.add_argument("--strict", action="store_true")
     p.add_argument("--json", action="store_true")
-    args = p.parse_args(argv)
+    try:
+        args = p.parse_args(argv)
+    except SystemExit as exc:
+        if exc.code == 2 and "--json" in argv:
+            print(json.dumps({"error": "usage error (see stderr)"}, ensure_ascii=False))
+            return 2
+        raise
     return run(args.findings, args.matrix, args.author, args.strict, args.json)
 
 

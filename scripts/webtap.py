@@ -83,8 +83,9 @@ Precedence: CLI flags override the WEBTAP_BASE_URL, WEBTAP_BROWSER,
 WEBTAP_STATE, and WEBTAP_DIALOG environment variables, which override config.
 
 Evidence: state-changing commands (goto, tap, text, clear, key, scroll,
-scroll-to, http) write a screenshot and a JSON receipt to the evidence
-directory.
+scroll-to, http) write a JSON receipt to the evidence directory, plus a
+screenshot where a page screenshot is meaningful (standalone `http` has
+none by design; flow steps get per-step screenshots).
 `flow` writes one directory per step plus index.json and TEST_NOTES.md.
 Console and network activity roll into .webtap/console.log and
 .webtap/network.log (JSON lines, secrets in query strings redacted).
@@ -102,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -157,7 +158,7 @@ FLOW_POSITIONAL = {
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
     r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
-    r"credential|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
+    r"credential|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
 
@@ -228,6 +229,7 @@ ENUM_JS = """(limit) => {
     const attr = el.getAttribute('aria-label');
     let name = attr && attr.trim() ? attr.trim() : '';
     if (!name) name = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
+    if (!name) name = ((el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('alt')) || '').trim();
     const explicit = el.getAttribute('role');
     let role = explicit && explicit.trim() ? explicit.trim().toLowerCase() : '';
     if (!role) {
@@ -292,7 +294,7 @@ class Logger:
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         try:
             with open(self.path, "a", encoding="utf-8") as fh:
-                fh.write(f"{stamp} {line}\n")
+                fh.write(f"{stamp} {redact_text(line)}\n")
         except OSError:
             pass
 
@@ -375,12 +377,13 @@ def workdir_of(cfg):
 
 def _redact_pairs(text):
     # Preserve separators (& and ;) and bare flags (?flag stays ?flag);
-    # parse_qsl+urlencode would rewrite both.
+    # parse_qsl+urlencode would rewrite both. Keys are matched after
+    # percent-decoding so %74oken= cannot bypass.
     out = []
     for seg in re.split(r"([&;])", text):
         if "=" in seg and seg not in ("&", ";"):
             key, _, _value = seg.partition("=")
-            if SENSITIVE_KEY_RE.search(key):
+            if SENSITIVE_KEY_RE.search(urllib.parse.unquote_plus(key)):
                 seg = f"{key}=REDACTED"
         out.append(seg)
     return "".join(out)
@@ -391,16 +394,29 @@ def redact_url(url):
         parts = urllib.parse.urlsplit(url)
     except ValueError:
         # Malformed URL (e.g. bad IPv6 brackets): never return it verbatim;
-        # scrub key=value secrets textually instead.
-        return re.sub(r"(?i)\b(token|secret|password|passwd|pwd|api[-_]?key|auth|sessionid|jwt|code)=[^&\s;]+",
+        # scrub key=value secrets textually instead (full sensitive list).
+        return re.sub(r"(?i)(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code)=[^&\s;]+",
                       r"\1=REDACTED", str(url))
     query = _redact_pairs(parts.query) if parts.query else parts.query
     # Fragments can carry tokens (#access_token=...), but hash ROUTES must
-    # survive intact: only treat a fragment as pairs when it is purely
-    # key=value pairs (no leading /, no ? route syntax).
+    # survive: redact a pure key=value fragment as pairs, and redact the
+    # query part of a hash route (#/reset?token=...) while keeping the route.
     fragment = parts.fragment
     if fragment and re.fullmatch(r"[A-Za-z_][\w.-]*=[^&]*(?:&[A-Za-z_][\w.-]*=[^&]*)*", fragment):
         fragment = _redact_pairs(fragment)
+    elif fragment and "?" in fragment:
+        head, _, tail = fragment.partition("?")
+        fragment = head + "?" + _redact_pairs(tail)
+    # Path tokens after password-reset style segments are credentials too:
+    # /reset/<token>/, /verify/<token> keep their shape, lose the secret.
+    path = parts.path
+    if path:
+        segs = path.split("/")
+        for idx, seg in enumerate(segs[:-1]):
+            if seg.lower() in ("reset", "verify", "confirm", "activate", "invite",
+                               "password-reset", "forgot", "token") and len(segs[idx + 1]) > 8:
+                segs[idx + 1] = "REDACTED"
+        path = "/".join(segs)
     # Userinfo password (https://user:pass@host/...) must not survive either.
     netloc = parts.netloc
     if "@" in netloc:
@@ -409,11 +425,11 @@ def redact_url(url):
             user = userinfo.split(":", 1)[0]
             netloc = f"{user}:REDACTED@{host}"
     return urllib.parse.urlunsplit(
-        (parts.scheme, netloc, parts.path, query, fragment)
+        (parts.scheme, netloc, path, query, fragment)
     )
 
 
-_URL_TEXT_RE = re.compile(r"https?://[^\s'\")<]+")
+_URL_TEXT_RE = re.compile(r"(?i)https?://[^\s'\")<]+")
 
 
 def redact_text(text):
@@ -425,7 +441,7 @@ def redact_text(text):
     text = _URL_TEXT_RE.sub(lambda m: redact_url(m.group(0)), text)
     # JSON-quoted values: {"token": "abc"} (quote between key and colon)
     text = re.sub(
-        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
+        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|signature|hmac)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
         r"\1REDACTED\2", text)
     # ARIA snapshots: - textbox "Password": hunter2
     text = re.sub(
@@ -436,9 +452,17 @@ def redact_text(text):
     text = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)\b(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid)(\s+)[^\s&,;:]+",
+    # Unquoted password with a multi-word value: scrub to end of line.
+    # (Quoted values were handled by the JSON pattern above; the negative
+    # lookahead keeps this from consuming the rest of a JSON object.)
+    text = re.sub(r"(?i)\b(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)\b(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|code)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    # Spaced forms: "OTP 123456", "verification code 123456", "password hunter2".
+    # (?<![A-Za-z]) (not \b) so compound keys like client_secret= also match:
+    # underscore is a word character and would defeat \b.
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)[^\s&,;:]+",
+                  r"\1\2REDACTED", text)
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     return text
 
@@ -477,22 +501,39 @@ BOOL_FLAGS = {
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body"}
 
 
+_FLAG_PREFERENCE = {
+    ("text", "in"): "into", ("clear", "in"): "into",
+    ("http", "fo"): "form", ("http", "f"): "form",
+    ("shot", "fo"): "format", ("shot", "f"): "format",
+}
+
+
 def _canonical_flag(name, cmd=""):
     if name in LONG_FLAGS:
         return name
     matches = [f for f in LONG_FLAGS if f.startswith(name)]
     if cmd in ("text", "clear") and "into" in matches:
         return "into"
-    return matches[0] if len(matches) == 1 else name
+    pref = _FLAG_PREFERENCE.get((cmd, name))
+    if pref in matches:
+        return pref
+    if len(matches) == 1:
+        return matches[0]
+    if not matches:
+        return name
+    return "__unknown__"  # ambiguous abbreviation: fail-safe redaction
 
 
 def _value_is_secret(canonical, sensitive_context):
-    return (canonical in ALWAYS_REDACT_FLAGS or bool(SENSITIVE_KEY_RE.search(canonical))
+    return (canonical in ALWAYS_REDACT_FLAGS or canonical == "__unknown__"
+            or canonical not in LONG_FLAGS
+            or bool(SENSITIVE_KEY_RE.search(canonical))
             or (canonical == "expect" and sensitive_context))
 
 
 def _redact_url_token(token, cmd):
-    if "://" in token or (cmd in ("goto", "url", "title", "http") and "?" in token):
+    if "://" in token or (cmd in ("goto", "url", "title", "http")
+                          and ("?" in token or "#" in token)):
         return redact_url(token)
     return token
 
@@ -1080,6 +1121,7 @@ class Session:
         self.last_match = None
         self.last_dialog = None
         self.last_http = None
+        self.last_error = None
         # Mutable mid-flow: a flow step (or the http/tap command itself) may
         # switch accept/dismiss without relaunching the browser.
         self.dialog_action = cfg.get("dialog", "auto")
@@ -1114,7 +1156,7 @@ class Session:
             # error is recorded so run_command can surface it as exit 2
             # instead of a misleading MISS against about:blank.
             self._prime_error = reason
-            print(f"warning: cannot reopen {redact_url(target)}: {reason}", file=sys.stderr)
+            print(f"warning: cannot reopen {redact_url(target)}: {redact_text(reason)}", file=sys.stderr)
 
     @property
     def page(self):
@@ -1292,6 +1334,10 @@ class Session:
             parent = os.path.dirname(path)
             if parent:
                 os.makedirs(parent, exist_ok=True)
+            # Pre-create 0600 so the credential file is never briefly
+            # world-readable between Playwright's write and our chmod.
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)
+            os.close(fd)
             self._context.storage_state(path=path)
             try:
                 os.chmod(path, 0o600)  # cookies/localStorage are credentials
@@ -1430,7 +1476,11 @@ def selector_from_value(value):
 
 def navigate(s, url, timeout):
     page = s.page
-    page.goto(url, wait_until="load", timeout=int(timeout * 1000))
+    try:
+        page.goto(url, wait_until="load", timeout=int(timeout * 1000))
+    except Exception as exc:
+        # Navigation failures (timeout, refused, DNS) are preconditions.
+        raise WebtapError(first_line(exc))
     try:
         page.wait_for_load_state("networkidle", timeout=min(5000, int(timeout * 1000)))
     except Exception:
@@ -1439,13 +1489,14 @@ def navigate(s, url, timeout):
         print("networkidle not reached; continuing", file=sys.stderr)
     s.remember_url(page.url)
     s._primed = True  # already on the page: prime() must not reload it
+    s._prime_error = None
 
 
 def cmd_goto(args, s):
     url = join_url(s.cfg.get("base_url"), args.url)
     navigate(s, url, s.cfg["timeout_default"])
     s.state_dirty = True
-    print(f"navigated to {redact_url(s.page.url)} | title: {s.page.title()!r}")
+    print(f"navigated to {redact_url(s.page.url)} | title: {redact_text(s.page.title())!r}")
     s.log.write(f"goto {redact_url(url)}")
     return 0
 
@@ -1457,6 +1508,8 @@ def cmd_url(args, s):
         # Observe without navigating: prime() is a no-op mid-flow (goto set
         # _primed), so this prints the current page instead of reloading it.
         s.prime()
+        if getattr(s, "_prime_error", None):
+            raise WebtapError(f"cannot reopen last URL: {s._prime_error}")
     else:
         raise WebtapError("no URL: pass one or run goto first")
     print(redact_url(s.page.url))
@@ -1468,13 +1521,18 @@ def cmd_title(args, s):
         navigate(s, join_url(s.cfg.get("base_url"), args.url), s.cfg["timeout_default"])
     elif s.last_url():
         s.prime()
+        if getattr(s, "_prime_error", None):
+            raise WebtapError(f"cannot reopen last URL: {s._prime_error}")
     else:
         raise WebtapError("no URL: pass one or run goto first")
-    print(s.page.title())
+    print(redact_text(s.page.title()))
     return 0
 
 
 def cmd_dump_labels(args, s):
+    if args.limit < 0:
+        raise WebtapError("--limit must be >= 0")
+    _warn_id_label(args)
     sel_given = args.label is not None or args.id is not None or args.role is not None
     if getattr(args, "tree", False):
         # ARIA snapshots include input VALUES (- textbox "Password": hunter2)
@@ -1484,7 +1542,12 @@ def cmd_dump_labels(args, s):
         locs = resolve(s, Selector(args), many=True)
         infos = [describe_match(loc) for loc in locs[: args.limit]]
     else:
+        if s.page.url in ("", "about:blank"):
+            print("warning: no page loaded (about:blank); run goto first", file=sys.stderr)
         infos = s.page.evaluate(ENUM_JS, args.limit)
+        for info in infos:
+            if isinstance(info, dict) and info.get("name"):
+                info["name"] = redact_text(info["name"])
     if len(infos) >= args.limit:
         print(f"warning: dump-labels truncated at --limit {args.limit}", file=sys.stderr)
     if args.json:
@@ -1496,24 +1559,47 @@ def cmd_dump_labels(args, s):
     return 0
 
 
-def _verbose_candidates(s, limit=20):
+def _verbose_candidates(s, label=None, limit=20):
     """--verbose miss diagnostics: list visible elements to stderr."""
     if not s.cfg.get("verbose"):
         return
     try:
-        infos = s.page.evaluate(ENUM_JS, limit)
+        infos = s.page.evaluate(ENUM_JS, 100)
     except Exception:
         return
-    print("verbose: visible elements (first %d):" % limit, file=sys.stderr)
     for info in infos:
+        if isinstance(info, dict) and info.get("name"):
+            info["name"] = redact_text(info["name"])
+    # Rank near-matches to the selector first; html/body containers last.
+    def rank(info):
+        name = (info.get("name") or "").lower()
+        role = (info.get("role") or "").lower()
+        score = 2
+        if label:
+            low = label.lower()
+            if name == low:
+                score = 0
+            elif low_pr and (low in name or name in low):
+                score = 1
+        if role == "generic" and info.get("tag") in ("html", "body"):
+            score += 2
+        return score
+    low_pr = bool(label)
+    infos.sort(key=rank)
+    print("verbose: visible elements (first %d):" % limit, file=sys.stderr)
+    for info in infos[:limit]:
         print("  " + match_line(info), file=sys.stderr)
 
 
 def cmd_find(args, s):
+    _warn_id_label(args)
+    # --json miss still emits a parseable object on stdout (stderr keeps MISS)
     try:
         locs = resolve(s, Selector(args))
-    except SelectionMiss:
-        _verbose_candidates(s)
+    except SelectionMiss as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"error": redact_text(str(exc))}, ensure_ascii=False))
+        _verbose_candidates(s, label=getattr(args, "label", None))
         raise
     info = describe_match(locs[0])
     if args.json:
@@ -1541,7 +1627,20 @@ def _expect_visible(s, args):
     return 1
 
 
+def _warn_id_label(args):
+    if getattr(args, "id", None) and getattr(args, "label", None):
+        print("warning: --id takes precedence; the label is ignored", file=sys.stderr)
+    if getattr(args, "id", None) and (getattr(args, "role", None)
+                                      or getattr(args, "exact", False)
+                                      or getattr(args, "case_sensitive", False)):
+        print("warning: --id is a CSS selector here; --role/--exact/--case-sensitive are ignored",
+              file=sys.stderr)
+
+
 def _warn_inert_coord(args):
+    if getattr(args, "xy", None) and getattr(args, "target", None):
+        print("warning: label is ignored for coordinate taps (--xy/coordinates win)",
+              file=sys.stderr)
     if getattr(args, "retry", 1) > 1:
         print("warning: --retry is ignored for coordinate taps", file=sys.stderr)
     if getattr(args, "dry_run", False) and getattr(args, "expect", None):
@@ -1553,6 +1652,14 @@ def _warn_inert_coord(args):
             or getattr(args, "topmost", False) or getattr(args, "bottommost", False)
             or getattr(args, "leftmost", False) or getattr(args, "rightmost", False)):
         print("warning: selector flags are ignored for coordinate taps", file=sys.stderr)
+
+
+def _raise_action_failure(reason, miss_message):
+    """Fatal browser errors are exit 2 (precondition), actionable-element
+    failures are exit 1 misses. Never misclassify the first as the second."""
+    if is_fatal_message(reason):
+        raise WebtapError(reason)
+    raise SelectionMiss(miss_message)
 
 
 def cmd_tap(args, s):
@@ -1584,6 +1691,7 @@ def cmd_tap(args, s):
         return 0
     if target:
         args.label = " ".join(target)
+    _warn_id_label(args)
     sel = Selector(args)
     attempts = max(1, args.retry)
     for attempt in range(1, attempts + 1):
@@ -1593,10 +1701,12 @@ def cmd_tap(args, s):
             if attempt < attempts:
                 time.sleep(args.retry_delay)
                 continue
-            _verbose_candidates(s)
+            _verbose_candidates(s, label=sel.label)
             raise
         info = describe_match(loc)
         if args.dry_run:
+            if args.expect:
+                print("warning: --expect is skipped with --dry-run", file=sys.stderr)
             print(f"would tap {match_line(info)}")
             return 0
         try:
@@ -1607,7 +1717,8 @@ def cmd_tap(args, s):
             if attempt < attempts and not is_fatal_message(reason):
                 time.sleep(args.retry_delay)
                 continue
-            raise SelectionMiss(f"tap failed: {reason}")
+            _raise_action_failure(
+                reason, f"tap failed: {reason} (matched {match_line(info)})")
         s.last_match = info
         s.state_dirty = True
         print(f"tapped {match_line(info)}")
@@ -1633,6 +1744,7 @@ def cmd_tap(args, s):
 
 
 def cmd_wait(args, s):
+    _warn_id_label(args)
     sel = Selector(args)
     timeout = args.timeout if args.timeout is not None else s.cfg["timeout_default"]
     if wait_visible(s, sel, timeout):
@@ -1640,11 +1752,13 @@ def cmd_wait(args, s):
         s.log.write(f"wait {sel.describe()} -> ok")
         return 0
     print(f"TIMEOUT: {sel.describe()} not visible within {timeout}s", file=sys.stderr)
+    _verbose_candidates(s, label=sel.label)
     s.log.write("wait -> timeout")
     return 1
 
 
 def cmd_wait_gone(args, s):
+    _warn_id_label(args)
     sel = Selector(args)
     timeout = args.timeout if args.timeout is not None else s.cfg["timeout_default"]
     if wait_hidden(s, sel, timeout):
@@ -1652,6 +1766,7 @@ def cmd_wait_gone(args, s):
         s.log.write(f"wait-gone {sel.describe()} -> ok")
         return 0
     print(f"TIMEOUT: {sel.describe()} still visible within {timeout}s", file=sys.stderr)
+    _verbose_candidates(s, label=sel.label)
     s.log.write("wait-gone -> timeout")
     return 1
 
@@ -1698,14 +1813,21 @@ def cmd_wait_stable(args, s):
 
 
 def cmd_scroll_to(args, s):
+    _warn_id_label(args)
     sel = Selector(args)
-    locs = resolve(s, sel, many=True)
+    try:
+        locs = resolve(s, sel, many=True)
+    except SelectionMiss:
+        _verbose_candidates(s, label=sel.label)
+        raise
     loc = locs[0]
+    info = describe_match(loc)
     try:
         loc.scroll_into_view_if_needed(timeout=int(s.cfg["timeout_default"] * 1000))
     except Exception as exc:
-        raise SelectionMiss(f"scroll-to failed: {first_line(exc)}")
-    info = describe_match(loc)
+        _raise_action_failure(
+            first_line(exc),
+            f"scroll-to failed: {first_line(exc)} (matched {match_line(info)})")
     s.last_match = info
     print(f"scrolled to {match_line(info)}")
     return 0
@@ -1751,7 +1873,11 @@ def pick_field(locs):
 def cmd_text(args, s):
     value = " ".join(args.value)
     if args.into:
-        locs = resolve(s, Selector(selector_namespace(label=args.into)), many=True)
+        try:
+            locs = resolve(s, Selector(selector_namespace(label=args.into)), many=True)
+        except SelectionMiss:
+            _verbose_candidates(s, label=args.into)
+            raise
         loc = pick_field(locs)
         try:
             loc.click(timeout=int(s.cfg["timeout_default"] * 1000))
@@ -1759,7 +1885,8 @@ def cmd_text(args, s):
                 loc.fill("")
             loc.fill(value)
         except Exception as exc:
-            raise SelectionMiss(f"cannot fill {args.into!r}: {first_line(exc)}")
+            _raise_action_failure(first_line(exc),
+                                  f"cannot fill {args.into!r}: {first_line(exc)}")
         s.last_match = describe_match(loc)
         s.state_dirty = True
         # Do not echo the typed value: stdout lands in transcripts/logs and
@@ -1782,12 +1909,17 @@ def cmd_text(args, s):
 
 def cmd_clear(args, s):
     if args.into:
-        locs = resolve(s, Selector(selector_namespace(label=args.into)), many=True)
+        try:
+            locs = resolve(s, Selector(selector_namespace(label=args.into)), many=True)
+        except SelectionMiss:
+            _verbose_candidates(s, label=args.into)
+            raise
         loc = pick_field(locs)
         try:
             loc.fill("")
         except Exception as exc:
-            raise SelectionMiss(f"cannot clear {args.into!r}: {first_line(exc)}")
+            _raise_action_failure(first_line(exc),
+                                  f"cannot clear {args.into!r}: {first_line(exc)}")
         s.last_match = describe_match(loc)
         print(f"cleared {args.into!r}")
     else:
@@ -1834,7 +1966,8 @@ def cmd_shot(args, s):
         try:
             loc.screenshot(path=path, type=fmt)
         except Exception as exc:
-            raise SelectionMiss(f"element screenshot failed: {first_line(exc)}")
+            _raise_action_failure(first_line(exc),
+                                  f"element screenshot failed: {first_line(exc)}")
     else:
         s.page.screenshot(path=path, full_page=args.full_page, type=fmt)
     print(f"saved {path}")
@@ -1868,7 +2001,7 @@ def cmd_console(args, s):
     for entry in entries:
         print(
             f"[{format_ts(float(entry.get('ts', 0)))}] "
-            f"{entry.get('level', '?')}: {entry.get('text', '')}"
+            f"{entry.get('level', '?')}: {redact_text(entry.get('text', ''))}"
         )
     s.log.write(f"console -> {len(entries)} messages")
     return 0
@@ -1895,7 +2028,7 @@ def cmd_network(args, s):
         print("no network requests recorded")
         return 0
     for entry in entries:
-        print(f"[{format_ts(float(entry.get('ts', 0)))}] {request_line(entry)}")
+        print(f"[{format_ts(float(entry.get('ts', 0)))}] {redact_text(request_line(entry))}")
     s.log.write(f"network -> {len(entries)} requests")
     return 0
 
@@ -1963,7 +2096,14 @@ def cmd_http(args, s):
         print("warning: this Playwright does not support max_redirects; "
               "ignoring --max-redirects (redirects may be followed)", file=sys.stderr)
         kwargs.pop("max_redirects", None)
-        resp = s.api.fetch(url, **kwargs)
+        try:
+            resp = s.api.fetch(url, **kwargs)
+        except Exception as exc2:
+            raise WebtapError(first_line(exc2))
+    except Exception as exc:
+        # Network/timeout/launch failures are preconditions (exit 2), never
+        # assertion misses -- regardless of the exception's type name.
+        raise WebtapError(first_line(exc))
     status = resp.status
     try:
         body = resp.body() or b""
@@ -1994,25 +2134,19 @@ def cmd_http(args, s):
     }
     # A response may set cookies; persist session state like other verbs.
     s.state_dirty = True
-    if args.save_body:
-        try:
-            parent = os.path.dirname(args.save_body)
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-            with open(args.save_body, "wb") as fh:
-                fh.write(body)
-        except OSError as exc:
-            raise WebtapError(f"cannot save body to {args.save_body!r}: {exc}")
-    print(f"{args.method} {redact_url(url)} -> {status}")
-    for name, value in resp_headers.items():
-        shown = safe_headers.get(name, value)
-        print(f"  {name}: {shown}")
-    if body_text and args.method != "HEAD":
-        # Stdout is a transcript: show the redacted body, never raw bytes
-        # that may echo tokens (full bytes remain available via --save-body).
-        print(redact_text(body_text[:4000]))
-        if len(body_text) > 4000:
-            print(f"... (truncated, {len(body)} bytes total)")
+    if getattr(args, "json", False):
+        print(json.dumps(s.last_http, ensure_ascii=False))
+    else:
+        print(f"{args.method} {redact_url(url)} -> {status}")
+        for name, value in resp_headers.items():
+            shown = safe_headers.get(name, value)
+            print(f"  {name}: {shown}")
+        if body_text and args.method != "HEAD":
+            # Stdout is a transcript: show the redacted body, never raw bytes
+            # that may echo tokens (full bytes remain available via --save-body).
+            print(redact_text(body_text[:4000]))
+            if len(body_text) > 4000:
+                print(f"... (truncated, {len(body)} bytes total)")
     s.log.write(f"http {args.method} -> {status}")
     if args.expect_status is not None and status != args.expect_status:
         hint = (" (redirect not followed; pass --max-redirects N to follow)"
@@ -2025,7 +2159,63 @@ def cmd_http(args, s):
         # Do not echo the expected text: it may itself be a secret probe.
         print("EXPECT FAILED: body does not contain the expected text", file=sys.stderr)
         return 1
+    # Save the body only after the verdict is known: a failed save must not
+    # mask (or precede) the status/expectation outcome.
+    if args.save_body:
+        try:
+            parent = os.path.dirname(args.save_body)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(args.save_body, "wb") as fh:
+                fh.write(body)
+        except OSError as exc:
+            raise WebtapError(f"cannot save body to {args.save_body!r}: {exc}")
     return 0
+
+
+def validate_step_semantics(args, cfg=None):
+    """Semantic checks beyond argparse, shared by flow preflight (and the
+    cmd_* runtime paths where they already exist). Raises WebtapError."""
+    cmd = args.cmd
+    if cmd in ("version", "selftest"):
+        raise WebtapError(f"{cmd} is not a flow step")
+    if getattr(args, "id", None) and getattr(args, "regex", False):
+        raise WebtapError("--regex cannot be combined with --id")
+    if cmd in ("find", "wait", "wait-gone", "scroll-to"):
+        sel = Selector(args)
+        if sel.label is None and sel.role is None and sel.rid is None:
+            raise WebtapError(f"{cmd} needs a label, --role, or --id selector")
+    if cmd == "tap" and not getattr(args, "xy", None) and not getattr(args, "target", None) \
+            and getattr(args, "label", None) is None and getattr(args, "id", None) is None \
+            and getattr(args, "role", None) is None:
+        raise WebtapError("tap needs a label, X Y, or --xy X Y")
+    if cmd == "http":
+        base = (cfg or {}).get("base_url")
+        join_url(base, args.url)  # raises for relative URL without base_url
+        parse_http_headers(args.header)
+        form = parse_http_form(args.form) if args.form else None
+        if args.data is not None and form is not None:
+            raise WebtapError("--data and --form are mutually exclusive")
+        if args.expect_status is not None and not (100 <= args.expect_status <= 599):
+            raise WebtapError(f"--expect-status {args.expect_status} is not a valid HTTP status (100-599)")
+    if cmd in ("goto", "url", "title") and getattr(args, "url", None):
+        join_url((cfg or {}).get("base_url"), args.url)
+    if cmd == "key":
+        normalize_key(args.name)
+    if cmd == "shot" and getattr(args, "element", None) and getattr(args, "full_page", False):
+        raise WebtapError("--element and --full-page are mutually exclusive")
+
+
+def _flow_argparse_reason(captured):
+    """One-line, value-scrubbed reason from captured argparse stderr."""
+    text = redact_text(captured or "")
+    text = re.sub(r"'[^']*'", "'…'", text)
+    lines = [ln.strip() for ln in text.splitlines() if "error:" in ln]
+    if not lines:
+        return "rejected by the argument parser (see flow --help)"
+    line = lines[-1]
+    line = line[line.index("error:"):]
+    return line[:160]
 
 
 def load_flow(path):
@@ -2073,14 +2263,14 @@ def write_flow_summary(root, index, steps_total, duration, flow_path):
         "",
         "Harness artifacts: none recorded (browser driver).",
         "",
-        "| # | Command | Exit | Duration (s) | Evidence |",
-        "|---|---|---|---|---|",
+        "| # | Command | Exit | Duration (s) | Evidence | Error |",
+        "|---|---|---|---|---|---|",
     ]
     for entry in index:
         command = md_cell(" ".join(entry.get("argv") or [entry["cmd"]]))
         lines.append(
             f"| {entry['step']} | `{command}` | {entry['exit']} "
-            f"| {entry['duration_s']} | {entry['dir']}/ |"
+            f"| {entry['duration_s']} | {entry['dir']}/ | {md_cell(entry.get('error') or '')} |"
         )
     lines.append("")
     with open(os.path.join(root, "TEST_NOTES.md"), "w", encoding="utf-8") as fh:
@@ -2088,17 +2278,34 @@ def write_flow_summary(root, index, steps_total, duration, flow_path):
 
 
 def cmd_flow(args, s):
-    steps = load_flow(args.file)
     parser = build_parser()
     stamp = time.strftime("flow-%Y%m%d-%H%M%S")
     root = os.path.join(s.cfg["evidence_dir"], unique_dirname(s.cfg["evidence_dir"], stamp))
-    # Create the root up front: if step 1 fails to parse, the summary must
-    # still be writable and the printed evidence path must exist.
+    # Create the root up front: if the flow file itself is bad, the summary
+    # must still be writable and the printed evidence path must exist.
     try:
         os.makedirs(root, exist_ok=True)
     except OSError as exc:
         raise WebtapError(f"cannot create evidence dir {root!r}: {exc}")
     started = time.time()
+    try:
+        steps = load_flow(args.file)
+    except WebtapError as exc:
+        reason = redact_text(str(exc))
+        failed = {"step": 1, "cmd": "?", "argv": [], "exit": 2, "duration_s": 0.0,
+                  "dir": "step-01", "error": reason}
+        os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
+        print(f"ERROR: {reason}", file=sys.stderr)
+        if s.cfg.get("evidence_enabled", True):
+            try:
+                write_flow_summary(root, [failed], 1, time.time() - started, args.file)
+            except OSError as exc:
+                print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
+        verdict = "flow FAILED at step 1 of 1 (0/1 run steps passed)"
+        where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
+        print(verdict + where)
+        s.log.write(verdict)
+        return 2
     # Pre-flight: validate EVERY step before executing any of them (and
     # before prime() navigates anywhere), so a typo in step 9 cannot run
     # steps 1-8 first. Argparse error text is captured/discarded: it echoes
@@ -2110,14 +2317,20 @@ def cmd_flow(args, s):
         step_args = None
         try:
             argv = step_argv(step)
-            with contextlib.redirect_stderr(io.StringIO()):
+            _cap = io.StringIO()
+            with contextlib.redirect_stderr(_cap):
                 step_args = parser.parse_args(argv)
         except WebtapError as exc:
             reason = str(exc)
         except SystemExit:
-            reason = "rejected by the argument parser (see flow --help)"
+            reason = _flow_argparse_reason(_cap.getvalue())
         if reason is None and step_args.cmd == "flow":
             reason = "nested flow is not supported"
+        if reason is None:
+            try:
+                validate_step_semantics(step_args, s.cfg)
+            except WebtapError as exc:
+                reason = str(exc)
         if reason is not None:
             shown = redact_argv(argv) if argv else (
                 "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
@@ -2134,7 +2347,7 @@ def cmd_flow(args, s):
                                        time.time() - started, args.file)
                 except OSError as exc:
                     print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
-            verdict = f"flow FAILED at step {number} of {len(steps)} (0/0 run steps passed)"
+            verdict = f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)"
             where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
             print(verdict + where)
             s.log.write(verdict)
@@ -2147,6 +2360,12 @@ def cmd_flow(args, s):
     rc_total = 0
     for number, (argv, step_args) in enumerate(parsed_steps, 1):
         step_dir = os.path.join(root, f"step-{number:02d}")
+        for _attr in ("state", "browser", "headed", "verbose", "log",
+                      "no_evidence", "evidence_name"):
+            _sv = getattr(step_args, _attr, None)
+            if _sv not in (None, False) and _sv != getattr(args, _attr, None):
+                print(f"warning: step {number}: --{_attr.replace('_', '-')} "
+                      "is overridden by the flow-level value", file=sys.stderr)
         step_args.state = getattr(args, "state", None)
         step_args.headed = getattr(args, "headed", False)
         step_args.browser = getattr(args, "browser", None)
@@ -2211,16 +2430,17 @@ def cmd_flow(args, s):
                         )
             except OSError as exc:
                 print(f"warning: step evidence failed: {first_line(exc)}", file=sys.stderr)
-        index.append(
-            {
-                "step": number,
-                "cmd": step_args.cmd,
-                "argv": redact_argv(argv),
-                "exit": rc,
-                "duration_s": round(duration, 2),
-                "dir": f"step-{number:02d}",
-            }
-        )
+        _entry = {
+            "step": number,
+            "cmd": step_args.cmd,
+            "argv": redact_argv(argv),
+            "exit": rc,
+            "duration_s": round(duration, 2),
+            "dir": f"step-{number:02d}",
+        }
+        if rc != 0 and getattr(s, "last_error", None):
+            _entry["error"] = s.last_error
+        index.append(_entry)
         if rc != 0:
             rc_total = rc
             break
@@ -2280,6 +2500,7 @@ def run_command(args, s, evidence=True):
     s.last_match = None
     s.last_dialog = None
     s.last_http = None
+    s.last_error = None
     dialog = getattr(args, "dialog", None)
     if dialog:
         s.dialog_action = dialog
@@ -2290,11 +2511,13 @@ def run_command(args, s, evidence=True):
             except WebtapError as exc:
                 msg = redact_text(first_line(exc))
                 print(f"ERROR: {msg}", file=sys.stderr)
+                s.last_error = msg
                 s.log.write(f"error: {msg}")
                 return 2
             if getattr(s, "_prime_error", None):
                 msg = redact_text(f"cannot reopen last URL: {s._prime_error}")
                 print(f"ERROR: {msg}", file=sys.stderr)
+                s.last_error = msg
                 s.log.write(f"error: {msg}")
                 return 2
         try:
@@ -2302,19 +2525,28 @@ def run_command(args, s, evidence=True):
         except SelectionMiss as exc:
             msg = redact_text(str(exc))
             print(f"MISS: {msg}", file=sys.stderr)
+            s.last_error = msg
             s.log.write(f"miss: {msg}")
             rc = 1
         except WebtapError as exc:
             msg = redact_text(str(exc))
             print(f"ERROR: {msg}", file=sys.stderr)
+            s.last_error = msg
             s.log.write(f"error: {msg}")
             rc = 2
         except Exception as exc:
             rc = classify_exception(exc)
             msg = redact_text(first_line(exc))
             print(f"ERROR: {msg}", file=sys.stderr)
+            s.last_error = msg
             s.log.write(f"error: {msg}")
-        if evidence and args.cmd in EVIDENCE_VERBS and s.launched:
+        if getattr(s, "last_dialog", None):
+            _d = s.last_dialog
+            _suffix = "; the gated action did not happen" if _d.get("action") == "dismiss" else ""
+            print(f"warning: dialog {_d.get('action')} {_d.get('type')}: "
+                  f"{_d.get('message')!r}{_suffix}", file=sys.stderr)
+        if evidence and args.cmd in EVIDENCE_VERBS and s.launched \
+                and not getattr(args, "dry_run", False):
             write_evidence(s, args, rc)
         return rc
     finally:
@@ -2322,6 +2554,10 @@ def run_command(args, s, evidence=True):
 
 
 def main(argv=None):
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
     args = build_parser().parse_args(argv)
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
@@ -2334,6 +2570,11 @@ def main(argv=None):
         cfg, warnings = load_config()
         for warning in warnings:
             print(f"warning: {warning}", file=sys.stderr)
+        if any(w.startswith("unknown dialog action") for w in warnings):
+            # Fail closed: a typo'd dialog action must not silently downgrade
+            # to dismiss (confirm-gated submits would fail green).
+            print("ERROR: unknown dialog action in config/env (see --help)", file=sys.stderr)
+            return 2
         cfg = apply_cli(cfg, args)
         session = Session(cfg, log)
         try:
@@ -2343,7 +2584,7 @@ def main(argv=None):
         log.write(f"exit {rc}")
         return rc
     except WebtapError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(f"ERROR: {redact_text(str(exc))}", file=sys.stderr)
         log.write(f"error: {exc}")
         return 2
 
@@ -2411,7 +2652,8 @@ def build_parser():
                             help="accessible-name substring")
         sp.add_argument("--role", default=None, help="ARIA role filter")
         sp.add_argument("--id", default=None, help="CSS selector instead of a label")
-        sp.add_argument("--within", default=None, help="scope to a parent (#css or label)")
+        sp.add_argument("--within", default=None,
+                    help="scope to a parent (#/./[ prefix = CSS selector, else label)")
         mode = sp.add_mutually_exclusive_group()
         mode.add_argument("--exact", action="store_true", help="whole-name match")
         mode.add_argument("--regex", action="store_true",
@@ -2420,30 +2662,33 @@ def build_parser():
                         help="stop folding case")
         sp.add_argument("--nth", type=int, default=None,
                         help="pick the Nth match (0-based)")
-        sp.add_argument("--topmost", action="store_true", help="pick highest")
-        sp.add_argument("--bottommost", action="store_true", help="pick lowest")
-        sp.add_argument("--leftmost", action="store_true", help="pick leftmost")
-        sp.add_argument("--rightmost", action="store_true", help="pick rightmost")
+        pos = sp.add_mutually_exclusive_group()
+        pos.add_argument("--topmost", action="store_true", help="pick highest")
+        pos.add_argument("--bottommost", action="store_true", help="pick lowest")
+        pos.add_argument("--leftmost", action="store_true", help="pick leftmost")
+        pos.add_argument("--rightmost", action="store_true", help="pick rightmost")
 
     g = new_sub("goto", help="navigate and wait for load")
     g.add_argument("url")
 
     u = new_sub("url", help="print the current URL")
-    u.add_argument("url", nargs="?")
+    u.add_argument("url", nargs="?", help="navigate there first if given")
 
     ti = new_sub("title", help="print the page title")
-    ti.add_argument("url", nargs="?")
+    ti.add_argument("url", nargs="?", help="navigate there first if given")
 
     dl = new_sub("dump-labels", help="list matching elements")
     add_selector(dl)
     dl_mode = dl.add_mutually_exclusive_group()
-    dl_mode.add_argument("--json", action="store_true")
+    dl_mode.add_argument("--json", action="store_true",
+                         help="JSON list of {role,name,tag,bounds:[x,y,w,h]|null}")
     dl_mode.add_argument("--tree", action="store_true", help="ARIA snapshot text instead")
     dl.add_argument("--limit", type=int, default=200)
 
     f = new_sub("find", help="print first match, exit 1 on miss")
     add_selector(f)
-    f.add_argument("--json", action="store_true")
+    f.add_argument("--json", action="store_true",
+                   help="JSON {role,name,tag,bounds:[x,y,w,h]|null}; on miss prints {\"error\": ...}")
 
     t = new_sub("tap", help="click a match, coordinates, or --xy")
     t.add_argument("target", nargs="*")
@@ -2471,7 +2716,8 @@ def build_parser():
     ws.add_argument("--rounds", type=int, default=3)
     ws.add_argument("--interval", type=float, default=1.0)
     ws.add_argument("--timeout", type=float, default=30.0)
-    ws.add_argument("--save", default=None, metavar="FILE")
+    ws.add_argument("--save", default=None, metavar="FILE",
+                    help="save the ARIA snapshot text to FILE")
 
     st = new_sub("scroll-to", help="scroll the first match into view")
     add_selector(st)
@@ -2529,6 +2775,8 @@ def build_parser():
     ht.add_argument("--timeout", type=float, default=None)
     ht.add_argument("--save-body", default=None, metavar="FILE",
                     help="write the response body bytes to FILE")
+    ht.add_argument("--json", action="store_true",
+                    help="print the http record as JSON instead of status/headers/body")
 
     fl = new_sub(
         "flow", help="run a step sequence in one browser session",
@@ -2546,7 +2794,9 @@ def build_parser():
             "--save-body paths are confined (basename) to the step dir.\n"
             "A step may set \"dialog\": \"accept\" for confirm()-gated submits,\n"
             "and {\"cmd\": \"http\", \"method\": \"POST\", \"url\": \"/void\",\n"
-            "\"expect_status\": 419} checks a raw CSRF-less POST.\n\n"
+            "\"expect_status\": 419} checks a raw CSRF-less POST. An http step\n"
+            "without expect_status passes on ANY HTTP status. Note wait/\n"
+            "scroll-to/--id semantics differ across drivers (SKILL parity table).\n\n"
             "example:\n"
             "  [{\"cmd\": \"goto\", \"url\": \"http://localhost:3000/\"},\n"
             "   {\"cmd\": \"wait\", \"label\": \"Library\"},\n"
@@ -3067,6 +3317,101 @@ def selftest():
         check("FAILED at step 2" in notes_text, "preflight summary says FAILED at step 2")
         check(index_data is not None and index_data["steps"][0].get("error"),
               "failed index entry records the error")
+
+    # Round-3 redaction edges: compound keys, hash routes, unknown flags
+    check("csvalue" not in redact_text("client_secret=csvalue"),
+          "compound client_secret redacted in free text")
+    check("acctoken" not in redact_text("access_token=acctoken"),
+          "compound access_token redacted in free text")
+    check(redact_url("http://x/#/reset?token=abc123&next=/home") ==
+          "http://x/#/reset?token=REDACTED&next=/home",
+          "hash-route query token redacted, route kept")
+    check(redact_url("http://x/?%74oken=abc") == "http://x/?%74oken=REDACTED",
+          "percent-encoded key cannot bypass")
+    check("signature=REDACTED" in redact_url("http://x/?signature=abc&ok=1"),
+          "signature param redacted")
+    check(redact_url("http://x/reset/abc123tokenxyz/") == "http://x/reset/REDACTED/",
+          "reset-path token segment redacted")
+    check("hunter2" not in " ".join(redact_argv(["text", "--bogusflag", "hunter2"])),
+          "unknown flag value redacted in flow argv")
+    check(redact_argv(["http", "http://x/", "--fo", "password=hunter2"])[-1] == "REDACTED",
+          "abbreviated --fo (form) value redacted on http")
+
+    # Semantic validation (flow preflight layer)
+    def _sem_invalid(argv_list):
+        try:
+            validate_step_semantics(build_parser().parse_args(argv_list),
+                                    {"base_url": None})
+            return False
+        except WebtapError:
+            return True
+    check(_sem_invalid(["http", "http://x/", "--data", "a=1", "--form", "b=2"]),
+          "http data+form rejected semantically")
+    check(_sem_invalid(["http", "relative/path"]),
+          "relative http URL without base_url rejected semantically")
+    check(_sem_invalid(["key", "not a key"]), "unknown key name rejected semantically")
+    check(_sem_invalid(["find"]), "selector-less find rejected semantically")
+    check(_sem_invalid(["version"]), "version is not a flow step")
+    check(not _sem_invalid(["find", "Save"]), "valid find passes semantic validation")
+
+    # cmd_http: expect-body gate, save-body ordering, TypeError fallback
+    class FallbackAPI:
+        def __init__(self):
+            self.calls = 0
+        def fetch(self, url, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                raise TypeError("fetch() got an unexpected keyword argument 'max_redirects'")
+            return FakeResp(200, b"ok")
+
+    with tempfile.TemporaryDirectory() as td, \
+            contextlib.redirect_stdout(io.StringIO()), \
+            contextlib.redirect_stderr(io.StringIO()):
+        fs = FakeHTTPSession(FakeResp(200, b"hello"))
+        hargs = build_parser().parse_args(["http", "http://x/", "--expect-body", "zzz"])
+        check(cmd_http(hargs, fs) == 1, "http expect-body mismatch exits 1")
+        save_path = os.path.join(td, "body.out")
+        fs = FakeHTTPSession(FakeResp(200, b"payload"))
+        hargs = build_parser().parse_args(
+            ["http", "http://x/", "--save-body", save_path, "--expect-status", "200"])
+        check(cmd_http(hargs, fs) == 0
+              and open(save_path, "rb").read() == b"payload",
+              "http save-body writes bytes after expectations pass")
+        fs = FakeHTTPSession(FakeResp(200, b"ok"))
+        fs.api = FallbackAPI()
+        hargs = build_parser().parse_args(["http", "http://x/"])
+        check(cmd_http(hargs, fs) == 0 and fs.api.calls == 2,
+              "http max_redirects TypeError falls back once")
+        fs = FakeHTTPSession(FakeResp(418, b"teapot"))
+        hargs = build_parser().parse_args(["http", "http://x/teapot", "--json"])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = cmd_http(hargs, fs)
+        check(rc == 0 and json.loads(out.getvalue())["status"] == 418,
+              "http --json emits the record")
+
+    # prime failure surfaces from url/title instead of a false PASS
+    class FakePrimeSession:
+        cfg = {"base_url": None, "timeout_default": 20.0}
+        _prime_error = "net::ERR_CONNECTION_REFUSED"
+        _primed = False
+        def last_url(self):
+            return "http://dead.invalid/"
+        def prime(self):
+            self._prime_error = "net::ERR_CONNECTION_REFUSED"
+    try:
+        cmd_url(build_parser().parse_args(["url"]), FakePrimeSession())
+        check(False, "url surfaces prime failure")
+    except WebtapError:
+        check(True, "url surfaces prime failure as exit-2 class error")
+
+    # dump-labels negative limit is a usage error, not a slice
+    try:
+        cmd_dump_labels(build_parser().parse_args(["dump-labels", "--limit", "-1"]),
+                        object())
+        check(False, "dump-labels negative limit rejected")
+    except WebtapError:
+        check(True, "dump-labels negative limit rejected")
 
     print(f"selftest ok ({checks} checks)")
 

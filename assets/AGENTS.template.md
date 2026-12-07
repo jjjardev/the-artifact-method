@@ -63,7 +63,8 @@ are deliberate and attributed, never silent.
   (e.g. `.agents/skills/the-artifact-method/scripts/`) and use it here:
   `<UITAP_CMD>` / `<WEBTAP_CMD>`.
 - Confirm()-gated submits need `webtap.py --dialog accept` (or a flow
-  step's `"dialog": "accept"`); dialogs are auto-dismissed otherwise.
+  step's `"dialog": "accept"`, that step only); dialogs are auto-dismissed
+  otherwise. Never commit `"dialog": "accept"` in `.webtap.json`.
   Status-level checks (a CSRF-less POST expecting 419, a redirect) use the
   raw `webtap.py http` verb with `--expect-status`.
 - Evidence receipts are release-gating artifacts, not logs. Attach them to

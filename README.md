@@ -120,7 +120,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.3) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.4) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -200,8 +200,8 @@ OS, not to the app: `uiautomator dump` reads the accessibility tree, and
   `--dry-run` to author safely, `--expect` to assert the next screen, transient
   uiautomator errors tolerated while polling, and gestures hide the open
   keyboard first (opt out with `--no-hide-ime` on swipe and scroll-to;
-  device-level failures like offline devices fail fast instead of
-  polling to timeout).
+  `wait`/`wait-gone` fail fast on fatal device errors instead of polling to
+  timeout, while `wait-stable` polls to its timeout on dump failures).
 - Exit codes: 0 hit or success, 1 miss or timeout, 2 device or usage error.
 - Traps found in testing: label matching is substring based, so a tap on
   "Allow" can hit the dialog title first (use `--exact` or coordinates); the
@@ -267,7 +267,10 @@ plus the `playwright` package.
   `confirm()`-gated submit (e.g. voiding a payslip) cannot complete that
   way. Pass `--dialog accept` globally, or `"dialog": "accept"` on a single
   flow step, to accept them; every dialog is recorded in the receipt and
-  the console log either way.
+  the console log either way. Never commit `"dialog": "accept"` in a repo
+  `.webtap.json` — it would silently enable blind acceptance for every run
+  in that checkout. Same verb names as uitap, some different semantics
+  (`wait` visibility, `scroll-to`, `--id`): see SKILL.md's parity table.
 - Raw HTTP: `http <url> --method POST --expect-status 419` sends a request
   through the browser context (session cookies included, redirects not
   followed by default so the raw status is reported). Use it when the check
@@ -327,7 +330,7 @@ only); a status-level check is a step like
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.3). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.4). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a

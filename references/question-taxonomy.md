@@ -17,7 +17,7 @@ Concern groups for the interview loop, with fixed meter weights. Default target:
 | 9 | Performance and observability | 0.8 | Speed targets, capacity, logging, metrics, debuggability |
 | 10 | Distribution, licensing, and future-proofing | 0.7 | Packaging, update channel, license, extensibility, what is explicitly out of scope |
 
-Weights are fixed defaults (decision D58, values fixed per D63 revision). Bounded 0.5 to 1.5. They are ratios, not percentages; normalize by dividing each by the total when computing the meter.
+Weights are fixed defaults (legacy decision ids D58/D63 from the merged artifact-spec spec, retained for traceability). Bounded 0.5 to 1.5. They are ratios, not percentages; normalize by dividing each by the total when computing the meter.
 
 ## Meter Computation
 
@@ -29,7 +29,7 @@ Weights are fixed defaults (decision D58, values fixed per D63 revision). Bounde
 
 ## Question Patterns by Group
 
-Write decision questions as forced choice with 2 to 4 lettered options and exactly one **[expert default]**. Pure preference questions (naming, color, taste) have no default; present neutral options. Patterns, not scripts; adapt to the seed.
+Write decision questions as forced choice with 2 to 4 lettered options and exactly one **[expert default]**. The marker may be bare or carry its option (`[expert default: (a) …]`) — exactly one per decision question either way. Pure preference questions (naming, color, taste) have no default; present neutral options. Patterns, not scripts; adapt to the seed.
 
 Prompts below marked *(open)* are elicitation prompts, not decision questions: they extract a fact or workflow in the Oracle's own words first. Once the answer narrows to a choice, re-ask it as a forced-choice decision question (or log it INFERRED with the quoted evidence).
 
@@ -40,7 +40,7 @@ Prompts below marked *(open)* are elicitation prompts, not decision questions: t
 
 ### Privacy
 - "May the artifact transmit any data off device: (a) never, (b) only with explicit action, (c) freely? [expert default: (b)]"
-- "Does the Oracle need an export path for all user data? [expert default: yes]"
+- "Does the Oracle need an export path for all user data: (a) yes, full export [expert default: (a)], (b) partial/on-request, (c) none?"
 
 ### Security
 - "Does the artifact hold secrets (keys, tokens, passwords): (a) none, (b) user-supplied, (c) embedded? [expert default: (a)]"
@@ -55,12 +55,12 @@ Prompts below marked *(open)* are elicitation prompts, not decision questions: t
 - "What must be true after the first five minutes of use?" *(open)*
 
 ### Platform
-- "Target platform(s) and minimum version? [expert default: infer from seed, ask only if ambiguous]"
+- "Target platform(s) and minimum version?" *(open — infer from the seed; ask only if ambiguous, then as a forced choice between the candidate targets)*
 - "Must it work offline: (a) fully, (b) read-only, (c) no? [expert default: (a) if seed says local]"
 
 ### File behavior
 - "Which file formats must it read and write?" *(open)*
-- "If a file is edited externally while open, detect or ignore? [expert default: detect by content hash]"
+- "If a file is edited externally while open: (a) detect by content hash [expert default: (a)], (b) ignore external edits, (c) lock the file while open?"
 
 ### UI
 - "One surface or many? What is on the first screen?" *(open)*
@@ -71,7 +71,7 @@ Prompts below marked *(open)* are elicitation prompts, not decision questions: t
 - "When something goes wrong on the Oracle's device, what evidence should the artifact leave behind?" *(open)*
 
 ### Distribution, licensing, future-proofing
-- "Where does this ship: (a) public repo, (b) private, (c) store? [expert default: infer from seed]"
+- "Where does this ship: (a) public repo, (b) private repo, (c) store, (d) local only? [expert default: (a) when the seed implies publishing, otherwise (d)]"
 - "What is explicitly NOT in v1? Force a non-goal list." *(open)*
 
 ## Adaptation Rule (non-software artifacts)

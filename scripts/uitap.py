@@ -110,7 +110,7 @@ class Logger:
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         try:
             with open(self.path, "a", encoding="utf-8") as fh:
-                fh.write(f"{stamp} {line}\n")
+                fh.write(f"{stamp} {redact_text(line)}\n")
         except OSError:
             pass
 
@@ -118,7 +118,7 @@ class Logger:
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
     r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
-    r"credential|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
+    r"credential|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
 
@@ -145,13 +145,27 @@ BOOL_FLAGS = {
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body"}
 
 
+_FLAG_PREFERENCE = {
+    ("text", "in"): "into", ("clear", "in"): "into",
+    ("http", "fo"): "form", ("http", "f"): "form",
+    ("shot", "fo"): "format", ("shot", "f"): "format",
+}
+
+
 def _canonical_flag(name, cmd=""):
     if name in LONG_FLAGS:
         return name
     matches = [f for f in LONG_FLAGS if f.startswith(name)]
     if cmd in ("text", "clear") and "into" in matches:
         return "into"
-    return matches[0] if len(matches) == 1 else name
+    pref = _FLAG_PREFERENCE.get((cmd, name))
+    if pref in matches:
+        return pref
+    if len(matches) == 1:
+        return matches[0]
+    if not matches:
+        return name
+    return "__unknown__"  # ambiguous abbreviation: fail-safe redaction
 
 
 def redact_text(text):
@@ -172,15 +186,20 @@ def redact_text(text):
     text = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)\b(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid)(\s+)[^\s&,;:]+",
+    text = re.sub(r"(?i)\b(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)\b(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|code)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    # (?<![A-Za-z]) not \b: underscore-joined keys (client_secret=) must match
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)[^\s&,;:]+",
+                  r"\1\2REDACTED", text)
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     return text
 
 
 def _value_is_secret(canonical, cmd, sensitive_context):
-    return (canonical in ALWAYS_REDACT_FLAGS or bool(SENSITIVE_KEY_RE.search(canonical))
+    return (canonical in ALWAYS_REDACT_FLAGS or canonical == "__unknown__"
+            or canonical not in LONG_FLAGS
+            or bool(SENSITIVE_KEY_RE.search(canonical))
             or (canonical == "expect" and sensitive_context))
 
 
@@ -374,8 +393,8 @@ def parse_tree(xml):
 def node_json(n):
     x1, y1, x2, y2 = n.bounds
     return {
-        "text": n.text,
-        "desc": n.desc,
+        "text": redact_text(n.text),
+        "desc": redact_text(n.desc),
         "id": n.rid,
         "class": n.klass,
         "package": n.package,
@@ -486,6 +505,30 @@ def _require_selector(args, verb):
     return False
 
 
+def _warn_id_label(args):
+    if getattr(args, "id", None) and getattr(args, "label", None):
+        print("warning: --id takes precedence; the label is ignored", file=sys.stderr)
+    if getattr(args, "id", None) and getattr(args, "exact", False):
+        print("warning: --exact is ignored with --id (resource-id match is exact unless --regex)",
+              file=sys.stderr)
+
+
+def _warn_inert_coord(args):
+    if getattr(args, "xy", None) and getattr(args, "target", None):
+        print("warning: label is ignored for coordinate taps (--xy/coordinates win)",
+              file=sys.stderr)
+    if getattr(args, "retry", 1) > 1:
+        print("warning: --retry is ignored for coordinate taps", file=sys.stderr)
+    if getattr(args, "dry_run", False) and getattr(args, "expect", None):
+        print("warning: --expect is skipped with --dry-run", file=sys.stderr)
+    if (getattr(args, "id", None) or getattr(args, "nth", None) is not None
+            or getattr(args, "exact", False) or getattr(args, "regex", False)
+            or getattr(args, "case_sensitive", False) or getattr(args, "package", None)
+            or getattr(args, "topmost", False) or getattr(args, "bottommost", False)
+            or getattr(args, "leftmost", False) or getattr(args, "rightmost", False)):
+        print("warning: selector flags are ignored for coordinate taps", file=sys.stderr)
+
+
 def selector_namespace(**overrides):
     ns = argparse.Namespace(
         label=None, id=None, exact=False, regex=False, case_sensitive=False,
@@ -545,9 +588,13 @@ def wait_match(serial, selector, timeout, interval, want_gone=False, verbose=Fal
     for unstable moments.
     """
     deadline = time.time() + timeout
+    poll = 0
     while True:
         try:
-            _, _, hits = selector_env(serial, selector, verbose=verbose and not want_gone)
+            # Verbose candidates only on the first poll (no per-poll flood).
+            _, _, hits = selector_env(
+                serial, selector, verbose=verbose and not want_gone and poll == 0)
+            poll += 1
         except AdbError as exc:
             if any(hint in str(exc).lower() for hint in FATAL_ADB_HINTS):
                 raise
@@ -854,7 +901,7 @@ def selftest():
                 check(False, "empty screencap rejected")
             except AdbError:
                 check(True, "empty screencap rejected")
-        subprocess.run = lambda *a, **k: _NS(returncode=0, stdout=b"\x89PNG-fake", stderr=b"")
+        subprocess.run = lambda *a, **k: _NS(returncode=0, stdout=b"\x89PNG\r\n\x1a\nfake", stderr=b"")
         with tempfile.TemporaryDirectory() as td:
             p = screencap("s1", os.path.join(td, "ok"))
             check(os.path.exists(p), "PNG screencap written")
@@ -908,6 +955,53 @@ def selftest():
     kid = [p for p in neg_nodes if p[1].text == "Kid"][0]
     check(clicked_elem(kid[0], neg_parent, kid[1]) == (-10, -20, 100, 200),
           "clicked_elem climbs to negative-bounds ancestor")
+
+    # Round-3: focused-field detection (Button does not count as editable)
+    def _focused_with(xml):
+        _orig_env = globals()["selector_env"]
+        try:
+            globals()["selector_env"] = lambda *a, **k: (parse_tree(xml)[0], {}, [])
+            return _has_focused_field("s1")
+        finally:
+            globals()["selector_env"] = _orig_env
+
+    btn_xml = ("<hierarchy><node index=\"0\" text=\"Go\" resource-id=\"b\" "
+               "class=\"android.widget.Button\" package=\"p\" clickable=\"true\" "
+               "enabled=\"true\" focusable=\"true\" focused=\"true\" bounds=\"[0,0][9,9]\"/></hierarchy>")
+    check(_focused_with(btn_xml) is False, "focused Button is not a text field")
+    edit_xml = ("<hierarchy><node index=\"0\" text=\"\" resource-id=\"e\" "
+                "class=\"android.widget.EditText\" package=\"p\" clickable=\"true\" "
+                "enabled=\"true\" focusable=\"true\" focused=\"true\" bounds=\"[0,0][9,9]\"/></hierarchy>")
+    check(_focused_with(edit_xml) is True, "focused EditText detected")
+
+    # Round-3: semantic validation rejects what argparse accepts
+    def _sem_invalid(argv_list):
+        try:
+            validate_step_semantics(build_parser().parse_args(argv_list))
+            return False
+        except AdbError:
+            return True
+    check(_sem_invalid(["key", "NOPEKEY"]), "unknown key rejected semantically")
+    check(_sem_invalid(["swipe", "sideways"]), "bad swipe rejected semantically")
+    check(_sem_invalid(["text", "héllo"]), "non-ASCII text rejected semantically")
+    check(_sem_invalid(["find"]), "selector-less find rejected semantically")
+    check(_sem_invalid(["version"]), "version is not a flow step")
+    check(not _sem_invalid(["tap", "Save"]), "valid tap passes semantic validation")
+
+    # Round-3: compound-key redaction + garbage-PNG rejection
+    check("csvalue" not in redact_text("client_secret=csvalue"),
+          "compound client_secret redacted (uitap)")
+    _orig_run2 = subprocess.run
+    try:
+        subprocess.run = lambda *a, **k: _NS(returncode=0, stdout=b"\x89PNG", stderr=b"")
+        with tempfile.TemporaryDirectory() as td:
+            try:
+                screencap("s1", os.path.join(td, "tiny"))
+                check(False, "truncated PNG signature rejected")
+            except AdbError:
+                check(True, "truncated PNG signature rejected")
+    finally:
+        subprocess.run = _orig_run2
     print(f"selftest ok ({checks} checks)")
 
 
@@ -961,18 +1055,23 @@ def build_parser():
                         help="restrict to nodes from one package")
         sp.add_argument("--nth", type=int, default=None,
                         help="pick the Nth match (0-based)")
-        sp.add_argument("--topmost", action="store_true", help="pick highest")
-        sp.add_argument("--bottommost", action="store_true", help="pick lowest")
-        sp.add_argument("--leftmost", action="store_true", help="pick leftmost")
-        sp.add_argument("--rightmost", action="store_true", help="pick rightmost")
+        pos = sp.add_mutually_exclusive_group()
+        pos.add_argument("--topmost", action="store_true", help="pick highest")
+        pos.add_argument("--bottommost", action="store_true", help="pick lowest")
+        pos.add_argument("--leftmost", action="store_true", help="pick leftmost")
+        pos.add_argument("--rightmost", action="store_true", help="pick rightmost")
 
     dl = new_sub("dump-labels", help="list matching nodes")
     add_selector(dl)
-    dl.add_argument("--json", action="store_true")
+    dl.add_argument("--json", action="store_true",
+                    help="JSON list of {text,desc,id,class,package,clickable,enabled,"
+                         "focusable,focused,bounds:[x1,y1,x2,y2],center}")
 
     f = new_sub("find", help="print first match, exit 1 on miss")
     add_selector(f)
-    f.add_argument("--json", action="store_true")
+    f.add_argument("--json", action="store_true",
+                   help="JSON {text,desc,id,class,package,clickable,enabled,focusable,"
+                        "focused,bounds:[x1,y1,x2,y2],center}; on miss prints {\"error\": ...}")
 
     t = new_sub("tap", help="tap a match, raw coordinates, or --xy")
     t.add_argument("target", nargs="*",
@@ -1009,7 +1108,8 @@ def build_parser():
     ws.add_argument("--rounds", type=int, default=3)
     ws.add_argument("--interval", type=float, default=1.0)
     ws.add_argument("--timeout", type=float, default=30)
-    ws.add_argument("--save", default=None, metavar="FILE")
+    ws.add_argument("--save", default=None, metavar="FILE",
+                    help="save the accessibility tree XML to FILE")
 
     st = new_sub("scroll-to", help="swipe until a match appears")
     add_selector(st)
@@ -1052,6 +1152,7 @@ def build_parser():
             "tap also accepts \"target\" for label. Keys starting with \"_\" and\n"
             "\"note\"/\"comment\" keys are ignored. Shot names and --save paths\n"
             "are confined (basename) to the step's evidence directory.\n"
+            "Note wait/scroll-to/--id semantics differ from webtap (SKILL parity table).\n"
             "Raw taps use \"xy\": {\"cmd\": \"tap\", \"xy\": [540, 1200]}.\n\n"
             "example:\n"
             "  [{\"cmd\": \"wait\", \"label\": \"Library\"},\n"
@@ -1073,6 +1174,7 @@ def build_parser():
 
 
 def cmd_dump_labels(args, serial, log):
+    _warn_id_label(args)
     _, _, hits = selector_env(serial, Selector(args), verbose=args.verbose)
     only_labeled = args.label is None and args.id is None and args.package is None
     if only_labeled:
@@ -1089,8 +1191,12 @@ def cmd_dump_labels(args, serial, log):
 def cmd_find(args, serial, log):
     if not _require_selector(args, "find"):
         return 2
+    _warn_id_label(args)
     _, _, hits = selector_env(serial, Selector(args), verbose=args.verbose)
     if not hits:
+        if args.json:
+            print(json.dumps({"error": f"no node matching {Selector(args).describe()}"},
+                             ensure_ascii=False))
         print(f"MISS: no node matching {Selector(args).describe()}", file=sys.stderr)
         log.write("find -> miss")
         return 1
@@ -1125,6 +1231,7 @@ def _expect_after(args, serial, log):
 
 def cmd_tap(args, serial, log):
     if args.xy:
+        _warn_inert_coord(args)
         x, y = args.xy
         if args.dry_run:
             print(f"would tap raw ({x},{y})")
@@ -1133,12 +1240,11 @@ def cmd_tap(args, serial, log):
         print(f"tapped raw ({x},{y})")
         log.write(f"tap xy ({x},{y})")
         if args.expect:
-            if args.retry > 1:
-                print("warning: --retry is ignored for coordinate taps", file=sys.stderr)
             return _expect_after(args, serial, log)
         return 0
     target = args.target
     if len(target) == 2 and all(t.lstrip("-").isdigit() for t in target):
+        _warn_inert_coord(args)
         joined = " ".join(target)
         _, _, label_hits = selector_env(serial, Selector(selector_namespace(label=joined)))
         if label_hits:
@@ -1155,12 +1261,11 @@ def cmd_tap(args, serial, log):
         print(f"tapped raw ({x},{y})")
         log.write(f"tap xy ({x},{y})")
         if args.expect:
-            if args.retry > 1:
-                print("warning: --retry is ignored for coordinate taps", file=sys.stderr)
             return _expect_after(args, serial, log)
         return 0
     if target:
         args.label = " ".join(target)
+    _warn_id_label(args)
     sel = Selector(args)
     if sel.label is None and sel.rid is None:
         print("tap needs a label, X Y, or --xy X Y", file=sys.stderr)
@@ -1173,6 +1278,8 @@ def cmd_tap(args, serial, log):
             bounds = clicked_elem(elem, parent, n)
             x, y = (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
             if args.dry_run:
+                if args.expect:
+                    print("warning: --expect is skipped with --dry-run", file=sys.stderr)
                 print(f"would tap {node_line(n)} at ({x},{y})")
                 return 0
             tap_center(serial, bounds)
@@ -1205,6 +1312,7 @@ def cmd_tap(args, serial, log):
 def cmd_wait(args, serial, log, want_gone=False):
     if not _require_selector(args, "wait-gone" if want_gone else "wait"):
         return 2
+    _warn_id_label(args)
     ok, hit = wait_match(
         serial, Selector(args), args.timeout, args.interval,
         want_gone=want_gone, verbose=args.verbose,
@@ -1270,7 +1378,7 @@ def cmd_wait_stable(args, serial, log):
     if args.save:
         try:
             with open(args.save, "w", encoding="utf-8") as fh:
-                fh.write(xml)
+                fh.write(redact_text(xml))
         except OSError as exc:
             raise AdbError(f"cannot save tree to {args.save!r}: {exc}")
         print(f"tree saved to {args.save}")
@@ -1281,6 +1389,7 @@ def cmd_wait_stable(args, serial, log):
 def cmd_scroll_to(args, serial, log):
     if not _require_selector(args, "scroll-to"):
         return 2
+    _warn_id_label(args)
     sel = Selector(args)
     for swipe in range(args.max_swipes + 1):
         _, _, hits = selector_env(serial, sel, verbose=args.verbose)
@@ -1345,15 +1454,22 @@ def send_text(serial, value):
     return True
 
 
-def _warn_if_no_focused_field(serial):
-    """Focused-field typing is otherwise unverifiable on Android (unlike
-    webtap, which exits 2): warn, but do not fail the run."""
+_NON_EDITABLE_MARKERS = ("Button", "Switch", "CheckBox", "RadioButton",
+                         "SeekBar", "Spinner")
+
+
+def _has_focused_field(serial):
+    """True when a focused editable node exists. Dump failures raise
+    AdbError (exit 2) -- a precondition failure, never a silent green."""
     nodes, _parent, _hits = selector_env(serial, Selector(selector_namespace()))
-    focused = [n for _, n in nodes
-               if n.focused and ("EditText" in n.klass or "TextField" in n.klass or n.focusable)]
-    if not focused:
-        print("warning: no focused text field detected; typing/clearing is unverified",
-              file=sys.stderr)
+    for _, n in nodes:
+        if not n.focused:
+            continue
+        if any(m in n.klass for m in _NON_EDITABLE_MARKERS):
+            continue
+        if "EditText" in n.klass or "TextField" in n.klass or n.focusable:
+            return True
+    return False
 
 
 def cmd_text(args, serial, log):
@@ -1373,7 +1489,13 @@ def cmd_text(args, serial, log):
         if not args.no_settle:
             wait_stable(serial, rounds=2, interval=0.25, timeout_s=3, verbose=False)
     else:
-        _warn_if_no_focused_field(serial)
+        if args.no_settle:
+            print("warning: --no-settle only applies with --into; ignored here",
+                  file=sys.stderr)
+        if not _has_focused_field(serial):
+            print("ERROR: no focused text field; tap the field first or pass --into LABEL",
+                  file=sys.stderr)
+            return 2
     if args.clear:
         do_clear(serial, TEXT_ESCAPE_LIMIT)
     if not send_text(serial, value):
@@ -1383,7 +1505,9 @@ def cmd_text(args, serial, log):
 
 
 def cmd_clear(args, serial, log):
-    _warn_if_no_focused_field(serial)
+    if not _has_focused_field(serial):
+        print("ERROR: no focused text field; tap the field first", file=sys.stderr)
+        return 2
     do_clear(serial, args.length)
     print(f"cleared focused field (up to {args.length} chars)")
     log.write("clear -> ok")
@@ -1417,6 +1541,9 @@ def cmd_swipe(args, serial, log):
             hide_ime=not args.no_hide_ime,
         )
     elif len(coords) == 4 and all(c.lstrip("-").isdigit() for c in coords):
+        if args.distance is not None or args.no_hide_ime:
+            print("warning: --distance/--no-hide-ime are ignored for coordinate swipes",
+                  file=sys.stderr)
         x1, y1, x2, y2 = (int(c) for c in coords)
         adb(serial, ["shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(args.duration)])
         time.sleep(0.6)
@@ -1455,8 +1582,8 @@ def screencap(serial, name):
         raise AdbError("adb not found or not executable (set the ADB env var if it is not on PATH)")
     if cp.returncode != 0:
         raise AdbError("screencap failed")
-    if not cp.stdout or not cp.stdout.startswith(b"\x89PNG"):
-        raise AdbError("screencap produced no PNG image")
+    if not (cp.stdout or b"").startswith(b"\x89PNG\r\n\x1a\n"):
+        raise AdbError("screencap produced no valid PNG image")
     try:
         with open(path, "wb") as fh:
             fh.write(cp.stdout or b"")
@@ -1479,6 +1606,44 @@ def cmd_screen(args, serial, log):
     print(f"size {w}x{h} | {density[0]}")
     log.write(f"screen {w}x{h}")
     return 0
+
+
+def validate_step_semantics(args):
+    """Semantic checks beyond argparse, shared by flow preflight.
+    Raises AdbError with a value-free reason."""
+    cmd = args.cmd
+    if cmd in ("version", "selftest"):
+        raise AdbError(f"{cmd} is not a flow step")
+    if cmd in ("find", "wait", "wait-gone", "scroll-to") and not _has_selector(args):
+        raise AdbError(f"{cmd} needs a label or --id selector")
+    if cmd == "tap" and not getattr(args, "xy", None) and not getattr(args, "target", None) \
+            and getattr(args, "label", None) is None and getattr(args, "id", None) is None:
+        raise AdbError("tap needs a label, X Y, or --xy X Y")
+    if cmd == "key":
+        name = args.name.upper()
+        if name not in KEYCODES and not name.lstrip("-").isdigit():
+            raise AdbError(f"unknown key {args.name!r}")
+    if cmd == "swipe":
+        coords = args.coords
+        ok = (len(coords) == 1 and coords[0] in ("up", "down", "left", "right")) or \
+             (len(coords) == 4 and all(c.lstrip("-").isdigit() for c in coords))
+        if not ok:
+            raise AdbError("swipe takes up|down|left|right or X1 Y1 X2 Y2")
+    if cmd == "text":
+        if any(ord(ch) > 127 for ch in " ".join(args.value)):
+            raise AdbError("text value is not ASCII (adb input text cannot type it)")
+
+
+def _flow_argparse_reason(captured):
+    """One-line, value-scrubbed reason from captured argparse stderr."""
+    text = redact_text(captured or "")
+    text = re.sub(r"'[^']*'", "'…'", text)
+    lines = [ln.strip() for ln in text.splitlines() if "error:" in ln]
+    if not lines:
+        return "rejected by the argument parser (see flow --help)"
+    line = lines[-1]
+    line = line[line.index("error:"):]
+    return line[:160]
 
 
 def load_flow(path):
@@ -1582,14 +1747,14 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
         "",
         "Harness artifacts: none recorded (adb + uiautomator).",
         "",
-        "| # | Command | Exit | Duration (s) | Evidence |",
-        "|---|---|---|---|---|",
+        "| # | Command | Exit | Duration (s) | Evidence | Error |",
+        "|---|---|---|---|---|---|",
     ]
     for entry in index:
         command = md_cell(" ".join(entry.get("argv") or [entry["cmd"]]))
         lines.append(
             f"| {entry['step']} | `{command}` | {entry['exit']} "
-            f"| {entry['duration_s']} | {entry['dir']}/ |"
+            f"| {entry['duration_s']} | {entry['dir']}/ | {md_cell(entry.get('error') or '')} |"
         )
     lines.append("")
     with open(os.path.join(root, "TEST_NOTES.md"), "w", encoding="utf-8") as fh:
@@ -1597,19 +1762,34 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
 
 
 def cmd_flow(args, serial, log):
-    steps = load_flow(args.file)
     parser = build_parser()
     root = os.path.join(
         EVIDENCE_DIR,
         unique_dir(EVIDENCE_DIR, time.strftime("flow-%Y%m%d-%H%M%S")),
     )
-    # Create the root up front: if step 1 fails to parse, the summary must
-    # still be writable and the printed evidence path must exist.
+    # Create the root up front: if the flow file itself is bad, the summary
+    # must still be writable and the printed evidence path must exist.
     try:
         os.makedirs(root, exist_ok=True)
     except OSError as exc:
         raise AdbError(f"cannot create evidence dir {root!r}: {exc}")
     started = time.time()
+    try:
+        steps = load_flow(args.file)
+    except AdbError as exc:
+        reason = redact_text(str(exc))
+        failed = _failed_entry(1, [])
+        failed["error"] = reason
+        os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
+        print(f"ERROR: {reason}", file=sys.stderr)
+        try:
+            write_flow_summary(root, [failed], 1, time.time() - started,
+                               args.file, serial)
+        except OSError as exc2:
+            print(f"warning: flow summary failed: {exc2}", file=sys.stderr)
+        print(f"flow FAILED at step 1 of 1 (0/1 run steps passed) | evidence: {root}")
+        log.write("flow FAILED at step 1 (invalid flow file)")
+        return 2
     # Pre-flight: validate EVERY step before executing any of them, so a
     # typo in step 9 cannot run steps 1-8 (with side effects) first.
     # Argparse's own error text is captured and discarded: it echoes raw
@@ -1621,14 +1801,20 @@ def cmd_flow(args, serial, log):
         step_args = None
         try:
             argv = step_argv(step)
-            with contextlib.redirect_stderr(io.StringIO()):
+            _cap = io.StringIO()
+            with contextlib.redirect_stderr(_cap):
                 step_args = parser.parse_args(argv)
         except AdbError as exc:
             reason = str(exc)
         except SystemExit:
-            reason = "rejected by the argument parser (see flow --help)"
+            reason = _flow_argparse_reason(_cap.getvalue())
         if reason is None and step_args.cmd == "flow":
             reason = "nested flow is not supported"
+        if reason is None:
+            try:
+                validate_step_semantics(step_args)
+            except AdbError as exc:
+                reason = str(exc)
         if reason is not None:
             shown = redact_argv(argv) if argv else (
                 "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
@@ -1642,15 +1828,40 @@ def cmd_flow(args, serial, log):
                                    time.time() - started, args.file, serial)
             except OSError as exc:
                 print(f"warning: flow summary failed: {exc}", file=sys.stderr)
-            print(f"flow FAILED at step {number} of {len(steps)} (0/0 run steps passed) | evidence: {root}")
+            print(f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed) | evidence: {root}")
             log.write(f"flow FAILED at step {number} (invalid step)")
             return 2
         parsed_steps.append((argv, step_args))
+    try:
+        serial = resolve_serial(serial)
+    except AdbError as exc:
+        reason = redact_text(f"cannot resolve device: {exc}")
+        failed = _failed_entry(1, [])
+        failed["error"] = reason
+        os.makedirs(os.path.join(root, "step-01"), exist_ok=True)
+        print(f"ERROR: {reason}", file=sys.stderr)
+        try:
+            write_flow_summary(root, [failed], len(steps),
+                               time.time() - started, args.file, serial)
+        except OSError as exc2:
+            print(f"warning: flow summary failed: {exc2}", file=sys.stderr)
+        print(f"flow FAILED at step 1 of {len(steps)} (0/1 run steps passed) | evidence: {root}")
+        log.write("flow FAILED (cannot resolve device)")
+        return 2
     index = []
     rc_total = 0
     for number, (argv, step_args) in enumerate(parsed_steps, 1):
         step_dir = os.path.join(root, f"step-{number:02d}")
         # Flow-level globals win over anything a step tries to set.
+        if getattr(step_args, "serial", None) and step_args.serial != getattr(args, "serial", None):
+            print(f"warning: step {number}: -s/--serial overridden by the flow-level serial",
+                  file=sys.stderr)
+        if getattr(step_args, "verbose", False) and not getattr(args, "verbose", False):
+            print(f"warning: step {number}: --verbose overridden by the flow-level value",
+                  file=sys.stderr)
+        if getattr(step_args, "log", None) and step_args.log != getattr(args, "log", None):
+            print(f"warning: step {number}: --log overridden by the flow-level value",
+                  file=sys.stderr)
         step_args.verbose = args.verbose
         step_args.log = args.log
         if step_args.cmd == "shot":
@@ -1685,11 +1896,14 @@ def cmd_flow(args, serial, log):
                 json.dump(receipt, fh, ensure_ascii=False, indent=2)
         except OSError as exc:
             print(f"warning: step evidence failed: {exc}", file=sys.stderr)
-        index.append({
+        _entry = {
             "step": number, "cmd": step_args.cmd, "argv": redact_argv(argv),
             "exit": rc, "duration_s": round(duration, 2),
             "dir": f"step-{number:02d}",
-        })
+        }
+        if rc != 0:
+            _entry["error"] = getattr(step_args, "_flow_error", None) or f"exit {rc}"
+        index.append(_entry)
         if rc != 0:
             rc_total = rc
             break
@@ -1742,12 +1956,21 @@ def run_command(args, serial, log):
     try:
         return fn(args, serial, log)
     except AdbError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        log.write(f"error: {exc}")
+        msg = redact_text(str(exc))
+        try:
+            args._flow_error = msg
+        except Exception:
+            pass
+        print(f"ERROR: {msg}", file=sys.stderr)
+        log.write(f"error: {msg}")
         return 2
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
     args = build_parser().parse_args()
     log = Logger(args.log)
     if args.cmd == "selftest":
@@ -1757,6 +1980,12 @@ def main():
     if args.cmd == "version":
         print(VERSION)
         return 0
+    if args.cmd == "flow":
+        # Defer serial resolution into cmd_flow: a malformed flow file must
+        # be reported (with evidence) before any adb/device error.
+        rc = run_command(args, None, log)
+        log.write(f"exit {rc}")
+        return rc
     try:
         serial = resolve_serial(args.serial)
     except AdbError as exc:

@@ -1,6 +1,6 @@
 # Spec Template
 
-The fillable structure for `./spec/spec.md`. Follow section order exactly (decision D11). Every normative statement MUST carry a decision citation `(D<nn>)` or an OPEN marker (D12, D40). If a section genuinely does not apply to the artifact type, keep the heading and write "Not applicable to this artifact type — <one-line reason (D<nn>)>".
+The fillable structure for `./spec/spec.md`. Follow section order exactly (legacy decision ids D11/D12/D40 from the merged artifact-spec spec, retained for traceability). Every normative statement MUST carry a decision citation `(D<nn>)` or an OPEN marker. If a section genuinely does not apply to the artifact type, keep the heading and write "Not applicable to this artifact type — <one-line reason (D<nn>)>".
 
 The companion `decisions.md` needs the header keys the verifier expects — `Project:`, `Started:`, `Skill version:`, `Completeness history:` — plus a status block (`Status: <lifecycle>` and decision/OPEN counts, e.g. `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`); entries are bullet lines (`- D<nn> [STATUS] … — source: …`). `open-questions.md` uses `OQ-<n> [area] question — why it blocks` (this template's §10 uses the `(D<nn>)` form; keep all three in sync).
 
@@ -15,10 +15,10 @@ The companion `decisions.md` needs the header keys the verifier expects — `Pro
 | Status | DRAFT (revision 1) |
 | Decisions | <count> (D1 to D<nn>), <k> OPEN |
 | Completeness at draft | <nn>% |
-| Skill version | 0.6.3 |
+| Skill version | 0.6.4 |
 | Author | <Oracle handle> |
 
-<!-- Status lifecycle: DRAFT → REVIEW → FROZEN. Revision counter increments on each review pass. -->
+<!-- Status lifecycle: DRAFT → REVIEW → FROZEN. Set REVIEW at review start; the revision counter increments on each logged revision. -->
 
 ## 0. How to Read This Spec
 

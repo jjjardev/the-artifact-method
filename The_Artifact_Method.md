@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.3
+**Version:** 1.7.4
 **Date:** 2026-12-07
-**Tooling:** skill 0.6.3 (uitap.py 0.3.0, webtap.py 0.2.0), Stage 0/1 interview built in (protocol v0.1.3)
+**Tooling:** skill 0.6.4 (uitap.py 0.3.0, webtap.py 0.2.1), Stage 0/1 interview built in (protocol v0.1.3)
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -188,8 +188,10 @@ The loop, as practiced:
    future-proofing — the ten weighted groups in the bundled
    `references/question-taxonomy.md`.
 3. **Answer and delegate.** Answer with preferences where taste matters;
-   answer "whatever is best" where it does not. This separates *preference*
-   from *expertise* and merges them into one decision log.
+   answer "whatever is best" where it does not. (Pure-taste questions carry
+   no expert default and cannot be delegated — the built-in protocol states
+   this explicitly; the manual loop must honour it too.) This separates
+   *preference* from *expertise* and merges them into one decision log.
 4. **Iterate.** Feed the answers back and ask for the next round of questions
    that covers the next layer of context. Repeat until the question supply
    dries up; the built-in protocol caps this at 6 rounds / 90 questions.
@@ -221,7 +223,7 @@ The spec must contain, at minimum:
 - A **locked decisions log** (the "whatever is best" resolutions, attributed)
 - **Acceptance criteria**: a numbered, pass/fail checklist written *before* code
   exists. This is the contract's enforcement clause and the final gate's script.
-- Performance targets and design conventions (the template's §9: formats,
+- Performance targets and design conventions (the template's §§8–9: formats,
   naming, visual tokens where applicable) — see `references/spec-template.md`
   for the exact section order the verifier expects.
 
@@ -333,13 +335,13 @@ framework-agnostic.
 Both paths are harness-equivalent for black-box flows; the MCP path remains to be
 exercised in a future session (§13).
 
-Web targets bind the same stage to `scripts/webtap.py` (v0.2.0, bundled since
+Web targets bind the same stage to `scripts/webtap.py` (v0.2.1, bundled since
 skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
 reopen the last visited URL; `flow <file.json>` runs a whole acceptance sequence
 in one browser session and writes per-step evidence, with the first non-zero
-step aborting. Its `selftest` runs without a browser (158 checks with Playwright,
+step aborting. Its `selftest` runs without a browser (178 checks with Playwright,
 and on stock python3), and the exit-code contract (0/1/2) covers strict
 multi-match, missing-Playwright, bad-CSS, and usage cases. Two driver gaps found
 in field use are closed in skill 0.6.3: native dialogs are handled
@@ -597,7 +599,8 @@ time, hardware, and infrastructure.
    forced-choice questions until they dry up, then spec drafting with this
    document in the AI's context
 2. `AGENTS.md` baseline (analyzer loop, permissions, never-push, commit-at-stage)
-3. The verbatim briefs (§10), including the release-packaging and test briefs
+3. The briefs (canonical short forms in SKILL.md §"Briefs"; historical
+   originals in §10), including the release-packaging and test briefs
 4. Permission allowlist configuration
 5. Output-compression skill configuration
 6. Pre-push sweep habit + **CI gate workflow** (analyze + tests, pinned toolchain)
@@ -667,10 +670,13 @@ authorship record).
 method, and that is a real case, recorded here as fact:
 - Releases: `v0.6.0`, `v0.6.1` (GitHub releases with the skill zip and a
   test-evidence zip); `v0.6.2` tagged at the active-voice reframing;
-  `v0.6.3` the hardening release (webtap dialog + raw HTTP verbs).
-- Tags: `v0.1.0` through `v0.6.3`.
-- Tools: `uitap.py` 0.3.0 and `webtap.py` 0.2.0 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 89, 158, 24, 21 respectively at v0.6.3);
+  `v0.6.3` the hardening release (webtap dialog + raw HTTP verbs);
+  `v0.6.4` round-3 hardening (fail-closed waivers, semantic preflight,
+  redaction edges, committed live smoke fixture).
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.4` (no `v0.5.0` tag; skill v0.5.0
+  shipped in commit `3eaf739`).
+- Tools: `uitap.py` 0.3.0 and `webtap.py` 0.2.1 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 99, 178, 26, 28 respectively at v0.6.4);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by

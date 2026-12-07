@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.3
+  version: 0.6.4
   author: jjjardev
 ---
 
@@ -160,7 +160,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.3,
+  counter, decision count, completeness at draft time, skill version 0.6.4,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item. (In `spec.md` §10 the same items use the template's
@@ -265,8 +265,10 @@ outputs: `scripts/verify-spec-outputs.sh <spec-dir>`.
 - Before auto-accepting swarm findings, run `scripts/gate-check.py` on the
   findings file (JSON list or markdown table; each finding needs `id`,
   `class`, `author`, and `decision` ∈ {auto-accept, fix, defer} — see its
-  `--help`): a finding whose class no independent gate covers is fixed or
-  deferred, never auto-accepted.
+  `--help`; it finds the §5 matrix via `$TAM_REFERENCE`, `./`, `../`, or
+  beside the script, or pass `--matrix <skill>/The_Artifact_Method.md`): a
+  finding whose class no independent gate covers is fixed or deferred,
+  never auto-accepted.
 
 ## Target bridge (optional, lean)
 
@@ -293,8 +295,8 @@ builds take the flat form: `"mcp": {"mobile-mcp": {... "enabled": true,
 Two bundled drivers share one contract (single file, argparse, exit codes
 0/1/2, a `selftest` that needs no target): `scripts/uitap.py` (Android, adb +
 uiautomator) and `scripts/webtap.py` (web, Playwright). For verbs and flags,
-agents read `<driver> --help`; for evidence layout and traps, `<driver>
-selftest` and this file. README's driver sections are the human walkthrough.
+agents read `<driver> --help`; for evidence layout and traps, that help text
+and this file. README's driver sections are the human walkthrough.
 
 - Android: framework-agnostic via accessibility labels (Flutter, Compose,
   Views, React Native), raw-coordinate fallback. `-s/--serial`,
@@ -321,10 +323,10 @@ Same verb names, different semantics — the parity traps:
 | `wait` / `tap --expect` | **presence** in the accessibility tree | **visibility** on the page |
 | `scroll-to` | swipe loop until found (`--max`) | one-shot scroll-into-view (first match) |
 | `--id` | Android resource-id (exact, or `--regex`) | CSS selector (`--regex` with `--id` is rejected) |
-| multiple matches | silently takes the first | strict miss unless `--nth`/position narrows |
-| `text --into` / `clear` | tap first matching field, settle-wait | picks the first form control among matches (strict-mode exception); `clear` takes `--into` |
+| multiple matches | silently takes the first | strict miss unless `--nth`/position narrows — exceptions: `wait` passes when any match is visible, `scroll-to` takes the first, `text/clear --into` pick the first form control |
+| `text --into` / `clear` | `text --into` taps the first EditText/TextField hit (else first hit) and settle-waits; `clear` has NO `--into` (focused field only, `--length`). Focused (no-`--into`) typing/clearing with nothing focused exits 2 on both | picks the first form control among matches; `clear` takes `--into`; focused typing with nothing focused exits 2 |
 | `wait-stable --save` | accessibility XML | ARIA snapshot text (values redacted) |
-| `find --json` | `text/desc/id/class/bounds:[x1,y1,x2,y2]/center` | `role/name/tag/bounds:[x,y,w,h]` |
+| `find --json` | `{text,desc,id,class,package,clickable,enabled,focusable,focused,bounds:[x1,y1,x2,y2],center}` | `{role,name,tag,bounds:[x,y,w,h] or null}` (null = hidden/no box) |
 
 ## Bundled references (load on demand)
 

@@ -22,6 +22,7 @@ SPEC_DIR holds decisions.md and spec.md (default ./spec).
 Exit codes: 0 pass, 1 violation, 2 usage/IO error.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -59,15 +60,16 @@ def parse_spec(text):
     status, revision = "", 0
     citations = {}  # num -> [(section, line_no)]
     section = None
-    fence = None  # "```" or "~~~" while inside a fenced block
+    fence = None  # opening fence run ("```", "````", ...) while inside a block
     seen_heading = False
     for i, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
-        marker = stripped[:3] if stripped.startswith(("```", "~~~")) else None
+        fm = re.match(r"(`{3,}|~{3,})", stripped)
+        marker = fm.group(1) if fm else None
         if marker:
             if fence is None:
                 fence = marker
-            elif fence == marker:
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
                 fence = None
             continue
         if fence:
@@ -99,20 +101,29 @@ def waiver_map(decisions):
     """Map waived decision numbers via append-only waiver decisions.
 
     Canonical waiver form (SKILL.md Freeze Gate): the OPEN entry stays
-    untouched; a later non-OPEN decision whose text contains "waiv" and
-    cites D<a>, D<b> waives them. Returns (waived_numbers, waiver_numbers).
-    Decisions whose own status is OPEN->WAIVED also count as waived.
+    untouched; a LATER, non-OPEN decision whose text says "waiver for D<n>"
+    waives D<n> (negated forms like "waiver for D1 rejected" do not).
+    An OPEN decision cannot waive anything. Decisions whose own status
+    is OPEN->WAIVED also count as waived (legacy in-place form).
+    Returns (waived_numbers, waiver_numbers).
     """
     waived, waivers = set(), set()
     for n, d in decisions.items():
         status = d["status"].upper()
         if status.startswith("OPEN") and "WAIV" in status:
             waived.add(n)
-        if "waiv" in d["text"].lower():
-            cited = {int(m.group(1)) for m in CITE_RE.finditer(d["text"])}
-            if cited:
-                waivers.add(n)
-                waived.update(cited)
+            continue
+        if status.startswith("OPEN"):
+            continue  # an OPEN decision never waives itself or others
+        for m in re.finditer(r"waiv\w*\s+for\s+D(\d+)", d["text"], re.I):
+            target = int(m.group(1))
+            if target >= n:
+                continue  # must be a later decision, not self/earlier
+            tail = d["text"][m.end():m.end() + 40]
+            if re.search(r"\breject", tail, re.I):
+                continue  # "waiver for D1 rejected" waives nothing
+            waived.add(target)
+            waivers.add(n)
     return waived, waivers
 
 
@@ -125,7 +136,13 @@ def build_snapshot(decisions, status, revision, citations):
     return {
         "tool": "spec-diff/1",
         "spec": {"status": status, "revision": revision},
-        "decisions": {str(n): d["status"] for n, d in decisions.items()},
+        "decisions": {
+            str(n): {
+                "status": d["status"],
+                "text_sha256": hashlib.sha256(d["text"].encode("utf-8")).hexdigest(),
+            }
+            for n, d in decisions.items()
+        },
         "citations": {str(n): sorted({s for s, _ in rows})
                       for n, rows in citations.items()},
     }
@@ -161,7 +178,17 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
         # (rather than superseding it with a new entry) is a violation even
         # though the decision number still exists.
         for n in sorted(snap_nums & set(decisions)):
-            if str(snap_decisions.get(str(n), "")) != decisions[n]["status"]:
+            snap_val = snap_decisions.get(str(n))
+            if isinstance(snap_val, dict):
+                # Current format: status + text hash (in-place text edits count)
+                digest = hashlib.sha256(
+                    decisions[n]["text"].encode("utf-8")).hexdigest()
+                if (snap_val.get("status") != decisions[n]["status"]
+                        or ("text_sha256" in snap_val
+                            and snap_val["text_sha256"] != digest)):
+                    changed.append(n)
+            elif str(snap_val) != decisions[n]["status"]:
+                # Legacy format: status string only
                 changed.append(n)
     elif since is not None:
         scope = {n for n in decisions if n > since}
@@ -196,7 +223,7 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
     if removed:
         fails.append(f"decisions removed since snapshot (append-only violated): {removed}")
 
-    frozen = status.upper().startswith("FROZEN")
+    frozen = bool(re.match(r"FROZEN(\s|\(|$)", status.strip().upper()))
     for n, d in decisions.items():
         if not is_open(d["status"]) or n in waived:
             continue
@@ -208,6 +235,8 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
                 warns.append(f"D{n} is OPEN but cited normatively (spec not frozen)")
 
     for n in dict.fromkeys(order):
+        if n in waiver_decisions:
+            continue  # waiver decisions cite; they are not cited (meta)
         if n not in scope and not normative([sec for sec, _ in citations.get(n, [])]):
             warns.append(f"D{n} is never cited outside the index")
 
@@ -235,6 +264,8 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
             snapshot_not_saved = True
             report["snapshot_not_saved"] = "not saved: violations present"
         else:
+            parent = os.path.dirname(os.path.abspath(save_snapshot))
+            os.makedirs(parent, exist_ok=True)
             with open(save_snapshot, "w", encoding="utf-8") as fh:
                 json.dump(build_snapshot(decisions, status, revision, citations),
                           fh, indent=2)
@@ -388,8 +419,50 @@ def selftest():
         expect(rc == 0 and os.path.exists(good_snap), "save-snapshot success path")
         with open(good_snap, encoding="utf-8") as fh:
             saved = json.load(fh)
-        expect(saved["decisions"] == {"1": "DECIDED", "2": "DECIDED"},
-               "saved snapshot content")
+        expect(saved["decisions"]["1"]["status"] == "DECIDED"
+               and "text_sha256" in saved["decisions"]["1"],
+               "saved snapshot content (status + text hash)")
+        # Waiver strictness: self-waiver, earlier waiver, and rejected waiver
+        # must NOT waive an OPEN decision cited under FROZEN.
+        open_frozen = header + "- G-1. goal. (D1)\n"
+        self_waiver = ("# log\n- D1 [OPEN] Self waiver for D1 - waived here - source: Q1\n")
+        expect(quiet(fixture(td, self_waiver, open_frozen), None, None, None,
+                       set(), set(), False, False) == 1, "OPEN self-waiver does not waive")
+        rejected = ("# log\n- D1 [OPEN] a - source: Q1\n"
+                    "- D2 [DECIDED] Waiver for D1 rejected; no waiver granted - source: Q2\n")
+        expect(quiet(fixture(td, rejected, open_frozen), None, None, None,
+                       set(), set(), False, False) == 1, "rejected waiver does not waive")
+        earlier = ("# log\n- D1 [DECIDED] Waiver for D2 granted early - source: Q1\n"
+                   "- D2 [OPEN] b - source: Q2\n")
+        expect(quiet(fixture(td, earlier, header + "- G-1. goal. (D2)\n"),
+                       None, None, None, set(), set(), False, False) == 1,
+               "earlier decision cannot waive a later OPEN")
+        # Out-of-scope waiver decision must not warn/fail under --strict
+        expect(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
+                       2, None, None, set(), set(), True, False) == 0,
+               "out-of-scope waiver exempt from strict uncited warnings")
+        # In-place text rewrite since snapshot is detected via hash
+        snap2 = os.path.join(td, "snap2.json")
+        with open(snap2, "w", encoding="utf-8") as fh:
+            json.dump(build_snapshot(
+                {1: {"status": "DECIDED", "text": "original wording"}},
+                "FROZEN (revision 1)", 1, {}), fh)
+        rewritten = "# log\n- D1 [DECIDED] TOTALLY DIFFERENT meaning - source: Q1\n"
+        expect(quiet(fixture(td, rewritten, header + "- G-1. goal. (D1)\n"),
+                       None, snap2, None, set(), set(), False, False) == 1,
+               "in-place text rewrite since snapshot fails")
+        # Four-backtick fences: inner ``` stays fenced
+        fenced4 = (header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n"
+                   "````markdown\n```\n- G-3. hidden. (D9)\n```\n````\n")
+        expect(quiet(fixture(td, clean_dec, fenced4), 1, None, None,
+                       set(), set(), False, False) == 0,
+               "four-backtick fence honoured")
+        # save-snapshot creates parent directories
+        nested_snap = os.path.join(td, "newdir", "snap.json")
+        rc = quiet(fixture(td, clean_dec, clean_spec), None, None, nested_snap,
+                   set(), set(), False, False)
+        expect(rc == 0 and os.path.exists(nested_snap),
+               "save-snapshot creates parent dir")
     print(f"selftest ok ({checks} checks)")
 
 
