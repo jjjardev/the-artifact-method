@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.5
+  version: 0.6.6
   author: jjjardev
 ---
 
@@ -160,7 +160,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.5,
+  counter, decision count, completeness at draft time, skill version 0.6.6,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item. (In `spec.md` §10 the same items use the template's
@@ -296,7 +296,7 @@ Two bundled drivers share one contract (single file, argparse, exit codes
 0/1/2, a `selftest` that needs no target): `scripts/uitap.py` (Android, adb +
 uiautomator) and `scripts/webtap.py` (web, Playwright). For verbs and flags,
 agents read `<driver> --help`; for evidence layout and traps, that help text
-and this file. README's driver sections are the human walkthrough.
+and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
 
 - Android: framework-agnostic via accessibility labels (Flutter, Compose,
   Views, React Native), raw-coordinate fallback. `-s/--serial`,

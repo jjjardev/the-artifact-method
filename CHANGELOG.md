@@ -3,6 +3,25 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [0.6.6] - 2026-12-07
+
+### Changed
+- Branding/adoption pass (four read-only subagents, solo-dev lens): README
+  restructured for a 60-second decision — honest quickstart timing (install
+  ~1 minute, first frozen spec an evening), Node/canonical-listing notes up
+  front, tier table priced in rough time, competitor comparison on the
+  landing surface, scope re-sequenced (Stage 0/1 is platform-neutral; driver
+  testing matrix bound to Tiers 3–4), and the driver manuals moved to
+  `docs/uitap.md`/`docs/webtap.md` (README 348 → 252 lines). Added a labeled
+  synthetic `examples/minimal-spec/` trio. Role/stage renames were assessed
+  and deferred to the Oracle (brand is human-owned).
+- Added the final vector logo (`assets/logo-mark.svg`, `assets/logo.svg`,
+  `assets/logo-mono.svg`, `assets/logo-reversed.svg`,
+  `assets/logo-lockup-reversed.svg`, `assets/favicon.svg`, PNG exports in
+  `assets/png/`): a black-and-white spec document carrying the accelerationist
+  triple-arrow (>>>), planned via a TAM-style spec trio in `spec/` (FROZEN at
+  revision 5 on Oracle approval) and integrated in the README header.
+
 ## [0.6.5] - 2026-12-07
 
 ### Fixed

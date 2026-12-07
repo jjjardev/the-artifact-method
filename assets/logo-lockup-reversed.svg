@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 512" role="img" aria-labelledby="title desc">
+  <title id="title">The Artifact Method (reversed)</title>
+  <desc id="desc">Reversed wordmark lockup for dark backgrounds: white spec document with black triple-arrow row beside the name in white</desc>
+  <path d="M164 84 H300 L376 160 V396 Q376 420 352 420 H164 Q140 420 140 396 V108 Q140 84 164 84 Z" fill="#FFFFFF"/>
+  <path d="M300 84 L376 160 H300 Z" fill="#8E9AAF"/>
+  <rect x="168" y="170" width="150" height="17" rx="8.5" fill="#000000"/>
+  <rect x="168" y="208" width="112" height="17" rx="8.5" fill="#000000"/>
+  <polyline points="172,264 226,304 172,344" fill="none" stroke="#000000" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="228,264 282,304 228,344" fill="none" stroke="#000000" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="284,264 338,304 284,344" fill="none" stroke="#000000" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="560" y="252" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#FFFFFF">THE ARTIFACT</text>
+  <text x="560" y="340" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#FFFFFF">METHOD</text>
+</svg>

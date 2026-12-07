@@ -1,0 +1,19 @@
+# Examples
+
+## minimal-spec/ — a tiny filled Stage 0/1 trio
+
+A deliberately minimal, **synthetic** example of the three Stage 0/1 outputs
+(`spec.md`, `decisions.md`, `open-questions.md`) so you can see the shape of
+the payoff before running an interview. It is illustrative only — not a real
+project spec and not evidence for the method.
+
+Check it structurally yourself:
+
+```bash
+scripts/verify-spec-outputs.sh examples/minimal-spec
+python3 scripts/spec-diff.py examples/minimal-spec
+```
+
+Both pass on this trio. A real interview produces decision entries with
+round-by-round traceability, a fuller data model, and NOTE-driven revisions —
+see `references/spec-template.md` for the structure being filled here.

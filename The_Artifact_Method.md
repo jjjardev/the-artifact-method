@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.5
+**Version:** 1.7.6
 **Date:** 2026-12-07
-**Tooling:** skill 0.6.5 (uitap.py 0.3.0, webtap.py 0.2.2), Stage 0/1 interview built in (protocol v0.1.3)
+**Tooling:** skill 0.6.6 (uitap.py 0.3.0, webtap.py 0.2.2), Stage 0/1 interview built in (protocol v0.1.3)
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -674,11 +674,12 @@ method, and that is a real case, recorded here as fact:
   `v0.6.4` round-3 hardening (fail-closed waivers, semantic preflight,
   redaction edges, committed live smoke fixture); `v0.6.5` round-4 hardening
   (waiver negation/multi-target strictness, preflight completion, prompt
-  smoke coverage).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.5` (no `v0.5.0` tag; skill v0.5.0
+  smoke coverage); `v0.6.6` branding/adoption pass (landing restructure,
+  driver manuals to `docs/`, minimal example trio).
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.6` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py` 0.3.0 and `webtap.py` 0.2.2 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 104, 196, 27, 34 respectively at v0.6.5);
+  `spec-diff.py` (selftest checks: 104, 196, 27, 34 respectively at v0.6.6);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by

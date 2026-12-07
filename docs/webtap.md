@@ -1,0 +1,91 @@
+# Web driver (`scripts/webtap.py`)
+
+The human walkthrough for the web acceptance driver. For verbs and
+flags agents read `webtap.py --help`; this page collects the traps found
+in smoke testing.
+
+Black-box UI driver for web targets (stage 7). It talks to the browser, not
+to the app: Playwright's accessibility-first locators read roles and
+accessible names, and real input events act on the page. One file, python3
+plus the `playwright` package.
+
+- Framework agnostic: works with any web app that exposes accessible names
+  (text, labels, aria-labels, placeholders). CSS via `--id` and raw
+  coordinate taps are the fallbacks.
+- Selectors: accessible-name substring by default, plus `--exact`, `--regex`,
+  `--case-sensitive`, `--role`, `--id`, `--within`, `--nth`, and position
+  ordering (`--topmost`, `--bottommost`, `--leftmost`, `--rightmost`).
+- Strict mode: multiple matches are a miss, not a guess
+  (`MISS: 2 matches ...; use --nth`), unlike uitap.py which takes the first.
+  Documented exceptions: `wait` passes when any match is visible,
+  `scroll-to` takes the first match, and `text --into`/`clear --into` pick
+  the first form control among matches. Relative URLs (`goto /x`,
+  `http /void`) need a `base_url` (`.webtap.json` or `WEBTAP_BASE_URL`).
+- Session model: stateless per command with a storage-state file
+  (`.webtap/state.json`) so cookies and localStorage survive between
+  commands. DOM commands reopen the last visited URL automatically; page
+  memory (form fields, JS variables) does not survive between commands. For
+  multi-step runs use `flow <file.json>`: one browser, one sequence, first
+  non-zero step aborts and propagates its exit code.
+- Dialogs: native dialogs are auto-dismissed by default, so a
+  `confirm()`-gated submit (e.g. voiding a payslip) cannot complete that
+  way. Pass `--dialog accept` globally, or `"dialog": "accept"` on a single
+  flow step, to accept them; every dialog is recorded in the receipt and
+  the console log either way. Never commit `"dialog": "accept"` in a repo
+  `.webtap.json` — it would silently enable blind acceptance for every run
+  in that checkout. Same verb names as uitap, some different semantics
+  (`wait` visibility, `scroll-to`, `--id`): see SKILL.md's parity table.
+- Raw HTTP: `http <url> --method POST --expect-status 419` sends a request
+  through the browser context (session cookies included, redirects not
+  followed by default so the raw status is reported). Use it when the check
+  is about the HTTP status itself — a CSRF-less POST, a redirect, a 404 —
+  rather than page behaviour. `--data`/`--form`/`--header` build the
+  request; a mismatched `--expect-status`/`--expect-body` exits 1.
+- Evidence: state-changing commands write a screenshot and a JSON receipt to
+  `.webtap/evidence/`; flow runs write `index.json`, `TEST_NOTES.md`, and one
+  evidence directory per step. Console and network activity roll into JSONL
+  logs with query-string secrets redacted.
+- Exit codes: 0 success, 1 miss/timeout/expect failure, 2 usage or browser
+  error. Fatal launch errors (browser not installed) fail fast instead of
+  polling.
+- Traps found in smoke testing: `networkidle` never fires on pages with
+  websockets (dev servers), so it is best-effort after the load event; a
+  fresh browser per command means type-then-tap sequences must live in a
+  flow; element screenshots of zero-height elements time out; and
+  `.webtap/state.json` is credential material, so gitignore `.webtap/`.
+
+Usage:
+
+```bash
+python3 scripts/webtap.py goto http://localhost:3000
+python3 scripts/webtap.py find "Sign in" --exact
+python3 scripts/webtap.py tap "Sign in" --expect "Dashboard"
+python3 scripts/webtap.py tap "Sign in" --dry-run
+python3 scripts/webtap.py flow acceptance.json
+python3 scripts/webtap.py --dialog accept flow acceptance.json   # confirm()-gated submits
+python3 scripts/webtap.py http http://localhost:3000/void --method POST --expect-status 419   # raw status check
+python3 scripts/webtap.py --headed --browser firefox goto http://localhost:3000/
+python3 scripts/webtap.py console --since 30
+python3 scripts/webtap.py network --filter api/
+python3 scripts/webtap.py selftest
+```
+
+Sample flow (`acceptance.json`), the recommended way to run an acceptance
+pass: one browser session, per-step evidence, one verdict.
+
+```json
+[
+  {"cmd": "goto", "url": "http://localhost:3000/"},
+  {"cmd": "wait", "label": "Library"},
+  {"cmd": "shot", "name": "01-library", "full_page": true},
+  {"cmd": "tap", "label": "Add Series"},
+  {"cmd": "text", "into": "Title", "value": "Solo Leveling"},
+  {"cmd": "tap", "label": "Save"},
+  {"cmd": "wait", "label": "Solo Leveling"}
+]
+```
+
+A step that clicks through a `confirm()` adds `"dialog": "accept"` (that step
+only); a status-level check is a step like
+`{"cmd": "http", "method": "POST", "url": "http://localhost:3000/void", "expect_status": 419}`
+(relative URLs need `base_url` in `.webtap.json`).

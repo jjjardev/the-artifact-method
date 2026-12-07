@@ -1,6 +1,6 @@
 # Positioning
 
-TAM is a spec-to-release pipeline for a solo developer shipping real mobile or
+The Artifact Method is a spec-to-release pipeline for a solo developer shipping real mobile or
 web software with an AI agent. The human owns intent, the frozen contract,
 sequencing and gates; agents do implementation, audits, packaging and device
 testing. It is for someone who can already build and ship and wants repeatable
