@@ -42,27 +42,35 @@ def is_open(status):
 def parse_decisions(text):
     decisions = {}
     order = []
+    duplicates = []
     for line in text.splitlines():
         m = DEC_RE.match(line.strip())
         if m:
             num = int(m.group(2))
+            if num in decisions and num not in duplicates:
+                duplicates.append(num)
             decisions[num] = {"status": m.group(3).strip(),
                               "text": m.group(4).strip()}
             order.append(num)
-    return decisions, order
+    return decisions, order, duplicates
 
 
 def parse_spec(text):
     status, revision = "", 0
     citations = {}  # num -> [(section, line_no)]
     section = None
-    in_fence = False
+    fence = None  # "```" or "~~~" while inside a fenced block
     seen_heading = False
     for i, line in enumerate(text.splitlines(), 1):
-        if line.strip().startswith("```"):
-            in_fence = not in_fence
+        stripped = line.strip()
+        marker = stripped[:3] if stripped.startswith(("```", "~~~")) else None
+        if marker:
+            if fence is None:
+                fence = marker
+            elif fence == marker:
+                fence = None
             continue
-        if in_fence:
+        if fence:
             continue
         if line.startswith("## "):
             seen_heading = True
@@ -87,6 +95,27 @@ def normative(sections):
             if not any(k in s.lower() for k in INDEX_SECTIONS)]
 
 
+def waiver_map(decisions):
+    """Map waived decision numbers via append-only waiver decisions.
+
+    Canonical waiver form (SKILL.md Freeze Gate): the OPEN entry stays
+    untouched; a later non-OPEN decision whose text contains "waiv" and
+    cites D<a>, D<b> waives them. Returns (waived_numbers, waiver_numbers).
+    Decisions whose own status is OPEN->WAIVED also count as waived.
+    """
+    waived, waivers = set(), set()
+    for n, d in decisions.items():
+        status = d["status"].upper()
+        if status.startswith("OPEN") and "WAIV" in status:
+            waived.add(n)
+        if "waiv" in d["text"].lower():
+            cited = {int(m.group(1)) for m in CITE_RE.finditer(d["text"])}
+            if cited:
+                waivers.add(n)
+                waived.update(cited)
+    return waived, waivers
+
+
 def load_snapshot(path):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
@@ -107,18 +136,33 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
     dec_path = os.path.join(spec_dir, "decisions.md")
     spec_path = os.path.join(spec_dir, "spec.md")
     if not (os.path.isfile(dec_path) and os.path.isfile(spec_path)):
-        print(f"ERROR: {spec_dir} needs decisions.md and spec.md", file=sys.stderr)
+        msg = f"{spec_dir} needs decisions.md and spec.md"
+        print(f"ERROR: {msg}", file=sys.stderr)
+        if as_json:
+            print(json.dumps({"error": msg}, indent=2))
         return 2
     with open(dec_path, encoding="utf-8") as fh:
-        decisions, order = parse_decisions(fh.read())
+        decisions, order, duplicates = parse_decisions(fh.read())
     with open(spec_path, encoding="utf-8") as fh:
         status, revision, citations = parse_spec(fh.read())
 
     snapshot = load_snapshot(snapshot_path) if snapshot_path else None
+    if snapshot is not None and not isinstance(snapshot, dict):
+        raise ValueError("snapshot must be a JSON object")
+    changed = []
     if snapshot:
-        snap_nums = {int(n) for n in snapshot.get("decisions", {})}
+        snap_decisions = snapshot.get("decisions", {})
+        if not isinstance(snap_decisions, dict):
+            raise ValueError("snapshot 'decisions' must be an object")
+        snap_nums = {int(n) for n in snap_decisions}
         scope = {n for n in decisions if n not in snap_nums}
         removed = sorted(n for n in snap_nums if n not in decisions)
+        # The log is append-only: editing a frozen decision's status in place
+        # (rather than superseding it with a new entry) is a violation even
+        # though the decision number still exists.
+        for n in sorted(snap_nums & set(decisions)):
+            if str(snap_decisions.get(str(n), "")) != decisions[n]["status"]:
+                changed.append(n)
     elif since is not None:
         scope = {n for n in decisions if n > since}
         removed = []
@@ -126,12 +170,24 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
         scope = set(decisions)
         removed = []
 
+    waived, waiver_decisions = waiver_map(decisions)
     fails, warns = [], []
+    if not decisions:
+        fails.append("decisions.md has no decision entries")
+    for n in duplicates:
+        fails.append(f"duplicate decision D{n} in decisions.md (append-only log)")
+    for n in changed:
+        fails.append(
+            f"D{n} status changed since snapshot "
+            f"({snapshot.get('decisions', {}).get(str(n))!r} -> {decisions[n]['status']!r}); "
+            "supersede it with a new decision instead of editing it")
     for n, rows in citations.items():
         if n not in decisions:
             fails.append(f"spec cites D{n}, which is not in decisions.md")
 
     for n in scope:
+        if n in waiver_decisions:
+            continue  # waiver decisions are meta: they cite, are not cited
         rows = citations.get(n, [])
         norm = normative([sec for sec, _ in rows])
         if not norm and n not in allow_uncited:
@@ -142,7 +198,7 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
 
     frozen = status.upper().startswith("FROZEN")
     for n, d in decisions.items():
-        if not is_open(d["status"]):
+        if not is_open(d["status"]) or n in waived:
             continue
         rows = citations.get(n, [])
         if normative([sec for sec, _ in rows]) and n not in allow_open:
@@ -151,25 +207,38 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
             else:
                 warns.append(f"D{n} is OPEN but cited normatively (spec not frozen)")
 
-    for n in order:
+    for n in dict.fromkeys(order):
         if n not in scope and not normative([sec for sec, _ in citations.get(n, [])]):
             warns.append(f"D{n} is never cited outside the index")
+
+    if strict and warns:
+        fails.extend(warns)
+        warns = []
 
     report = {
         "spec_dir": spec_dir,
         "decisions": f"D{order[0] if order else 0}..D{order[-1] if order else 0}",
-        "open": sum(1 for d in decisions.values() if is_open(d["status"])),
+        "open": sum(1 for num, d in decisions.items()
+                    if is_open(d["status"]) and num not in waived),
+        "waived": sorted(waived),
         "spec_status": status,
         "revision": revision,
         "scope": sorted(scope),
         "fails": fails,
         "warns": warns,
     }
+    snapshot_not_saved = False
     if save_snapshot:
-        with open(save_snapshot, "w", encoding="utf-8") as fh:
-            json.dump(build_snapshot(decisions, status, revision, citations),
-                      fh, indent=2)
-        report["snapshot_saved"] = save_snapshot
+        if fails:
+            # Never baseline a violating state: the next run's scope would
+            # silently shrink to nothing.
+            snapshot_not_saved = True
+            report["snapshot_not_saved"] = "not saved: violations present"
+        else:
+            with open(save_snapshot, "w", encoding="utf-8") as fh:
+                json.dump(build_snapshot(decisions, status, revision, citations),
+                          fh, indent=2)
+            report["snapshot_saved"] = save_snapshot
 
     if as_json:
         print(json.dumps(report, indent=2))
@@ -180,6 +249,8 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
         print(f"  spec.md: {status or '?'}")
         if snapshot_path:
             print(f"  snapshot: {snapshot_path}")
+        if snapshot_not_saved:
+            print(f"  snapshot: NOT saved to {save_snapshot} (violations present)")
         print(f"  scope: {len(scope)} decision(s)"
               + (f" since D{since}" if since is not None and not snapshot else ""))
         for n in sorted(scope):
@@ -252,7 +323,85 @@ def selftest():
         expect(quiet(fixture(td, no_d2, header + "- G-1. goal. (D1)\n"),
                        None, snap, None, set(), set(), False, False) == 1,
                "removed since snapshot fails")
+        # --strict promotes warnings (OPEN cited under DRAFT warns only above)
+        expect(quiet(fixture(td, open_dec, open_spec), None, None, None,
+                       set(), set(), True, False) == 1,
+               "strict promotes warnings to failures")
+        # Duplicate decision numbers fail
+        dup_dec = ("# log\n- D1 [DECIDED] a - source: Q1\n"
+                   "- D1 [DECIDED] again - source: Q2\n")
+        expect(quiet(fixture(td, dup_dec, header + "- G-1. goal. (D1)\n"),
+                       None, None, None, set(), set(), False, False) == 1,
+               "duplicate decision fails")
+        # Snapshot status edit (in-place) fails; not just removals
+        with open(snap, "w", encoding="utf-8") as fh:
+            json.dump({"decisions": {"1": "DECIDED"}}, fh)
+        expect(quiet(fixture(td, open_dec, header + "- G-1. goal. (D1)\n"),
+                       None, snap, None, set(), set(), False, False) == 1,
+               "status edited since snapshot fails")
+        # ~~~ fences hide citations like ``` fences do
+        fenced = header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n~~~\n- G-3. hidden. (D9)\n~~~\n"
+        expect(quiet(fixture(td, clean_dec, fenced), 1, None, None,
+                       set(), set(), False, False) == 0,
+               "tilde-fenced citation ignored")
+        # --save-snapshot must not baseline a violating state
+        bad_snap = os.path.join(td, "bad-snap.json")
+        rc = quiet(fixture(td, clean_dec, dangling), None, None, bad_snap,
+                   set(), set(), False, False)
+        expect(rc == 1 and not os.path.exists(bad_snap),
+               "save-snapshot refused while violations present")
+        # Parser: D-prefixed allow lists, missing values are exit 2 not crash
+        expect(_num_list("D3,4,D10") == {3, 4, 10}, "allow list strips D prefix")
+        with contextlib.redirect_stderr(io.StringIO()):
+            expect(main(["--since"]) == 2, "missing --since value exits 2")
+            expect(main(["--allow-open", "x"]) == 2, "bad --allow-open exits 2")
+        # Append-only waiver: OPEN entry untouched, later DECIDED waiver cites it
+        waiver_dec = ("# log\n"
+                      "- D1 [OPEN] a - source: Q1\n"
+                      "- D2 [DECIDED] Freeze waiver for D1 - waived for v1; source: freeze gate\n")
+        expect(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
+                       None, None, None, set(), set(), False, False) == 0,
+               "append-only waiver decision satisfies FROZEN + uncited checks")
+        # Empty decisions log cannot pass
+        expect(quiet(fixture(td, "# log\n", header + "- G-1. goal. (D1)\n"),
+                       None, None, None, set(), set(), False, False) == 1,
+               "empty decisions.md fails")
+        # Malformed snapshot shapes exit 2 via main, no traceback
+        bad_snap2 = os.path.join(td, "list-snap.json")
+        with open(bad_snap2, "w", encoding="utf-8") as fh:
+            fh.write("[1, 2]")
+        with contextlib.redirect_stderr(io.StringIO()):
+            expect(main([fixture(td, clean_dec, clean_spec),
+                         "--snapshot", bad_snap2]) == 2,
+                   "list snapshot exits 2")
+        # --json shape and snapshot-save success path
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = compare(fixture(td, clean_dec, clean_spec), None, None, None,
+                         set(), set(), False, True)
+        report = json.loads(out.getvalue())
+        expect(rc == 0 and report["spec_status"].startswith("FROZEN")
+               and report["waived"] == [], "json report shape")
+        good_snap = os.path.join(td, "good-snap.json")
+        rc = quiet(fixture(td, clean_dec, clean_spec), None, None, good_snap,
+                   set(), set(), False, False)
+        expect(rc == 0 and os.path.exists(good_snap), "save-snapshot success path")
+        with open(good_snap, encoding="utf-8") as fh:
+            saved = json.load(fh)
+        expect(saved["decisions"] == {"1": "DECIDED", "2": "DECIDED"},
+               "saved snapshot content")
     print(f"selftest ok ({checks} checks)")
+
+
+def _num_list(value):
+    """Parse 'N,N' lists; each item may carry a D prefix ('D66' or '66')."""
+    return {int(re.sub(r"^D", "", x.strip(), flags=re.I))
+            for x in value.split(",") if x.strip()}
+
+
+USAGE = ("usage: spec-diff.py [SPEC_DIR] [--since N] [--snapshot FILE] "
+         "[--save-snapshot FILE] [--allow-open N,N] [--allow-uncited N,N] "
+         "[--strict] [--json]")
 
 
 def main(argv=None):
@@ -260,40 +409,55 @@ def main(argv=None):
     if argv and argv[0] == "selftest":
         selftest()
         return 0
-    if argv and argv[0] in ("-h", "--help"):
-        print(__doc__.splitlines()[0])
-        print("usage: spec-diff.py [SPEC_DIR] [--since N] [--snapshot FILE] "
-              "[--save-snapshot FILE] [--allow-open N,N] [--allow-uncited N,N] "
-              "[--strict] [--json]")
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
         return 0
     spec_dir, since, snapshot, save = "spec", None, None, None
     allow_open, allow_uncited, strict, as_json = set(), set(), False, False
     it = iter(argv)
-    for arg in it:
-        if arg == "--since":
-            since = int(re.sub(r"^D", "", next(it), flags=re.I))
-        elif arg == "--snapshot":
-            snapshot = next(it)
-        elif arg == "--save-snapshot":
-            save = next(it)
-        elif arg == "--allow-open":
-            allow_open = {int(x) for x in next(it).split(",") if x}
-        elif arg == "--allow-uncited":
-            allow_uncited = {int(x) for x in next(it).split(",") if x}
-        elif arg == "--strict":
-            strict = True
-        elif arg == "--json":
-            as_json = True
-        elif arg.startswith("-"):
-            print(f"ERROR: unknown option {arg}", file=sys.stderr)
-            return 2
-        else:
-            spec_dir = arg
+
+    def flag_value(flag):
+        try:
+            return next(it)
+        except StopIteration:
+            raise ValueError(f"{flag} needs a value")
+
+    try:
+        for arg in it:
+            if arg == "--since":
+                since = int(re.sub(r"^D", "", flag_value(arg), flags=re.I))
+            elif arg == "--snapshot":
+                snapshot = flag_value(arg)
+            elif arg == "--save-snapshot":
+                save = flag_value(arg)
+            elif arg == "--allow-open":
+                allow_open = _num_list(flag_value(arg))
+            elif arg == "--allow-uncited":
+                allow_uncited = _num_list(flag_value(arg))
+            elif arg == "--strict":
+                strict = True
+            elif arg == "--json":
+                as_json = True
+            elif arg.startswith("-"):
+                msg = f"unknown option {arg}"
+                print(f"ERROR: {msg}", file=sys.stderr)
+                if as_json or "--json" in argv:
+                    print(json.dumps({"error": msg}, indent=2))
+                return 2
+            else:
+                spec_dir = arg
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        if as_json or "--json" in argv:
+            print(json.dumps({"error": str(exc)}, indent=2))
+        return 2
     try:
         return compare(spec_dir, since, snapshot, save, allow_open,
                        allow_uncited, strict, as_json)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
+        if as_json:
+            print(json.dumps({"error": str(exc)}, indent=2))
         return 2
 
 

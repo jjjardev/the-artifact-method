@@ -2,6 +2,8 @@
 
 The fillable structure for `./spec/spec.md`. Follow section order exactly (decision D11). Every normative statement MUST carry a decision citation `(D<nn>)` or an OPEN marker (D12, D40). If a section genuinely does not apply to the artifact type, keep the heading and write "Not applicable to this artifact type — <one-line reason (D<nn>)>".
 
+The companion `decisions.md` needs the header keys the verifier expects — `Project:`, `Started:`, `Skill version:`, `Completeness history:` — plus a status block (`Status: <lifecycle>` and decision/OPEN counts, e.g. `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`); entries are bullet lines (`- D<nn> [STATUS] … — source: …`). `open-questions.md` uses `OQ-<n> [area] question — why it blocks` (this template's §10 uses the `(D<nn>)` form; keep all three in sync).
+
 ---
 
 # <Artifact Name> — Normative Specification
@@ -13,7 +15,7 @@ The fillable structure for `./spec/spec.md`. Follow section order exactly (decis
 | Status | DRAFT (revision 1) |
 | Decisions | <count> (D1 to D<nn>), <k> OPEN |
 | Completeness at draft | <nn>% |
-| Skill version | 0.6.2 |
+| Skill version | 0.6.3 |
 | Author | <Oracle handle> |
 
 <!-- Status lifecycle: DRAFT → REVIEW → FROZEN. Revision counter increments on each review pass. -->
@@ -73,7 +75,9 @@ An acceptance criterion that cannot fail is decoration. If you cannot imagine th
 
 ## 9. Design Conventions
 
-Presentation and UX rules of the artifact: formats, templates, naming conventions, visual tokens, tone. The adapted successor of "design tokens" for non-visual artifacts. (Citations per statement.)
+- DC-<n>. <One convention per statement>. (D<nn>)
+
+Presentation and UX rules of the artifact: formats, templates, naming conventions, visual tokens, tone. The adapted successor of "design tokens" for non-visual artifacts. (Citations per statement; the `DC-` numbering is what the verifier's traceability check recognises.)
 
 ## 10. Open Questions
 

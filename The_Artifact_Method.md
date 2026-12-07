@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.2
-**Date:** 2026-12-06
-**Tooling:** skill 0.6.2 (uitap.py 0.3.0, webtap.py 0.1.1), Stage 0/1 interview built in (protocol v0.1.3)
+**Version:** 1.7.3
+**Date:** 2026-12-07
+**Tooling:** skill 0.6.3 (uitap.py 0.3.0, webtap.py 0.2.0), Stage 0/1 interview built in (protocol v0.1.3)
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -19,7 +19,7 @@
 >
 > **Pipeline:** elicit decisions → freeze spec → one-shot build → hands-on triage
 > → two read-only swarm rounds of 2 subagents each (correctness, then design)
-> → solo ship → bind a device bridge → black-box device test with an evidence
+> → solo package (release candidate) → bind a device bridge → black-box device test with an evidence
 > bundle → fix loop → re-release. The pipeline is a loop; defects after shipping
 > re-enter at fix.
 >
@@ -165,7 +165,8 @@ specification.
 
 The built-in protocol (merged from `artifact-spec` v0.1.3 since skill v0.5.0)
 encodes the loop below: forced-choice rounds of 15–30 questions with exactly
-one expert default each, a weighted "context completeness" meter recomputed
+one expert default on decision questions (pure-taste questions carry none),
+a weighted "context completeness" meter recomputed
 every round, halt-and-resolve on contradictions, and hard caps of 6 rounds /
 90 questions. The heavy content lives in the bundled `references/`:
 `question-taxonomy.md` (groups and weights), `expert-defaults.md` (defaults and
@@ -194,9 +195,10 @@ The loop, as practiced:
    dries up; the built-in protocol caps this at 6 rounds / 90 questions.
 5. **Draft the spec.** When new questions stop coming, put The_Artifact_Method.md
    into the AI's context and instruct it to draft the specification following
-   the Stage 1 structure below: goals and non-goals, data model, normative
-   format rules, error-handling matrix, architecture, locked decisions log,
-   acceptance criteria, performance targets, design tokens.
+   the Stage 1 structure below (the template's exact order: how-to-read guide,
+   goals and non-goals, data model, normative behavior, error-handling matrix,
+   architecture, locked decisions log, acceptance criteria, performance
+   targets, design conventions, open questions).
 
 The interviewer's job is to surface contradictions in the Oracle's answers
 (e.g., "keep it simple" vs. "full feature matrix", resolved via a
@@ -219,7 +221,9 @@ The spec must contain, at minimum:
 - A **locked decisions log** (the "whatever is best" resolutions, attributed)
 - **Acceptance criteria**: a numbered, pass/fail checklist written *before* code
   exists. This is the contract's enforcement clause and the final gate's script.
-- Performance targets and visual design tokens (hex values, spacing, type scale)
+- Performance targets and design conventions (the template's §9: formats,
+  naming, visual tokens where applicable) — see `references/spec-template.md`
+  for the exact section order the verifier expects.
 
 **Rule:** the spec is frozen before Stage 2 and before release; a build never
 starts from a draft. The built-in Freeze Gate (SKILL.md §"Stages 0/1") produces
@@ -229,7 +233,8 @@ deliberately, never silently, and the amendment is recorded as a new decision
 next to a spec diff in the same revision.
 
 ### Stage 2, One-Shot Build (The Entry Ritual)
-The ritual is deliberately minimal. Short brief, replayed from §10:
+The ritual is deliberately minimal. Short brief (canonical forms in SKILL.md
+§"Briefs"; §10 below keeps the historical originals):
 
 > "create this application from <SPEC>; do not push it yet"
 
@@ -328,15 +333,22 @@ framework-agnostic.
 Both paths are harness-equivalent for black-box flows; the MCP path remains to be
 exercised in a future session (§13).
 
-Web targets bind the same stage to `scripts/webtap.py` (v0.1.1, bundled since
+Web targets bind the same stage to `scripts/webtap.py` (v0.2.0, bundled since
 skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
 reopen the last visited URL; `flow <file.json>` runs a whole acceptance sequence
 in one browser session and writes per-step evidence, with the first non-zero
-step aborting. Its `selftest` runs without a browser (102 checks with Playwright,
+step aborting. Its `selftest` runs without a browser (158 checks with Playwright,
 and on stock python3), and the exit-code contract (0/1/2) covers strict
-multi-match, missing-Playwright, bad-CSS, and usage cases. Exercised at driver
+multi-match, missing-Playwright, bad-CSS, and usage cases. Two driver gaps found
+in field use are closed in skill 0.6.3: native dialogs are handled
+explicitly (`--dialog accept` or a per-flow-step `"dialog": "accept"`, vs the
+auto-dismiss default that silently failed confirm()-gated submits such as a
+payslip void), and a raw `http` verb runs requests through the browser context
+(cookies included, redirects unfollowed by default) so status checks like a
+CSRF-less POST expecting 419 can run through webtap itself instead of a
+project-local driver. Exercised at driver
 level against a local smoke app, not yet against a shipped web product; see §13.
 
 ### Stage 7, Target Test (Black-Box Acceptance)
@@ -461,14 +473,15 @@ These are §2's philosophy turned into decision rules; the terse operative form 
 | Class | Typical instance | Caught by | General mitigation |
 |---|---|---|---|
 | Omission | A required control absent from the first build | Stage 3 | Hands-on use; acceptance criteria enumerate every screen element |
-| Concurrency/race | Queue collision or undo reverting the wrong action | Stage 3 / audit | Audit swarm; scope undo to a handle |
+| Concurrency/race | Queue collision or undo reverting the wrong action | Stage 3 / audit reports; gate is a deterministic test or Stage 7 reproduction (§5 matrix) | Scope undo to a handle |
 | Over-strict validation | Unknown metadata treated as a conflict | Stage 3 | "Forgiving and loud" spec language; compare component-wise, tolerate unknown |
 | Labeling/UX drift | A field or action is mislabeled | Stage 3 | Hiccup triage + design swarm |
 | Gesture over-trigger | A destructive swipe fires on a short drag | **Stage 7** | Raise thresholds; confirmation gate for destructive gestures |
 | Layout occlusion | Floating chrome covers the last row | **Stage 7** | Reserve list bottom padding where floating chrome lives |
 | Harness complacency | Agent reading own output calls it done | Prevented | Never skip Stage 3/7, the Author must *feel* the app |
-| Context loss on long tasks | Milestone drift on a long build | - | Milestone large builds; swarm topology for breadth |
+| Context loss on long tasks | Milestone drift on a long build | — | Milestone large builds; swarm topology for breadth |
 | Environment OOM | Toolchain heap exceeds host memory | CI/build | Tune toolchain memory to host; commit the tuning |
+| Stale source metadata | A fix lands but the repo's recorded source/metadata still describes the old behavior | Repository regression test after the field fix | Fix the field, then pin it with a regression test (§5 matrix) |
 
 ### Harness hazards (not app defects; recorded so future runs skip them)
 
@@ -591,14 +604,16 @@ time, hardware, and infrastructure.
 7. **Release workflow** (signed artifacts from secrets with debug fallback,
    idempotent release creation) + **keystore ceremony** (PKCS12, random password,
    gitignore, off-machine backup) + checksum-in-release + download-and-verify
-8. **Target bridge configuration** (mobile-mcp snippet above; telemetry off; pinned version)
+8. **Target bridge configuration** (mobile-mcp snippet in SKILL.md
+   §"Target bridge"; telemetry off; pinned version)
 9. **Target driver scripts** sharing one contract (single file, argparse,
    exit codes 0/1/2, selftest with no target needed, evidence receipts):
    Android: `uitap.py` (adb + uiautomator, a `flow` runner plus selectors by label,
    --id, --regex, --exact, position order, --nth); Web: `webtap.py`
    (Playwright, strict-mode multi-match refusal, accessible-name selectors,
-   --role, --within, storage-state session, flow runner for batched
-   acceptance) and the **evidence-bundle shape** (§10)
+   --role, --within, storage-state session, `--dialog accept` for
+   confirm()-gated submits, a raw `http` verb for status-level checks, flow
+   runner for batched acceptance) and the **evidence-bundle shape** (§10)
 10. This document
 11. **Built-in Stage 0/1.** This skill runs the interview itself (SKILL.md
     §"Stages 0/1" + `references/`), producing `spec/spec.md`,
@@ -611,8 +626,8 @@ that reads the spec's acceptance criteria and drives the uitap.py/webtap.py
 flows (the highest-value addition; the drivers are its first prototypes); a
 small worked example end to end (a filled spec, decision log, build, and
 acceptance bundle) so the method is learnable by example; persistent "model
-failure ledger" per project feeding the audit briefs; spec-diff folding
-(formalize amendment + diff + re-freeze as one step); and promoting the §5
+failure ledger" per project feeding the audit briefs; folding amendment +
+diff + re-freeze into one step (`spec-diff.py` covers the diff half); and promoting the §5
 security checklist into a sustained adversarial security axis (see §13).
 
 ---
@@ -651,11 +666,12 @@ authorship record).
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
 - Releases: `v0.6.0`, `v0.6.1` (GitHub releases with the skill zip and a
-  test-evidence zip).
-- Tags: `v0.1.0` through `v0.6.1`.
-- Tools: `uitap.py` 0.3.0 (71 selftest checks), `webtap.py` 0.1.1 (102),
-  `gate-check.py` (10), `spec-diff.py` (7); the Stage 0/1 verifier passes on a
-  frozen spec.
+  test-evidence zip); `v0.6.2` tagged at the active-voice reframing;
+  `v0.6.3` the hardening release (webtap dialog + raw HTTP verbs).
+- Tags: `v0.1.0` through `v0.6.3`.
+- Tools: `uitap.py` 0.3.0 and `webtap.py` 0.2.0 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 89, 158, 24, 21 respectively at v0.6.3);
+  the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by
   a fix loop and gated commits.

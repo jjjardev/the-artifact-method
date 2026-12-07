@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verify TAM Stage 0/1 outputs against the merged spec's sections 2.1-2.3
-# (D10, D48; archived at archive/artifact-spec/spec.md).
+# Verify TAM Stage 0/1 outputs against the merged Stage 0/1 spec's
+# sections 2.1-2.3 (see SKILL.md "Stages 0/1" for the authoring rules).
 # Usage: scripts/verify-spec-outputs.sh [spec-dir]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.
 
 case "${1:-}" in
   -h|--help)
+    [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     echo "usage: verify-spec-outputs.sh [spec-dir]"
     echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
-    echo "against the merged Stage 0/1 spec (sections 2.1-2.3)."
-    echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL."
+    echo "against the merged Stage 0/1 spec (sections 2.1-2.3; see SKILL.md)."
+    echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL, 2 = usage error."
     exit 0
     ;;
+  -*)
+    echo "usage: verify-spec-outputs.sh [spec-dir]" >&2
+    exit 2
+    ;;
 esac
+[ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
 
 dir="${1:-spec}"
 python3 - "$dir" <<'PY'
@@ -32,7 +38,12 @@ oq_p = d / "open-questions.md"
 
 def read(path):
     # Always UTF-8: the spec uses em dashes and arrows, and the locale may be C.
-    return path.read_text(encoding="utf-8") if path.exists() else None
+    # Unreadable/undecodable inputs degrade to "missing" (a FAIL line),
+    # never a traceback.
+    try:
+        return path.read_text(encoding="utf-8") if path.exists() else None
+    except (OSError, UnicodeDecodeError):
+        return None
 
 
 dec_text = read(dec_p)
@@ -41,7 +52,9 @@ oq_text = read(oq_p)
 
 print(f"verify-outputs: {d}")
 
+entries = []
 # --- 2.1 decisions.md ---
+err_before_21 = len(errors)
 if dec_text is None:
     errors.append("2.1 decisions.md missing")
 else:
@@ -68,7 +81,7 @@ else:
     delegated = sum(1 for _, _, s, _ in entries if s.strip() == "DELEGATED")
     if delegated:
         warnings.append(f"2.1 {delegated} DELEGATED entries: confirm each states chosen option + one-line rationale")
-    if not errors:
+    if len(errors) == err_before_21:
         print(f"  2.1 decisions.md: PASS ({len(entries)} entries, D1..D{nums[-1]}, {open_count} OPEN)")
 
 # --- 2.2 spec.md ---
@@ -84,12 +97,28 @@ else:
     m = re.search(r"^\| Status \| (.+?) \|$", spec_text, re.M)
     if m:
         status_val = m.group(1)
-        if not re.match(r"(DRAFT|REVIEW|FROZEN)", status_val):
+        if not re.match(r"(DRAFT|REVIEW|FROZEN)(\s|\(|$)", status_val):
             errors.append(f'2.2 invalid status value "{status_val}"')
     else:
         errors.append("2.2 spec.md status row not found")
 
-    headings = re.findall(r"^## (?:\d+\.\s*)?(.+?)\s*$", spec_text, re.M)
+    # Lines inside ``` / ~~~ fences are examples, not structure: exclude them
+    # from heading order and normative traceability (as spec-diff.py does).
+    active_lines = []
+    fence = None
+    for lineno, ln in enumerate(spec_text.splitlines(), 1):
+        s = ln.strip()
+        marker = s[:3] if s.startswith(("```", "~~~")) else None
+        if marker:
+            if fence is None:
+                fence = marker
+            elif fence == marker:
+                fence = None
+            continue
+        if not fence:
+            active_lines.append((lineno, ln))
+    active_text = "\n".join(ln for _, ln in active_lines)
+    headings = re.findall(r"^## (?:\d+\.\s*)?(.+?)\s*$", active_text, re.M)
     required = [
         "How to Read This Spec",
         "Goals and Non-Goals",
@@ -114,7 +143,7 @@ else:
             pos = found
 
     norm = 0
-    for i, line in enumerate(spec_text.splitlines(), 1):
+    for i, line in active_lines:
         if re.match(r"^\d+\.\d+\.", line) or re.match(r"^- (?:G|NG|AC|PT|DC)-\d+\.", line):
             norm += 1
             if not re.search(r"\(D\d+", line) and "OPEN" not in line:
@@ -123,8 +152,23 @@ else:
         print(f"  2.2 spec.md: PASS (sections in order, {norm} normative statements traced, status {status_val.split(' ')[0] or '?'})")
 
 # --- 2.3 open-questions.md ---
+err_before_23 = len(errors)
 frozen = status_val.startswith("FROZEN")
-waived = bool(dec_text and re.search(r"waiv", dec_text, re.I)) if dec_text else False
+# Waivers are per-decision: an OPEN->WAIVED status, or a later non-OPEN
+# entry containing "waiv" that cites the D-number (the append-only form
+# SKILL.md documents). A bare "waiv" mention anywhere does not waive all.
+waived_nums = set()
+open_nums = []
+if dec_text:
+    for _label, _n, _status, _rest in entries:
+        _s = _status.strip()
+        if _s == "OPEN":
+            open_nums.append(int(_n))
+        if _s.upper().startswith("OPEN") and "WAIV" in _s.upper():
+            waived_nums.add(int(_n))
+        if "waiv" in _rest.lower():
+            waived_nums.update(int(m) for m in re.findall(r"\bD(\d+)\b", _rest))
+waived = bool(waived_nums)
 if oq_text is None:
     if frozen:
         print("  2.3 open-questions.md: PASS (absent at FROZEN; allowed by 2.3)")
@@ -135,17 +179,24 @@ else:
     for ln in items:
         if not re.match(r"^-?\s*OQ-\d+ \[[^\]]+\] .+ — .+$", ln):
             errors.append(f"2.3 bad open-question format: {ln[:70]}")
-    if frozen and items and not waived:
-        errors.append("2.3 FROZEN spec has open questions and no recorded waiver (D55)")
+    oq_nums = [int(m) for m in re.findall(r"OQ-(\d+)", "\n".join(items))]
+    dups = sorted({n for n in oq_nums if oq_nums.count(n) > 1})
+    if dups:
+        errors.append(f"2.3 duplicate open-question numbers: {dups}")
+    unwaived = [n for n in open_nums if n not in waived_nums]
+    if frozen and items and unwaived:
+        errors.append(f"2.3 FROZEN spec has open questions; OPEN decisions not waived: {unwaived} (D55)")
     if frozen and not items:
         print("  2.3 open-questions.md: PASS (empty at FROZEN)")
-    elif not errors:
+    elif len(errors) == err_before_23:
         print(f"  2.3 open-questions.md: PASS ({len(items)} items{', waiver recorded' if waived else ''})")
 
     if dec_text:
         open_decisions = [l for l, _, s, _ in entries if s.strip() == "OPEN"]
         if open_decisions and not items:
             warnings.append(f"2.3 {len(open_decisions)} OPEN decisions but open-questions.md has no items")
+        elif len(open_decisions) != len(items):
+            warnings.append(f"2.3 {len(open_decisions)} OPEN decisions but {len(items)} open-question items (expected one per OPEN)")
 
 for w in warnings:
     print(f"WARN: {w}")

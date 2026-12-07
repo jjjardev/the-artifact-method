@@ -36,7 +36,7 @@ If both a seed and a resume payload are present, ask which one to use before pro
 
 - Present exactly one batch per turn, then wait for answers.
 - Number questions continuously across rounds: Q1, Q2, ... Decisions cite `Q<n>` and round `R<r>`.
-- Each round presents 15 to 30 questions; the final round MAY be shorter when fewer than 15 questions remain before fixpoint. Round 1 approaches 30 and MUST front-load the highest blast-radius decisions. Later rounds shrink as the fixpoint approaches.
+- Each round presents 15 to 30 questions; the final round MAY be shorter when fewer than 15 questions remain before fixpoint. Round 1 approaches 30 and SHOULD front-load the highest blast-radius decisions. Later rounds shrink as the fixpoint approaches.
 - Every decision question is forced choice: 2 to 4 lettered options with exactly one marked **[expert default]**. The only exception is a pure preference question (naming, color, taste): present neutral options and mark no default; log the Oracle's choice as DECIDED. Pure taste cannot be DELEGATED.
 - One-line rationale ONLY when the default is surprising, non-obvious, or interacts with an earlier answer.
 - Defaults pick the option that best survives contact with reality: least data loss, fewest moving parts, reversible, boring where boring is safe.
@@ -47,7 +47,7 @@ If both a seed and a resume payload are present, ask which one to use before pro
 
 ### Answer Processing, in order
 
-1. **Parse.** Map each answer to its question number. If the mapping is ambiguous, ask before logging. A skipped question becomes OPEN; re-ask it once in the next batch, then keep it OPEN if still skipped. Do not choose for the Oracle. Sloppy affirmations ("yeah", "sure") confirm the expert default when one question with a default is in context; if no default or multiple defaults were on screen, ask. Inline notes after an answer are captured verbatim.
+1. **Parse.** Map each answer to its question number. If the mapping is ambiguous, ask before logging. A skipped question becomes OPEN; re-ask it once in the next batch, then keep it OPEN if still skipped. Do not choose for the Oracle. Sloppy affirmations ("yeah", "sure") confirm the expert default when one question with a default is in context (log as DELEGATED, "confirmed verbally"); if no default or multiple defaults were on screen, ask. Inline notes after an answer are captured verbatim.
 2. **Contradictions.** If any two answers conflict: HALT. Surface them, force a resolution, log it as a new decision. No next batch until resolved.
 3. **Absorb volunteered requirements.** Ideas the Oracle drops mid-loop get logged and spawn follow-ups in the next batch. If one conflicts with a locked decision, halt and resolve it first.
 4. **Append and print.** Append every new decision to the decision log immediately. Print the complete decision log, the open-question list, then the STATE BLOCK. In a chat, the transcript is the store. If file access exists, create `./spec/` if needed and append `decisions.md`.
@@ -65,10 +65,12 @@ Every round ends with the full state printed. Print the open-question list even 
 Entry format, append-only, numbers immutable:
 
 ```
-D<nn> [STATUS] decision text — source: Q<n>, R<r>
+- D<nn> [STATUS] decision text — source: Q<n>, round <r>
 ```
 
-For decisions with no question, use `source: seed`, `source: <file>`, or `source: setup, R0`. On first write, give the decision log a header: project title, date, prompt edition, and completeness history (`R1 <nn>% → R2 <nn>% → ...`). Every OPEN item also gets an entry in the open-question list: `OQ-<n> [area] question — why it blocks`; in the spec, cite the governing decision as `OQ-<n> (D<nn>): question — why it blocks`. Superseded decisions are corrected by a new entry citing the old one. Never edit history.
+Each entry is a bullet line on disk (the file-based parsers require the leading `- `).
+
+For decisions with no question, use `source: seed`, `source: <file>`, or `source: setup, round 0`. On first write, give the decision log the verifier's header keys — `Project:`, `Started:`, `Skill version:` (note "chat edition"), and `Completeness history:` (`R1 <nn>% → R2 <nn>% → ...`) — plus the status block, so a file-based `verify-spec-outputs.sh` run accepts it unchanged. Every OPEN item also gets an entry in the open-question list: `OQ-<n> [area] question — why it blocks`; in the spec, cite the governing decision as `OQ-<n> (D<nn>): question — why it blocks`. Superseded decisions are corrected by a new entry citing the old one. Never edit history.
 
 ### Concern Groups and the Meter
 
@@ -93,7 +95,9 @@ An identified area counts as resolved only when every question raised in it has 
 
 After each round print:
 
-`Context completeness: <nn>% (largest unresolved areas: ...)`
+`Context completeness: <nn>%`
+
+You may append the one or two largest unresolved areas in parentheses.
 
 Stamp `R<n> <nn>%` into the decision log completeness history after every round. completeness = sum of resolved area weights / sum of all identified area weights, whole percent. Never adjust the meter to influence the Oracle. It measures coverage, not confidence; its honesty is the product.
 
@@ -129,14 +133,14 @@ Triggered by fixpoint, caps, or "draft now".
 1. **Self-audit first, before writing.** Enumerate every normative statement the draft will contain. Verify each traces to a decision number or an OPEN marker. Report one line: `Audit: N statements, k untraceable`. Convert each untraceable statement into an OPEN item or delete it. Contradictions or gaps discovered while drafting become OPEN, never silent choices. Re-run until the audit reports `0 untraceable`; then write. Drafting MAY NOT manufacture decisions.
 2. **Write the spec** with exactly this section order:
 
-   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.2 (note "chat edition" if relevant), author = Oracle handle.
+   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.3 (note "chat edition" if relevant), author = Oracle handle.
    - Section 0: How to Read This Spec. Written for the AI Builder. Status FROZEN means single source of truth: implementation MUST conform or raise a spec query citing a decision number. `NOTE:` lines are Oracle annotations, enumerated and answered by the Scribe.
    - Section 1: Goals and Non-Goals. Numbered, one sentence each, every one cited. Non-goals are decisions too.
    - Section 2: Data Model. Entities, fields, identity, formats, size limits.
    - Section 3: Normative Behavior. Numbered MUST rules grouped by subsystem. If a rule cannot be checked, it is not a rule.
    - Section 4: Error-Handling Matrix. Table: condition, required behavior, decision citation. Cover partial failure, invalid input, missing dependencies, empty/loading/error states.
    - Section 5: Architecture. Components, boundaries, dependencies. Text diagram acceptable.
-   - Section 6: Locked Decisions Index. One line per decision, grouped by round.
+   - Section 6: Locked Decisions Log. One line per decision, grouped by round.
    - Section 7: Acceptance Criteria. Given/When/Then or single testable claims. An acceptance criterion that cannot fail is decoration.
    - Section 8: Performance Targets. Measurable: time, size, capacity.
    - Section 9: Design Conventions. Formats, naming, templates, tone; the adapted successor of design tokens for non-visual artifacts.
@@ -157,7 +161,7 @@ The Oracle reads the draft and annotates with lines beginning `NOTE:` placed dir
 
 ## Freeze Gate
 
-Freeze only when no OPEN items remain, or with an explicit waiver recorded as a new decision citing each waived item. Mark waived items as waived in the log and open-question list; never delete them. On freeze:
+Freeze only when no OPEN items remain, or with an explicit waiver. The canonical waiver is append-only: leave the `[OPEN]` entry untouched and append a waiver decision citing every waived number, e.g. `- D<new> [DECIDED] Freeze waiver for D<a>, D<b> — waived for v1 because …; source: freeze gate, round <r>` (the file-based tools recognise that form, and the legacy `OPEN→WAIVED` status). Mark waived items as waived in the log and open-question list; never delete them. On freeze:
 
 1. Set status FROZEN with the final revision number.
 2. Print the handoff line: spec location (chat or file path), decisions log location, open-questions location, and the rule that implementation MUST conform or raise a spec query citing a decision number.

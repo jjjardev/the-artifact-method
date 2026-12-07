@@ -21,7 +21,7 @@ are deliberate and attributed, never silent.
   needs a webtap.py receipt (screenshot plus JSON receipt, or a flow step
   directory). A claim about Android behavior needs a numbered `uitap.py shot`
   plus the command's stdout (and `--log FILE` when you want an audit trail);
-  uitap.py has no JSON receipt writer.
+  single uitap.py commands have no JSON receipt writer (flow steps do).
 
 ## Commands
 
@@ -62,10 +62,23 @@ are deliberate and attributed, never silent.
 - These live in the installed skill folder, not this repo. Resolve the path
   (e.g. `.agents/skills/the-artifact-method/scripts/`) and use it here:
   `<UITAP_CMD>` / `<WEBTAP_CMD>`.
+- Confirm()-gated submits need `webtap.py --dialog accept` (or a flow
+  step's `"dialog": "accept"`); dialogs are auto-dismissed otherwise.
+  Status-level checks (a CSRF-less POST expecting 419, a redirect) use the
+  raw `webtap.py http` verb with `--expect-status`.
 - Evidence receipts are release-gating artifacts, not logs. Attach them to
   releases; do not commit runtime state directories.
 - `.webtap/state.json` holds cookies and localStorage: credential material.
-  Gitignore `.webtap/` in the target project.
+  Gitignore `.webtap/` and `.uitap/` in the target project — and whatever
+  custom state/evidence directories you configure (`--state`,
+  `UITAP_EVIDENCE_DIR`, `--evidence-name` paths are operator-chosen and may
+  sit outside the ignored dirs; scrub receipts before attaching them to a
+  release).
+- Treat flow JSON files as executable code: they can tap, type, and make
+  raw HTTP requests to arbitrary URLs. Never run an untrusted flow file,
+  and never commit real credentials into flow fixtures (secrets typed or
+  sent by a flow are redacted from receipts, but the flow file itself
+  necessarily contains them).
 
 ## Permissions (if the harness supports allowlists)
 

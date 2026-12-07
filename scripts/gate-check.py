@@ -62,7 +62,15 @@ def normalize_class(text):
 
 
 def is_self(author, gate):
-    """True when the author and the gate are the same actor (token overlap)."""
+    """True when the author and the gate are the same actor (token overlap).
+
+    Subset matching is deliberately fail-closed: in a refuse-auto-accept
+    gate, a false "self" (refusing a legitimate accept) is safe, while a
+    false "independent" lets the finding's own author act as its gate.
+    A single-token author that is a subset of the gate ("Stage" in
+    "Stage 7 acceptance walk", digits dropped by tokens()) therefore
+    counts as self — imprecise actor names fail closed, not open.
+    """
     a, g = tokens(author), tokens(gate)
     if not a or not g:
         return False
@@ -111,11 +119,17 @@ def parse_matrix_md(text):
 def parse_matrix_json(path):
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
+    if not isinstance(data, dict):
+        raise ValueError("matrix JSON must be an object (or contain a 'classes' object)")
     classes = data.get("classes", data)
-    return {
-        normalize_class(k): {"label": k, "gates": list(v), "non_gates": set()}
-        for k, v in classes.items()
-    }
+    if not isinstance(classes, dict):
+        raise ValueError("matrix 'classes' must be an object mapping class -> gate list")
+    matrix = {}
+    for k, v in classes.items():
+        if not isinstance(v, (list, tuple)) or not all(isinstance(g, str) for g in v):
+            raise ValueError(f"matrix class {k!r}: gates must be a list of strings")
+        matrix[normalize_class(k)] = {"label": k, "gates": list(v), "non_gates": set()}
+    return matrix
 
 
 def load_matrix(path):
@@ -146,6 +160,9 @@ def load_findings(path):
         items = data.get("findings", data) if isinstance(data, dict) else data
         if not isinstance(items, list):
             raise ValueError("findings JSON must be a list or {\"findings\": [...]}")
+        for i, item in enumerate(items):
+            if not isinstance(item, dict):
+                raise ValueError(f"finding #{i + 1} must be an object, got {type(item).__name__}")
         return items
     rows = []
     header = None
@@ -159,7 +176,10 @@ def load_findings(path):
         if header is None:
             header = [c.lower() for c in cells]
             continue
-        rows.append(dict(zip(header, cells)))
+        if len(cells) > len(header):
+            raise ValueError(
+                f"findings row has {len(cells)} cells but header has {len(header)}: {line[:80]}")
+        rows.append(dict(zip(header, cells + [""] * (len(header) - len(cells)))))
     return rows
 
 
@@ -167,10 +187,15 @@ def check(finding, matrix, default_author):
     author = str(finding.get("author") or default_author or "").strip()
     decision = str(finding.get("decision") or "").strip().lower()
     raw_class = str(finding.get("class") or "").strip()
+    if not str(finding.get("id") or "").strip():
+        raise ValueError("finding has no id; every finding needs one")
     entry = matrix.get(normalize_class(raw_class))
+    near = []
     if entry is None:
+        # A near-miss class is reported as unknown (with a suggestion), never
+        # silently rescued: crediting a typo'd class with a real gate would
+        # let an uncovered finding auto-accept.
         near = difflib.get_close_matches(normalize_class(raw_class), list(matrix), n=1)
-        entry = matrix.get(near[0]) if near else None
     if not author:
         raise ValueError(f"{finding.get('id')}: no author; independence unknown")
     if decision not in ("auto-accept", "fix", "defer"):
@@ -183,7 +208,8 @@ def check(finding, matrix, default_author):
     ]
     problems = []
     if entry is None:
-        problems.append(f"unknown class {raw_class!r}")
+        hint = f" (did you mean {near[0]!r}?)" if near else ""
+        problems.append(f"unknown class {raw_class!r}{hint}")
     recorded = str(finding.get("gate") or "").strip()
     if decision == "auto-accept":
         if not independent:
@@ -201,22 +227,31 @@ def check(finding, matrix, default_author):
 
 
 def run(findings_path, matrix_path, default_author, strict, as_json):
-    matrix = load_matrix(matrix_path)
-    if not matrix:
-        print("ERROR: no gate matrix found", file=sys.stderr)
+    def fail(msg):
+        print(f"ERROR: {msg}", file=sys.stderr)
+        if as_json:
+            # Machine consumers get a parseable envelope even on exit 2.
+            print(json.dumps({"error": msg}, ensure_ascii=False))
         return 2
+
+    try:
+        matrix = load_matrix(matrix_path)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        return fail(f"cannot read matrix: {exc}")
+    if not matrix:
+        return fail("no gate matrix found")
     try:
         findings = load_findings(findings_path)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print(f"ERROR: cannot read findings: {exc}", file=sys.stderr)
-        return 2
+    except (OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError) as exc:
+        return fail(f"cannot read findings: {exc}")
+    if not findings:
+        return fail("no findings found; refusing to pass an empty findings file")
     results = []
     try:
         for finding in findings:
             results.append(check(finding, matrix, default_author))
-    except ValueError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return 2
+    except (ValueError, TypeError, AttributeError) as exc:
+        return fail(str(exc))
     if strict:
         for r in results:
             if r["verdict"] == "WARN":
@@ -237,7 +272,9 @@ def run(findings_path, matrix_path, default_author, strict, as_json):
             for problem in r["problems"]:
                 print(f"{r['verdict']}: {r['id']} {problem}")
     failed = [r for r in results if r["verdict"] == "FAIL"]
-    print(f"result: {'FAIL' if failed else 'PASS'} ({len(failed)} failure(s))")
+    if not as_json:
+        # --json output must stay machine-consumable: no trailing prose line.
+        print(f"result: {'FAIL' if failed else 'PASS'} ({len(failed)} failure(s))")
     return 1 if failed else 0
 
 
@@ -288,6 +325,72 @@ def selftest():
     parsed = parse_matrix_md("## 5\n\n**Gate-to-failure-class matrix**\n\n" + sample)
     expect("omission" in parsed and "concurrency race" in parsed, "matrix parses rows")
     expect("audit swarm" in parsed["concurrency race"]["non_gates"], "not-a-gate parsed")
+    r = check({"id": "F6", "class": "Omisson", "author": "audit-swarm-1",
+               "decision": "auto-accept"}, matrix, None)
+    expect(r["verdict"] == "FAIL" and "did you mean" in r["problems"][0],
+           "typo'd class is unknown, not fuzzy-rescued")
+    r = check({"id": "F7", "class": "Omisson", "author": "audit-swarm-1",
+               "decision": "fix"}, matrix, None)
+    expect(r["verdict"] == "WARN", "unknown class with fix decision warns")
+    try:
+        check({"class": "Omission", "author": "audit-swarm-1",
+               "decision": "fix"}, matrix, None)
+        expect(False, "missing id rejected")
+    except ValueError:
+        expect(True, "missing id rejected")
+    expect(is_self("test", "deterministic test"),
+           "subset matching fails closed for generic single-token authors")
+    expect(is_self("Stage", "Stage 7 acceptance walk"),
+           "digit-stripped single-token subset still self (fail-closed)")
+    expect(is_self("Stage 7 use", "Stage 7 use"),
+           "exact token equality still self")
+    expect(not is_self("build-ci", "Stage 7 use"), "unrelated actors differ")
+
+    # run() level: --json purity, error envelopes, malformed inputs, strict
+    import contextlib
+    import io
+    import tempfile
+
+    def run_captured(*a):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            rc = run(*a)
+        return rc, out.getvalue()
+
+    with tempfile.TemporaryDirectory() as td:
+        def write(name, text):
+            p = os.path.join(td, name)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            return p
+
+        good_matrix = write("m.json", '{"classes": {"Omission": ["Stage 3 use"]}}')
+        good_findings = write("f.json",
+                              '[{"id":"F1","class":"Omission","author":"audit-swarm-1",'
+                              '"gate":"Stage 3 use","decision":"auto-accept"}]')
+        rc, out = run_captured(good_findings, good_matrix, None, False, True)
+        parsed = json.loads(out)
+        expect(rc == 0 and parsed[0]["verdict"] == "PASS" and "result:" not in out,
+               "run --json output is pure JSON")
+        empty = write("empty.json", "[]")
+        rc, out = run_captured(empty, good_matrix, None, False, True)
+        expect(rc == 2 and "error" in json.loads(out), "empty findings --json envelope")
+        bad_matrix = write("bad.json", "[1, 2]")
+        rc, _out = run_captured(good_findings, bad_matrix, None, False, False)
+        expect(rc == 2, "malformed matrix exits 2, no traceback")
+        string_gates = write("sg.json", '{"classes": {"Omission": "Stage 3 use"}}')
+        rc, _out = run_captured(good_findings, string_gates, None, False, False)
+        expect(rc == 2, "string gates in matrix are rejected, not char-split")
+        bad_shape = write("bs.json", "[42]")
+        rc, _out = run_captured(bad_shape, good_matrix, None, False, False)
+        expect(rc == 2, "non-object finding exits 2, no traceback")
+        warn_findings = write("w.json",
+                              '[{"id":"F9","class":"Omisson","author":"audit-swarm-1",'
+                              '"decision":"fix"}]')
+        rc, _out = run_captured(warn_findings, good_matrix, None, False, False)
+        expect(rc == 0, "unknown class + fix warns only (exit 0)")
+        rc, _out = run_captured(warn_findings, good_matrix, None, True, False)
+        expect(rc == 1, "--strict promotes WARN to FAIL via run()")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -296,12 +399,10 @@ def main(argv=None):
     if argv and argv[0] == "selftest":
         selftest()
         return 0
-    if argv and argv[0] in ("-h", "--help"):
-        print(__doc__.splitlines()[0])
-        print("usage: gate-check.py FINDINGS [--matrix FILE] [--author NAME] "
-              "[--strict] [--json]")
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
         return 0
-    p = argparse.ArgumentParser(prog="gate-check.py", add_help=False)
+    p = argparse.ArgumentParser(prog="gate-check.py")
     p.add_argument("findings")
     p.add_argument("--matrix", default=None)
     p.add_argument("--author", default=None)

@@ -31,10 +31,12 @@ Weights are fixed defaults (decision D58, values fixed per D63 revision). Bounde
 
 Write decision questions as forced choice with 2 to 4 lettered options and exactly one **[expert default]**. Pure preference questions (naming, color, taste) have no default; present neutral options. Patterns, not scripts; adapt to the seed.
 
+Prompts below marked *(open)* are elicitation prompts, not decision questions: they extract a fact or workflow in the Oracle's own words first. Once the answer narrows to a choice, re-ask it as a forced-choice decision question (or log it INFERRED with the quoted evidence).
+
 ### Data model
 - "Where does the data live: (a) local only, (b) local + cloud sync, (c) cloud only? [expert default: (a), pending a sync requirement in the seed]"
-- "What is the smallest unit of user content (the entity everything else hangs off)?"
-- "What happens to identifiers when records are deleted?"
+- "What is the smallest unit of user content (the entity everything else hangs off)?" *(open)*
+- "What happens to identifiers when records are deleted?" *(open)*
 
 ### Privacy
 - "May the artifact transmit any data off device: (a) never, (b) only with explicit action, (c) freely? [expert default: (b)]"
@@ -42,35 +44,35 @@ Write decision questions as forced choice with 2 to 4 lettered options and exact
 
 ### Security
 - "Does the artifact hold secrets (keys, tokens, passwords): (a) none, (b) user-supplied, (c) embedded? [expert default: (a)]"
-- "What is the trust boundary? Who can read what?"
+- "What is the trust boundary? Who can read what?" *(open)*
 
 ### Error and failure behavior
 - "When an operation fails halfway, what must be true afterward: (a) all-or-nothing, (b) best effort with a report, (c) undefined? [expert default: (a) for data writes]"
-- "What does the user see when the artifact cannot reach the network?"
+- "What does the user see when the artifact cannot reach the network?" *(open)*
 
 ### Usage
-- "Describe the single most important workflow in one sentence. If there are two candidates, which one justifies this artifact existing?"
-- "What must be true after the first five minutes of use?"
+- "Describe the single most important workflow in one sentence. If there are two candidates, which one justifies this artifact existing?" *(open)*
+- "What must be true after the first five minutes of use?" *(open)*
 
 ### Platform
 - "Target platform(s) and minimum version? [expert default: infer from seed, ask only if ambiguous]"
 - "Must it work offline: (a) fully, (b) read-only, (c) no? [expert default: (a) if seed says local]"
 
 ### File behavior
-- "Which file formats must it read and write?"
+- "Which file formats must it read and write?" *(open)*
 - "If a file is edited externally while open, detect or ignore? [expert default: detect by content hash]"
 
 ### UI
-- "One surface or many? What is on the first screen?"
-- "What are the three states of the main view: empty, loading, error?"
+- "One surface or many? What is on the first screen?" *(open)*
+- "What are the three states of the main view: empty, loading, error?" *(open)*
 
 ### Performance and observability
-- "What operation, if slow, would make the Oracle call this broken? What number is acceptable?"
-- "When something goes wrong on the Oracle's device, what evidence should the artifact leave behind?"
+- "What operation, if slow, would make the Oracle call this broken? What number is acceptable?" *(open)*
+- "When something goes wrong on the Oracle's device, what evidence should the artifact leave behind?" *(open)*
 
 ### Distribution, licensing, future-proofing
 - "Where does this ship: (a) public repo, (b) private, (c) store? [expert default: infer from seed]"
-- "What is explicitly NOT in v1? Force a non-goal list."
+- "What is explicitly NOT in v1? Force a non-goal list." *(open)*
 
 ## Adaptation Rule (non-software artifacts)
 

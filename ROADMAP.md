@@ -11,23 +11,18 @@ from repetition (`The_Artifact_Method.md` §13).
   Why: no public, metered write-up exists yet and §14 has no numbers.
   Done when: a shipped app has commit hashes, a CI run, a release URL, a
   device/browser evidence bundle and a cost meter recorded in §14, in public.
-- **Android `flow` verb, for parity with the web driver.**
-  Why: `webtap.py flow` runs a whole acceptance pass in one session with
-  per-step evidence; `uitap.py` had no equivalent, so Android runs were
-  hand-driven.
-  Done when: `uitap.py flow <file.json>` runs a multi-step sequence with
-  per-step screenshots and receipts, aborts on the first failure, and is
-  covered by the selftest.
-- **Gate-coverage checker.**
-  Why: the Gate Law says a gate only covers the failure classes it was built
-  for, but the §5 matrix is applied by judgment, not checked (§13).
-  Done when: a tool maps a finding's class to an independent gate and refuses
-  auto-accept when none covers it.
-- **Decision-diff engine.**
-  Why: amendment → spec diff → re-freeze is done by hand (Stage 8); §12 lists
-  spec-diff folding as a v2.0 candidate.
-  Done when: one command lists decisions added since a freeze, maps each to the
-  spec sections citing it, and flags dangling or uncited amendments.
+
+## Done
+
+- **Android `flow` verb, for parity with the web driver** (skill 0.6.0).
+  `uitap.py flow <file.json>` runs a multi-step sequence with per-step
+  screenshots and receipts, aborts on the first failure, selftest-covered.
+- **Gate-coverage checker** (skill 0.6.0). `scripts/gate-check.py` maps a
+  finding's class to an independent gate and refuses auto-accept when none
+  covers it.
+- **Decision-diff engine** (skill 0.6.0). `scripts/spec-diff.py` lists
+  decisions added since a freeze, maps each to the spec sections citing it,
+  and flags dangling or uncited amendments.
 
 ## Next
 
@@ -36,7 +31,8 @@ from repetition (`The_Artifact_Method.md` §13).
   but a human still walks each criterion.
   Done when: it reads the numbered acceptance criteria, drives uitap/webtap
   flows, and emits a pass/fail table tied to AC ids and the evidence bundle.
-  Stage 1 (manifest + coverage) is the first step; execution follows.
+  Stage 1 (an AC manifest — AC ids extracted from the spec — plus a coverage
+  table mapping each AC to a flow) is the first step; execution follows.
 - **Worked reference project.**
   Why: the method is learnable by prose, not by example.
   Done when: a small complete project ships with its spec, decisions.md, build

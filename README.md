@@ -43,8 +43,8 @@ Most projects should live in tiers 1–2; go to 3–4 only when you will ship an
 ## What it gives you
 
 - A stage order that works: contract, one-shot build, hands-on triage, two
-  read-only swarm rounds (correctness, then design), solo deployment, device
-  acceptance, fix loop, re-release.
+  read-only swarm rounds (correctness, then design), solo package (release
+  candidate), device acceptance, fix loop, re-release.
 - Topology rules: parallel agents for reading, one context for stateful or
   irreversible work such as deployments, releases, and secrets.
 - Gate discipline: verification at checkpoints (analyzer, tests, pre-push
@@ -97,7 +97,8 @@ For the device driver (`scripts/uitap.py`, the Android acceptance step):
 - python3 3.9 or newer
 - `adb` on PATH (Android platform tools), or the `ADB` environment variable
   pointing at the binary
-- a connected Android device or a running emulator
+- a connected Android device or a running emulator (`ANDROID_SERIAL` selects
+  the device without `-s`; `UITAP_EVIDENCE_DIR` relocates flow evidence)
 
 For the web driver (`scripts/webtap.py`, the web acceptance step):
 
@@ -119,7 +120,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.2) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.3) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -129,8 +130,10 @@ locally.
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
 | `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
-| `ROADMAP.md` | Now / Next / Later toward the best version of TAM |
+| `ROADMAP.md` | Now / Done / Next / Later toward the best version of TAM |
 | `POSITIONING.md` | What TAM is, who it is for, and how it differs from other tools |
+| `CHANGELOG.md` | Notable changes per version |
+| `LICENSE` | MIT |
 
 ## Using it in a new project
 
@@ -144,7 +147,8 @@ locally.
 2. Keep the spec at `spec/spec.md` (or in the repo root for the manual path).
    The spec is the asset.
 3. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill
-   the placeholders: spec path, analyze command, test command, build command.
+   the placeholders: spec path, analyze/test/build commands, run/lint/format
+   commands, and the driver commands if this project does device/web testing.
 4. Load the skill and give the one-line brief: *"create this application from
    the spec; do not push it yet."*
 
@@ -155,7 +159,8 @@ release loop repeats until the acceptance criteria pass on a device.
 
 Say "interview me for a spec: <idea>" (or "spec this idea: <idea>", "draft the
 spec", "freeze the spec"). The Scribe runs forced-choice rounds of 15–30
-questions with an expert default each, shows `Context completeness: <nn>%`
+questions (one expert default on decision questions; pure-taste questions
+carry none), shows `Context completeness: <nn>%`
 after every round, halts on contradictions, and writes three files under
 `spec/`. Review by adding `NOTE:` lines under statements; every revision is
 logged as a new numbered decision. Freeze requires zero OPEN questions or a
@@ -188,8 +193,8 @@ OS, not to the app: `uiautomator dump` reads the accessibility tree, and
   Falls back to raw coordinates for canvas only apps. Setup is covered in
   Requirements above.
 - Selectors: substring by default, plus `--exact`, `--regex`, `--id`,
-  `--package`, `--nth`, and position ordering (`--topmost`, `--bottommost`,
-  `--leftmost`, `--rightmost`).
+  `--package`, `--case-sensitive`, `--nth`, and position ordering
+  (`--topmost`, `--bottommost`, `--leftmost`, `--rightmost`).
 - Reliability: taps land on the nearest clickable ancestor (the labeled node is
   often not the one that accepts the tap), `--retry` for animated screens,
   `--dry-run` to author safely, `--expect` to assert the next screen, transient
@@ -249,12 +254,26 @@ plus the `playwright` package.
   ordering (`--topmost`, `--bottommost`, `--leftmost`, `--rightmost`).
 - Strict mode: multiple matches are a miss, not a guess
   (`MISS: 2 matches ...; use --nth`), unlike uitap.py which takes the first.
+  One documented exception: `text --into`/`clear --into` pick the first form
+  control among matches. Relative URLs (`goto /x`, `http /void`) need a
+  `base_url` (`.webtap.json` or `WEBTAP_BASE_URL`).
 - Session model: stateless per command with a storage-state file
   (`.webtap/state.json`) so cookies and localStorage survive between
   commands. DOM commands reopen the last visited URL automatically; page
   memory (form fields, JS variables) does not survive between commands. For
   multi-step runs use `flow <file.json>`: one browser, one sequence, first
   non-zero step aborts and propagates its exit code.
+- Dialogs: native dialogs are auto-dismissed by default, so a
+  `confirm()`-gated submit (e.g. voiding a payslip) cannot complete that
+  way. Pass `--dialog accept` globally, or `"dialog": "accept"` on a single
+  flow step, to accept them; every dialog is recorded in the receipt and
+  the console log either way.
+- Raw HTTP: `http <url> --method POST --expect-status 419` sends a request
+  through the browser context (session cookies included, redirects not
+  followed by default so the raw status is reported). Use it when the check
+  is about the HTTP status itself — a CSRF-less POST, a redirect, a 404 —
+  rather than page behaviour. `--data`/`--form`/`--header` build the
+  request; a mismatched `--expect-status`/`--expect-body` exits 1.
 - Evidence: state-changing commands write a screenshot and a JSON receipt to
   `.webtap/evidence/`; flow runs write `index.json`, `TEST_NOTES.md`, and one
   evidence directory per step. Console and network activity roll into JSONL
@@ -276,7 +295,9 @@ python3 scripts/webtap.py find "Sign in" --exact
 python3 scripts/webtap.py tap "Sign in" --expect "Dashboard"
 python3 scripts/webtap.py tap "Sign in" --dry-run
 python3 scripts/webtap.py flow acceptance.json
-python3 scripts/webtap.py --headed --browser firefox goto /
+python3 scripts/webtap.py --dialog accept flow acceptance.json   # confirm()-gated submits
+python3 scripts/webtap.py http http://localhost:3000/void --method POST --expect-status 419   # raw status check
+python3 scripts/webtap.py --headed --browser firefox goto http://localhost:3000/
 python3 scripts/webtap.py console --since 30
 python3 scripts/webtap.py network --filter api/
 python3 scripts/webtap.py selftest
@@ -297,11 +318,16 @@ pass: one browser session, per-step evidence, one verdict.
 ]
 ```
 
+A step that clicks through a `confirm()` adds `"dialog": "accept"` (that step
+only); a status-level check is a step like
+`{"cmd": "http", "method": "POST", "url": "http://localhost:3000/void", "expect_status": 419}`
+(relative URLs need `base_url` in `.webtap.json`).
+
 ## Evidence
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0, v0.6.1). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.3). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a

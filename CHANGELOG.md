@@ -3,6 +3,77 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+## [0.6.3] - 2026-12-07
+
+### Added
+- Web driver: native dialog handling (`--dialog accept|dismiss|auto`, config
+  `dialog`, `WEBTAP_DIALOG`, or a flow step's `"dialog": "accept"`). The
+  auto-dismiss default silently failed `confirm()`-gated submits (e.g. a
+  payslip void); dialogs are now recorded in receipts and the console log.
+- Web driver: raw `http` verb through the browser context (cookies and
+  storage state included, redirects unfollowed by default) with
+  `--expect-status` / `--expect-body` gates, so HTTP-level checks such as a
+  CSRF-less POST expecting 419 run through webtap instead of a project-local
+  driver. Live-verified against a local server: dialog-accepted void,
+  419 without a token, 200 with it, raw 302, cookie persistence.
+
+### Fixed
+- Review round 2 (four read-only subagents): flow receipts now use semantic,
+  order-independent redaction (text values, `http` data/form/header, focused
+  typing, `--into=`/abbreviation forms, JSON/Bearer-shaped secrets in bodies
+  and logs); flow steps are pre-flight validated before anything executes,
+  with redacted errors recorded in the index; repeatable `http`
+  header/form steps work (list per item or dict); per-step `--dialog` is
+  scoped to its step and `last_dialog`/`last_http` no longer leak into later
+  receipts; hash-route fragments survive URL redaction; prompt dialogs keep
+  their page default; malformed JSON/schema inputs exit 2 (no tracebacks,
+  no char-split matrix PASS); gate-check actor matching fails closed again;
+  waived OPEN decisions have a canonical append-only form both spec tools
+  recognise per-item; selector-less Android verbs are usage errors; webtap
+  `--verbose` now explains misses; decision entries are documented as the
+  bullet lines the parsers require.
+- `gate-check.py`: `--json` output no longer carries a trailing prose line;
+  bad `--matrix` paths exit 2 cleanly; a typo'd class is reported unknown
+  (with a suggestion) instead of being fuzzy-rescued into a real gate;
+  missing finding `id` and empty findings files are errors, not passes;
+  single-token authors no longer match gates by one generic word.
+- `spec-diff.py`: `--strict` now actually promotes warnings to failures;
+  missing/invalid flag values exit 2 instead of tracebacking; `--allow-open`
+  accepts `D<n>` items; duplicate decisions fail; snapshot status edits fail
+  (append-only); `~~~` fences are honored; `--save-snapshot` refuses to
+  baseline a violating state.
+- `verify-spec-outputs.sh`: section PASS lines gate on their own section;
+  fenced examples are excluded from structure/traceability; `FROZENX`-style
+  statuses no longer pass; extra/unknown arguments are usage errors (exit 2).
+- `uitap.py`: screencap timeouts/missing adb are clean exit-2 errors and
+  never leave truncated PNGs; flow receipts/notes redact typed secrets, and
+  typed values are no longer echoed to stdout or the audit log;
+  `--distance 0` is honored; negative bounds work in the clickable-ancestor
+  climb; coordinate taps honor `--expect`; the flow root is created up front
+  and receipts record the real device serial.
+- `webtap.py`: flow parse failures now append a failed step (TEST_NOTES can
+  no longer say "passed" on a failed run); nested `flow` steps are rejected;
+  flow roots are uniquified; `wait-stable --save` and `http --save-body` stay
+  inside their step directory; role-only selectors resolve; the 40-match cap
+  no longer truncates silently; container-dedupe index misalignment and the
+  no-bounding-box ordering sentinel are fixed; exact filtering covers the
+  aria-label branch; `--lines 0` returns nothing; redaction covers
+  `--flag=value`, URL userinfo/fragments, console text, `last.json`, and the
+  `url` command output; typed values are no longer echoed to stdout;
+  coordinate taps honor `--expect`; a failed `prime()` reopen is retried by
+  the next verb; the script is executable again.
+
+### Changed
+- Docs drift resolved: ROADMAP's shipped items moved to Done; the §14 fact
+  ledger records the `v0.6.2` tag and current selftest counts; the chat
+  edition's `decisions.md` header and §6 heading now match the verifier;
+  SKILL.md adopts the chat edition's identified-set locking, audit rerun,
+  dual OQ forms, and never-delete-waived rules (canonical append-only waiver
+  form now recognised per-item by both spec tools); the Method §7 taxonomy
+  gained the stale-source-metadata row aligned with the §5 matrix; taxonomy examples distinguish
+  open elicitation prompts from forced-choice questions; `.uitap/` joins
+  `.webtap/` in `.gitignore`.
+
 ## [0.6.2] - 2026-12-06
 
 ### Changed
