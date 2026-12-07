@@ -11,9 +11,91 @@ case "${1:-}" in
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     echo "usage: verify-spec-outputs.sh [spec-dir]"
     echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
-    echo "against the Stage 0/1 output structure (see SKILL.md)."
+    echo "against the Stage 0/1 output structure (see references/scribe-protocol.md)."
     echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL, 2 = usage error."
+    echo "'selftest' as spec-dir runs structural regression cases in a temp dir."
     exit 0
+    ;;
+  selftest)
+    [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
+    exec python3 - "$0" <<'PY'
+import subprocess, sys, tempfile
+from pathlib import Path
+
+script = sys.argv[1]
+SECTIONS = ["How to Read This Spec", "Goals and Non-Goals", "Data Model",
+            "Normative Behavior", "Error-Handling Matrix", "Architecture",
+            "Locked Decisions Log", "Acceptance Criteria", "Performance Targets",
+            "Design Conventions", "Open Questions"]
+
+def trio(entries, normative="3.1. Must work offline. (D1)\n", oq="",
+         preamble="", decisions_row=None, fenced_headers=False, duplicate=False):
+    total = len(entries)
+    open_n = sum(1 for _, s, _ in entries if s == "OPEN")
+    dec_header = ("```\nProject: X\nStarted: 2026-01-01\nSkill version: 0.0.0\n"
+                  "Completeness history: R1 100%\nStatus: FROZEN\n```\n") if fenced_headers else \
+                 ("Project: X\nStarted: 2026-01-01\nSkill version: 0.0.0\n"
+                  "Completeness history: R1 100%\nStatus: FROZEN\n")
+    dec = "# Decisions\n\n" + dec_header + \
+          f"Decisions: {total} total, {open_n} OPEN\n\n" + \
+          "".join(f"- D{n} [{s}] {t} — source: Q{n}, round 1\n" for n, s, t in entries)
+    row = decisions_row or f"| Decisions | {total} (D1 to D{total}), {open_n} OPEN |"
+    spec = ("# X — Normative Specification\n\n"
+            "| Artifact | X |\n| Date | 2026-01-01 |\n"
+            "| Status | FROZEN (revision 1) |\n" + row + "\n"
+            "| Completeness at draft | 100% |\n| Skill version | 0.0.0 |\n"
+            "| Author | x |\n\n" + preamble)
+    for i, name in enumerate(SECTIONS):
+        spec += f"## {i}. {name}\n\n"
+        if name == "Normative Behavior":
+            spec += normative + "\n"
+        if duplicate and name == "Data Model":
+            spec += "## 2. Data Model\n\nDuplicate.\n\n"
+    return dec, spec, ("# Open Questions\n" + oq)
+
+DEC1 = [(1, "DECIDED", "offline")]
+CASES = [
+    ("valid frozen trio passes", trio(DEC1), 0),
+    ("negated waiver does not waive",
+     trio([(1, "OPEN", "a"), (2, "DECIDED", "This is not a waiver for D1")],
+          oq="- OQ-1 [scope] q — why it blocks\n"), 1),
+    ("revoked waiver does not waive",
+     trio([(1, "OPEN", "a"), (2, "DECIDED", "Waiver for D1 was revoked")],
+          oq="- OQ-1 [scope] q — why it blocks\n"), 1),
+    ("genuine multi-target waiver passes",
+     trio([(1, "OPEN", "a"), (2, "OPEN", "b"),
+           (3, "DECIDED", "Freeze waiver for D1, D2 - waived for v1")],
+          normative="3.1. Must work. (D1)\n3.2. Must also work. (D2)\n"), 0),
+    ("dangling decision citation fails",
+     trio(DEC1, normative="3.1. Must work offline. (D99)\n"), 1),
+    ("prose OPEN word is not a marker",
+     trio(DEC1, normative="3.1. The OPEN hatch must never be untraced.\n"), 1),
+    ("preamble statement is trace-checked",
+     trio(DEC1, preamble="9.9. Preamble MUST do the thing. (D99)\n\n"), 1),
+    ("bullet statement without dash prefix is checked",
+     trio(DEC1, normative="G-1. Works fully offline.\n"), 1),
+    ("fenced-only header keys fail", trio(DEC1, fenced_headers=True), 1),
+    ("duplicate section fails", trio(DEC1, duplicate=True), 1),
+    ("unparseable Decisions count fails",
+     trio(DEC1, decisions_row="| Decisions | many |"), 1),
+]
+
+fails = 0
+with tempfile.TemporaryDirectory() as td:
+    for name, (dec, spec, oq), want in CASES:
+        case_dir = Path(td) / name.replace(" ", "_")
+        case_dir.mkdir()
+        (case_dir / "decisions.md").write_text(dec, encoding="utf-8")
+        (case_dir / "spec.md").write_text(spec, encoding="utf-8")
+        (case_dir / "open-questions.md").write_text(oq, encoding="utf-8")
+        rc = subprocess.run(["bash", script, str(case_dir)],
+                            capture_output=True, text=True).returncode
+        ok = rc == want
+        print(f"{'ok' if ok else 'FAIL'}: {name} (exit {rc}, want {want})")
+        fails += 0 if ok else 1
+print(f"verify selftest: {len(CASES) - fails}/{len(CASES)} cases pass")
+sys.exit(1 if fails else 0)
+PY
     ;;
   -*)
     echo "usage: verify-spec-outputs.sh [spec-dir]" >&2
@@ -50,6 +132,25 @@ dec_text = read(dec_p)
 spec_text = read(spec_p)
 oq_text = read(oq_p)
 
+def unfenced(text):
+    """Text with fenced code blocks removed: examples are not structure."""
+    if text is None:
+        return ""
+    out, fence = [], None
+    for ln in text.splitlines():
+        fm = re.match(r"(`{3,}|~{3,})", ln.strip())
+        marker = fm.group(1) if fm else None
+        if marker:
+            if fence is None:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = None
+            continue
+        if not fence:
+            out.append(ln)
+    return "\n".join(out)
+
+
 print(f"verify-outputs: {d}")
 
 entries = []
@@ -59,10 +160,11 @@ err_before_21 = len(errors)
 if dec_text is None:
     errors.append("2.1 decisions.md missing")
 else:
+    dec_active = unfenced(dec_text)
     for key in ("Project:", "Started:", "Skill version:", "Completeness history:", "Status:"):
-        if key not in dec_text:
+        if key not in dec_active:
             errors.append(f'2.1 decisions.md header missing "{key}"')
-    entries = re.findall(r"^\s*- (D(\d+)) \[([^\]]+)\] (.*)$", dec_text, re.M)
+    entries = re.findall(r"^\s*- (D(\d+)) \[([^\]]+)\] (.*)$", dec_active, re.M)
     if not entries:
         errors.append("2.1 no decision entries found")
     valid_status = {"DECIDED", "DELEGATED", "INFERRED", "INHERITED", "OPEN"}
@@ -93,8 +195,9 @@ if spec_text is None:
 else:
     if not spec_text.lstrip().startswith("# "):
         errors.append("2.2 spec.md missing title heading")
+    spec_active_keys = unfenced(spec_text)
     for key in ("| Artifact |", "| Date |", "| Status |", "| Decisions |", "| Completeness at draft |", "| Skill version |", "| Author |"):
-        if key not in spec_text:
+        if key not in spec_active_keys:
             errors.append(f'2.2 spec.md header missing "{key}"')
     head_text = spec_text.split("\n## ", 1)[0]
     m = re.search(r"^\| Status \| (.+?) \|$", head_text, re.M)
@@ -112,7 +215,7 @@ else:
             if declared_total != len(entries) or declared_open != open_count:
                 errors.append(f"2.2 Decisions header counts ({declared_total} total, {declared_open} OPEN) != actual ({len(entries)}, {open_count})")
         else:
-            warnings.append("2.2 Decisions header counts unparseable (expected '<n> ... <k> OPEN')")
+            errors.append("2.2 Decisions header counts unparseable (expected '<n> ... <k> OPEN')")
 
     # Lines inside ``` / ~~~ fences are examples, not structure: exclude them
     # from heading order and normative traceability (as spec-diff.py does).
@@ -147,19 +250,32 @@ else:
     ]
     pos = -1
     for name in required:
-        found = next((i for i, h in enumerate(headings) if name in h), None)
-        if found is None:
+        matches = [i for i, h in enumerate(headings) if name in h]
+        if not matches:
             errors.append(f'2.2 spec.md missing section "{name}"')
-        elif found <= pos:
+            continue
+        if len(matches) > 1:
+            errors.append(f'2.2 spec.md duplicate section "{name}"')
+        found = matches[0]
+        if found <= pos:
             errors.append(f'2.2 section "{name}" out of order')
         else:
             pos = found
 
+    # Traceability: every citation must name a decision that exists; an
+    # uncited statement passes only with a real OPEN marker ((OPEN …),
+    # "— OPEN" suffix, or a trailing OPEN token) — the word OPEN in prose
+    # is not a marker.
+    valid_dec = {int(n) for _, n, _, _ in entries}
     norm = 0
     for i, line in active_lines:
-        if re.match(r"^\d+\.\d+\.", line) or re.match(r"^- (?:G|NG|AC|PT|DC)-\d+\.", line):
+        if re.match(r"^\d+\.\d+\.", line) or re.match(r"^(?:- )?(?:G|NG|AC|PT|DC)-\d+\.", line):
             norm += 1
-            if not re.search(r"\(D\d+", line) and "OPEN" not in line:
+            cites = [int(c) for c in re.findall(r"\(D(\d+)\)", line)]
+            dangling = [c for c in cites if c not in valid_dec]
+            if dangling:
+                errors.append(f"2.2 untraceable normative statement at spec.md:{i} (no such decision D{dangling[0]}): {line[:70]}")
+            elif not cites and not re.search(r"\(OPEN\b|—\s*OPEN\b|\bOPEN\s*$", line.strip()):
                 errors.append(f"2.2 untraceable normative statement at spec.md:{i}: {line[:70]}")
     if not any("2.2" in e for e in errors):
         print(f"  2.2 spec.md: PASS (sections in order, {norm} normative statements traced, status {status_val.split(' ')[0] or '?'})")
@@ -179,18 +295,21 @@ if dec_text:
         _s = _status.strip()
         if _s == "OPEN":
             open_nums.append(_num)
-        if _s.upper().startswith("OPEN") and ("WAIV" in _s.upper() or "RESOLV" in _s.upper()):
+        if _s in ("OPEN→WAIVED", "OPEN→RESOLVED"):
             waived_nums.add(_num)
             continue
         if _s.upper().startswith("OPEN"):
             continue  # an OPEN decision never waives anything
         for _m in re.finditer(r"waiv\w*\s+for\s+((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", _rest, re.I):
-            _prefix = _rest[max(0, _m.start() - 24):_m.start()]
-            if re.search(r"\b(no|not|never|rejected|denied)\s*$", _prefix, re.I):
+            # Same clause-negation rule as spec-diff.py's waiver_map:
+            # negation anywhere in the clause before "waiver", or in the
+            # text after it (past the "— source" cut too), defeats it.
+            _cs = max(_rest.rfind(". ", 0, _m.start()), _rest.rfind("; ", 0, _m.start()),
+                      _rest.rfind(": ", 0, _m.start()))
+            _clause = _rest[_cs + 1:_m.start()]
+            if re.search(r"\b(no|not|never|rejected|denied|revok\w*|withdraw\w*|unapproved|rescind\w*)\b", _clause, re.I):
                 continue
-            _seg_end = _rest.find("— source", _m.start())
-            _after = _rest[_m.end():_seg_end if _seg_end != -1 else len(_rest)]
-            if re.search(r"\b(reject\w*|denied|refus\w*|declined|not granted|not approved|still open)\b", _after, re.I):
+            if re.search(r"\b(reject\w*|denied|refus\w*|declined|revok\w*|withdraw\w*|rescind\w*|unapproved|not granted|not approved|still open)\b", _rest[_m.end():], re.I):
                 continue
             for _tm in re.finditer(r"D(\d+)", _m.group(1)):
                 _target = int(_tm.group(1))

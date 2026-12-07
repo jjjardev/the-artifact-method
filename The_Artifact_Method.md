@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.8
-**Date:** 2026-12-07
-**Tooling:** skill 0.6.8 (uitap.py 0.3.1, webtap.py 0.2.3), Stage 0/1 interview built in (protocol v0.1.3)
+**Version:** 1.7.9
+**Date:** 2026-12-08
+**Tooling:** skill 0.6.9 (uitap.py 0.3.2, webtap.py 0.2.4), Stage 0/1 interview built in (protocol v0.1.3)
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -157,8 +157,9 @@ Stages 4, 5, and 7 are **swarm/harness rounds**; stages 6, 6b, 8, and 9 are
 ## 5. Stage Specifications
 
 ### Stage 0, Elicitation
-Stage 0 runs with **this skill's built-in Scribe protocol** (SKILL.md §"Stages
-0/1"), with `assets/stage-0-1-chat.prompt.md` as the no-install chat
+Stage 0 runs with **this skill's built-in Scribe protocol**
+(`references/scribe-protocol.md`, loaded via SKILL.md's MUST-load stub), with
+`assets/stage-0-1-chat.prompt.md` as the no-install chat
 edition, or manually in a general-purpose **web AI chat**. The Oracle arrives
 with an idea, not a document, and leaves with a decision log and a drafted
 specification.
@@ -170,7 +171,9 @@ a weighted "context completeness" meter recomputed
 every round, halt-and-resolve on contradictions, and hard caps of 6 rounds /
 90 questions. The heavy content lives in the bundled `references/`:
 `question-taxonomy.md` (groups and weights), `expert-defaults.md` (defaults and
-deference), `spec-template.md` (spec structure). It writes three files —
+deference), `spec-template.md` (spec structure), `scribe-protocol.md` (the
+interview protocol itself; SKILL.md carries a MUST-load stub), and
+`target-bridge.md` (MCP wiring and driver parity traps). It writes three files —
 `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md` — and freezes only
 when no OPEN items remain or each has a recorded waiver.
 `scripts/verify-spec-outputs.sh <spec-dir>` checks their structure. The manual
@@ -228,7 +231,7 @@ The spec must contain, at minimum:
   for the exact section order the verifier expects.
 
 **Rule:** the spec is frozen before Stage 2 and before release; a build never
-starts from a draft. The built-in Freeze Gate (SKILL.md §"Stages 0/1") produces
+starts from a draft. The built-in Freeze Gate (`references/scribe-protocol.md`) produces
 this state: open questions empty or each explicitly waived in a recorded
 decision. If reality contradicts a frozen spec, the spec is amended
 deliberately, never silently, and the amendment is recorded as a new decision
@@ -335,13 +338,13 @@ framework-agnostic.
 Both paths are harness-equivalent for black-box flows; the MCP path remains to be
 exercised in a future session (§13).
 
-Web targets bind the same stage to `scripts/webtap.py` (v0.2.3, bundled since
+Web targets bind the same stage to `scripts/webtap.py` (v0.2.4, bundled since
 skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
 reopen the last visited URL; `flow <file.json>` runs a whole acceptance sequence
 in one browser session and writes per-step evidence, with the first non-zero
-step aborting. Its `selftest` runs without a browser (196 checks with Playwright,
+step aborting. Its `selftest` runs without a browser (208 checks with Playwright,
 and on stock python3), and the exit-code contract (0/1/2) covers strict
 multi-match, missing-Playwright, bad-CSS, and usage cases. Two driver gaps found
 in field use are closed in skill 0.6.3: native dialogs are handled
@@ -455,7 +458,7 @@ These are §2's philosophy turned into decision rules; the terse operative form 
    have been an artifact.
 5. **The Freeze Law.** The contract is frozen before Stage 2 and before
    release; a build never starts from a DRAFT spec or with OPEN questions
-   outstanding. The built-in Freeze Gate (SKILL.md §"Stages 0/1") is the
+   outstanding. The built-in Freeze Gate (`references/scribe-protocol.md`) is the
    mechanism. Amendments are deliberate, attributed, and re-frozen; no release
    ships from an unfrozen contract. Formalized after a field fix: amendment,
    then spec diff, then a new frozen revision, recorded next to the release it
@@ -560,8 +563,8 @@ The one-shot, audit and design briefs are quoted beside their stages in §5.
 > "conclusion, lets just integrate mobile-mcp not maestro, is this a good idea,
 > I want my dev set up lean as possible."
 
-**opencode MCP configuration:** see the canonical snippet in `SKILL.md`
-§"Target bridge" (opencode v2 shape, with the legacy flat form noted there).
+**opencode MCP configuration:** see the canonical snippet in
+`references/target-bridge.md` (opencode v2 shape, with the legacy flat form noted there).
 Keeping one copy avoids the two shapes drifting apart.
 
 **AGENTS.md must mandate (harness-agnostic):**
@@ -607,8 +610,8 @@ time, hardware, and infrastructure.
 7. **Release workflow** (signed artifacts from secrets with debug fallback,
    idempotent release creation) + **keystore ceremony** (PKCS12, random password,
    gitignore, off-machine backup) + checksum-in-release + download-and-verify
-8. **Target bridge configuration** (mobile-mcp snippet in SKILL.md
-   §"Target bridge"; telemetry off; pinned version)
+8. **Target bridge configuration** (mobile-mcp snippet in
+   `references/target-bridge.md`; telemetry off; pinned version)
 9. **Target driver scripts** sharing one contract (single file, argparse,
    exit codes 0/1/2, selftest with no target needed, evidence receipts):
    Android: `uitap.py` (adb + uiautomator, a `flow` runner plus selectors by label,
@@ -618,8 +621,9 @@ time, hardware, and infrastructure.
    confirm()-gated submits, a raw `http` verb for status-level checks, flow
    runner for batched acceptance) and the **evidence-bundle shape** (§10)
 10. This document
-11. **Built-in Stage 0/1.** This skill runs the interview itself (SKILL.md
-    §"Stages 0/1" + `references/`), producing `spec/spec.md`,
+11. **Built-in Stage 0/1.** This skill runs the interview itself
+    (`references/scribe-protocol.md` + `references/`, loaded via SKILL.md
+    stubs), producing `spec/spec.md`,
     `spec/decisions.md`, and `spec/open-questions.md` in the frozen state
     Stage 2 expects. The former sister skill is archived and no longer
     required; the no-install chat edition ships in `assets/`.
@@ -680,11 +684,14 @@ method, and that is a real case, recorded here as fact:
   alpha PNGs — spec D48/revision 7); `v0.6.8` context debloat (Scribe
   protocol and Target bridge extracted from `SKILL.md` to `references/`
   behind MUST-load stubs, chat-edition prompt sync check, redaction
-  flag-table fix; uitap 0.3.1, webtap 0.2.3).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.8` (no `v0.5.0` tag; skill v0.5.0
+  flag-table fix; uitap 0.3.1, webtap 0.2.3); `v0.6.9` final-review
+  hardening (waiver-negation and verifier-traceability fail-opens closed
+  with regression selftests, cookie/`--expect` redaction, preflight
+  parity, pointer retargets, first-run fixes; uitap 0.3.2, webtap 0.2.4).
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.9` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.1 and `webtap.py` 0.2.3 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 106, 198, 27, 34 respectively at v0.6.8);
+- Tools: `uitap.py` 0.3.2 and `webtap.py` 0.2.4 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 113, 208, 28, 43 respectively at v0.6.9);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by

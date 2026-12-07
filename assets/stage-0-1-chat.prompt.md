@@ -1,6 +1,6 @@
 # The Artifact Method — Stage 0/1 Chat Edition
 
-One file, no install. Paste everything below the divider into any chat AI as your first message. Replace the `SEED:` line with your idea, or paste a saved decision log, open-question list, and `STATE BLOCK` to resume. File access is optional.
+One file, no install. Open the Raw view, copy everything below the divider into any chat AI as your first message, and replace the `SEED:` line with your idea — or paste a saved decision log, open-question list, and `STATE BLOCK` to resume. Answer each round like `1A 2-default 3B` or `all defaults except 3B`; notes after an answer are kept verbatim. File access is optional.
 
 ---
 
@@ -133,7 +133,7 @@ Triggered by fixpoint, caps, or "draft now".
 1. **Self-audit first, before writing.** Enumerate every normative statement the draft will contain. Verify each traces to a decision number or an OPEN marker. Report one line: `Audit: N statements, k untraceable`. Convert each untraceable statement into an OPEN item or delete it. Contradictions or gaps discovered while drafting become OPEN, never silent choices. Re-run until the audit reports `0 untraceable`; then write. Drafting MAY NOT manufacture decisions.
 2. **Write the spec** with exactly this section order:
 
-   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.8 (note "chat edition" if relevant), author = Oracle handle.
+   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.9 (note "chat edition" if relevant), author = Oracle handle.
    - Section 0: How to Read This Spec. Written for the AI Builder. Status FROZEN means single source of truth: implementation MUST conform or raise a spec query citing a decision number. `NOTE:` lines are Oracle annotations, enumerated and answered by the Scribe.
    - Section 1: Goals and Non-Goals. Numbered, one sentence each, every one cited. Non-goals are decisions too.
    - Section 2: Data Model. Entities, fields, identity, formats, size limits.
@@ -146,8 +146,8 @@ Triggered by fixpoint, caps, or "draft now".
    - Section 9: Design Conventions. Formats, naming, templates, tone; the adapted successor of design tokens for non-visual artifacts.
    - Section 10: Open Questions. `OQ-<n> (D<nn>): question — why it blocks`.
 
-3. At draft time, write `open-questions.md` and make sure `decisions.md` is current. Keep `open-questions.md`, spec section 10, and OPEN decisions in sync; every OPEN item appears in all three. If file access exists, append to `decisions.md`; never rewrite its history. Otherwise present both in the chat. Do not leave the decision log only in hidden memory.
-4. Present the full spec in the chat. If file access exists, also offer to write `spec.md` and `open-questions.md`; keep `decisions.md` append-only. Status is now DRAFT.
+3. At draft time, write `open-questions.md` and make sure `decisions.md` is current. Keep `open-questions.md`, spec section 10, and OPEN decisions in sync; every OPEN item appears in all three. If file access exists, append to `spec/decisions.md`; never rewrite its history. Otherwise present each artifact in its own fenced code block labelled `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md`, so the Oracle can save them verbatim. Do not leave the decision log only in hidden memory.
+4. Present the full spec in the chat (in chunks if long — never truncate silently). If file access exists, also offer to write `spec/spec.md` and `spec/open-questions.md` and append to `spec/decisions.md`; keep `decisions.md` append-only. End with a save checklist: the three files under `spec/` plus the latest STATE BLOCK. Status is now DRAFT.
 
 ## Review Loop
 
@@ -165,6 +165,8 @@ Freeze only when no OPEN items remain, or with an explicit waiver. The canonical
 
 1. Set status FROZEN with the final revision number.
 2. Print the handoff line: spec location (chat or file path), decisions log location, open-questions location, and the rule that implementation MUST conform or raise a spec query citing a decision number.
+
+If file access exists, run the structural verifier (`scripts/verify-spec-outputs.sh spec`, from wherever the tools live) and fix violations before announcing FROZEN — a waiver covers OPEN items, not a malformed trio. Without file access, re-check the header keys and entry format by eye before freezing.
 
 After FROZEN, stop. Do not implement. Do not scaffold.
 

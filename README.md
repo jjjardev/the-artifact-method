@@ -1,6 +1,6 @@
 # The Artifact Method
 
-<p align="center"><img src="assets/logo-mark.svg" alt="The Artifact Method logo" width="160"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-reversed.svg"><img src="assets/logo-mark.svg" alt="The Artifact Method logo" width="160"></picture></p>
 
 The Artifact Method is a development pipeline for shipping real software
 with AI agents while a human owns the decisions that matter. The human defines
@@ -12,9 +12,17 @@ jjjardev. The push is the payment; the sweep is the price.
 **Who it is for:** a solo developer (or solo founder) working with an agent,
 who doesn't write most of the code but can judge the result hands-on and
 answer forced-choice spec questions — and who wants the agent's output checked
-against a frozen spec and real evidence before it ships. No coding fluency is
-required; spec judgment and hands-on testing are (§8 of the reference). It is
-not a team process or a fit for security-critical work.
+against a frozen spec and real evidence before it ships. Tier 1 needs no
+coding fluency — spec judgment and hands-on testing are (§8 of the reference);
+tiers 3–4 (device/browser acceptance) need terminal/git comfort, or an agent
+you trust to run those steps while you gate them. It is not a team process or
+a fit for security-critical work.
+
+> **Not for:** teams, security-critical work, or discovery-first products.
+> **Today:** Android is driver-tested; web is driver-level only; iOS untested.
+> **Proof:** self-hosted case only — no independent metered study yet.
+> **Cost:** one evening of your time plus your agent host's subscription/API
+> (the skill itself is MIT).
 
 ## Quickstart
 
@@ -24,19 +32,28 @@ With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
 npx skills add jjjardev/the-artifact-method
 ```
 
-Install takes about a minute (the latest skills CLI needs Node 22.20+; on
-Node 20 use `npx skills@1.5.6 add ...`). Canonical listing:
+Install takes about a minute. Run it in your project root (or add `-g` for a
+global install) and answer the scope/agent prompts; if `node --version` is
+below 22.20.0, use `npx skills@1.5.6 add ...` instead, and below 18 upgrade
+Node first. Canonical listing:
 https://www.skills.sh/jjjardev/the-artifact-method — if you found an older
 listing elsewhere, ignore it; it points at a deleted repo.
 
 then say: **`interview me for a spec: <your idea>`**. Answer the forced-choice
 rounds, clear the `NOTE:` lines, freeze, and give the one-shot brief. Budget
 an evening for your first frozen spec (rounds of 15–30 quick questions; later
-specs are faster). A minimal filled example trio is in
+specs are faster). Start a **fresh agent session** after installing — hosts
+discover skills at session start — and if Round 1 shows no
+`Context completeness: <nn>%` meter, the skill didn't load: invoke it
+explicitly (e.g. `/the-artifact-method` in opencode) or reinstall. For a feel:
+seed `a local-first expense tracker that exports CSV` and Round 1 opens with
+e.g. *Where does the data live — (a) local only [expert default], (b) local +
+cloud sync, (c) cloud only?* A minimal filled example trio is in
 [`examples/minimal-spec/`](examples/minimal-spec/).
 
-Without an agent, paste `assets/stage-0-1-chat.prompt.md` into any chat AI with
-your idea on the `SEED:` line.
+Without an agent, open `assets/stage-0-1-chat.prompt.md` in Raw view, copy
+everything below its divider into any chat AI, replace the `SEED:` line with
+your idea, and answer rounds like `1A 2-default 3B`.
 
 ## Pick your tier
 
@@ -58,9 +75,11 @@ How it compares (full version in [POSITIONING.md](POSITIONING.md)):
 | Tool | Stops at | TAM adds | You keep |
 |---|---|---|---|
 | Kiro | Specs + deterministic in-sandbox workflows | Harness-agnostic, open, one-folder skill | Your existing agent (Cursor/Claude Code/OpenCode), no new IDE |
-| Spec Kit | Spec → code, many stacks | Depth to release: gates, device/browser acceptance, evidence | One opinionated pipeline instead of a toolkit to assemble |
+| Spec Kit | Spec → code, many stacks | Depth to release: gates, device/browser acceptance, evidence | Your existing agent/editor, plus the stages around the spec |
 | BMAD | Full agile methodology, role modules | Deliberately small: four owned things, seven laws, one loop | A solo-sized process — tiers 1–2 usually enough |
 | OpenSpec | Portable spec format for changes | Append-only decision log as traceable authority + the pipeline that builds and accepts from it | The build/accept/release stages around the spec |
+
+Comparison as of Dec 2026, author's reading.
 
 ## What it gives you
 
@@ -97,8 +116,10 @@ questions — web, mobile, CLI, API, or docs. Driver-tested acceptance
 npx skills add jjjardev/the-artifact-method
 ```
 
-The latest `skills` CLI requires **Node.js 22.20 or newer**. On Node 20, use
-`npx skills@1.5.6 add jjjardev/the-artifact-method` instead.
+The latest `skills` CLI requires **Node.js 22.20 or newer** (check
+`node --version`); below that, use
+`npx skills@1.5.6 add jjjardev/the-artifact-method`, and below Node 18 upgrade
+Node first.
 
 Canonical listing: https://www.skills.sh/jjjardev/the-artifact-method. An older
 skills.sh listing is stale: its repo was deleted and its install command no
@@ -112,12 +133,29 @@ Cursor, Gemini CLI, and more). In opencode the skill is also invocable as
 `/the-artifact-method`. Manual install: copy this whole folder into your
 agent's skills directory, for example `.agents/skills/the-artifact-method/`
 for a project or `~/.config/opencode/skills/the-artifact-method/` for opencode
-global. Zips are attached to the releases.
+global. Manual zip install: from the Releases page download
+`the-artifact-method.zip` (not the test-evidence zip), unzip it, and move the
+inner `the-artifact-method` folder itself into `.agents/skills/` so `SKILL.md`
+sits at `.agents/skills/the-artifact-method/SKILL.md`. (The zip excludes the
+logo PNG exports — spec D49; the SVGs carry all function, and `npx`/git
+installs include the PNGs.)
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Saying "interview me for a spec" does nothing | Start a fresh agent session after installing, or invoke the skill explicitly (e.g. `/the-artifact-method` in opencode); check Round 1 for the `Context completeness:` meter |
+| `skills` CLI fails with an engine/Node error | `node --version`: ≥22.20.0 for the latest CLI, otherwise `npx skills@1.5.6 add …`; below 18, upgrade Node first |
+| Web driver says Playwright/browser missing | `pip install playwright && playwright install chromium` |
+| Android driver finds no device | `adb devices` should list your emulator/device (USB debugging on); start the emulator first |
+| On Windows | Run the shell verifier under WSL or Git Bash; the drivers need `python3` (the `py` launcher works if aliased) |
+| Updating or removing | `npx skills update the-artifact-method -g -y` to update; delete the skill folder to remove |
 
 ## Requirements
 
 The skill itself is plain markdown: no runtime, no dependencies. It works with
-any Agent Skills compatible agent.
+any Agent Skills compatible agent. Tier 1 (Stage 0/1) needs none of the driver
+prerequisites below — just an agent host or any chat AI.
 
 For the device driver (`scripts/uitap.py`, the Android acceptance step):
 
@@ -137,7 +175,7 @@ For a no-install Stage 0/1 run in any chat AI:
 `assets/stage-0-1-chat.prompt.md`. It produces the same three artifacts.
 
 Optional: mobile-mcp wired into the agent for the richer interactive path
-(config snippet in SKILL.md).
+(config snippet in `references/target-bridge.md`, loaded via SKILL.md's stub).
 
 For the full pipeline, a git host and GitHub Actions are useful but not
 required (CI and release gates have local equivalents); every other step runs
@@ -147,9 +185,9 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.8) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.9) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
-| `references/` | Stage 0/1 deep content: question taxonomy and meter weights, expert defaults, spec template |
+| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
@@ -157,6 +195,9 @@ locally.
 | `docs/` | Human walkthroughs for the two drivers (traps, usage, evidence shape) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
+| `tests/prompt_sync_check.py` | Pins the chat edition to the file-based protocol (versions, caps, weights, forms) |
+| `RELEASE.md` | Maintainer release checklist |
+| `brand/logo-spec/` | The logo's own frozen TAM spec trio |
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
 | `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
@@ -199,11 +240,15 @@ recorded waiver — Stage 2 never starts from a draft.
 Heavy content loads on demand from `references/`: `question-taxonomy.md` (ten
 weighted concern groups), `expert-defaults.md` (defaults, deference,
 recommendations), `spec-template.md` (spec structure and review markers).
-Check a run's three outputs structurally with:
+Check a run's three outputs structurally with, from your project root
+(substitute your install path — this is the project-local skills layout):
 
 ```bash
-scripts/verify-spec-outputs.sh spec
+.agents/skills/the-artifact-method/scripts/verify-spec-outputs.sh spec
 ```
+
+PASS means the trio is structurally sound — headers, numbering, citations,
+freeze state — not that the spec is good; quality is the review loop's job.
 
 The standalone `artifact-spec` skill was merged into TAM in skill v0.5.0 and
 is **archived** as a separate repo. It remains installable and usable for
@@ -231,13 +276,13 @@ Black-box acceptance drivers share one contract (single file, exit codes
   Chromium flow: dialog scoping, http 419/200/302, hash-route handling).
 
 Same verb names, some different semantics (`wait` presence vs visibility,
-`scroll-to`, `--id`): see the parity table in SKILL.md §Target bridge.
+`scroll-to`, `--id`): see the parity table in `references/target-bridge.md`.
 
 ## Evidence
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.8). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.9). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a

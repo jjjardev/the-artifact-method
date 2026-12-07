@@ -61,7 +61,11 @@ are deliberate and attributed, never silent.
   `playwright install chromium`)
 - These live in the installed skill folder, not this repo. Resolve the path
   (e.g. `.agents/skills/the-artifact-method/scripts/`) and use it here:
-  `<UITAP_CMD>` / `<WEBTAP_CMD>`.
+  `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` is that same skill folder.
+- Load the skill's references before the matching stage:
+  `<SKILL_DIR>/references/scribe-protocol.md` before Stage 0/1 work,
+  `<SKILL_DIR>/references/target-bridge.md` before Stage 6b/7
+  (device/browser) work. Paths in them are relative to `<SKILL_DIR>`.
 - Confirm()-gated submits need `webtap.py --dialog accept` (or a flow
   step's `"dialog": "accept"`, that step only); dialogs are auto-dismissed
   otherwise. Never commit `"dialog": "accept"` in `.webtap.json`.

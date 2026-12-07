@@ -127,8 +127,8 @@ def parse_matrix_json(path):
         raise ValueError("matrix 'classes' must be an object mapping class -> gate list")
     matrix = {}
     for k, v in classes.items():
-        if not isinstance(v, (list, tuple)) or not all(isinstance(g, str) for g in v):
-            raise ValueError(f"matrix class {k!r}: gates must be a list of strings")
+        if not isinstance(v, (list, tuple)) or not all(isinstance(g, str) and g.strip() for g in v):
+            raise ValueError(f"matrix class {k!r}: gates must be a list of non-empty strings")
         matrix[normalize_class(k)] = {"label": k, "gates": list(v), "non_gates": set()}
     return matrix
 
@@ -335,6 +335,16 @@ def selftest():
     parsed = parse_matrix_md("## 5\n\n**Gate-to-failure-class matrix**\n\n" + sample)
     expect("omission" in parsed and "concurrency race" in parsed, "matrix parses rows")
     expect("audit swarm" in parsed["concurrency race"]["non_gates"], "not-a-gate parsed")
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as _td:
+        _p = os.path.join(_td, "m.json")
+        with open(_p, "w", encoding="utf-8") as _fh:
+            json.dump({"classes": {"Omission": [""]}}, _fh)
+        try:
+            parse_matrix_json(_p)
+            expect(False, "empty gate name rejected")
+        except ValueError:
+            expect(True, "empty gate name rejected")
     r = check({"id": "F6", "class": "Omisson", "author": "audit-swarm-1",
                "decision": "auto-accept"}, matrix, None)
     expect(r["verdict"] == "FAIL" and "did you mean" in r["problems"][0],

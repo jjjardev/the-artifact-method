@@ -28,7 +28,7 @@ When the Oracle answers "whatever is best" (or accepts the default without comme
 When the seed or conversation already answers a question:
 
 - Do NOT ask it. Asking what is already known teaches the Oracle to distrust the meter.
-- Log `INFERRED` with the evidence quoted or cited: `- D7 [INFERRED] offline-first storage — seed states "must work with no internet"; source: seed, round 1` (entries are bullet lines on disk; waivers use the append-only form in SKILL.md's Freeze Gate).
+- Log `INFERRED` with the evidence quoted or cited: `- D7 [INFERRED] offline-first storage — seed states "must work with no internet"; source: seed, round 1` (entries are bullet lines on disk; waivers use the append-only form in `references/scribe-protocol.md`'s Freeze Gate).
 - If your inference is load-bearing (it constrains later questions), state it to the Oracle in one line when presenting the next batch, so it can be corrected cheaply.
 
 ## Inheritance (`INHERITED`)

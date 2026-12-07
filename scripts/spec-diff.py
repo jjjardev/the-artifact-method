@@ -35,9 +35,22 @@ REVISION_RE = re.compile(r"revision\s+(\d+)", re.I)
 INDEX_SECTIONS = ("locked decisions", "open questions")
 
 
+def _status_waived(status):
+    """True only for a clean in-place waived/resolved status.
+
+    Legacy in-place forms are exactly OPEN→WAIVED / OPEN→RESOLVED (or a bare
+    WAIVED/RESOLVED); negated lookalikes ("OPEN - WAIVER DENIED",
+    "OPEN NOT WAIVED") are still OPEN.
+    """
+    s = status.strip().upper()
+    if re.search(r"\b(DENIED|REJECT\w*|REVOK\w*|WITHDRAW\w*|UNAPPROVED)\b", s):
+        return False
+    return bool(re.match(r"^(?:OPEN\s*(?:→|->)\s*)?(?:WAIVED|RESOLVED)\b", s))
+
+
 def is_open(status):
-    s = status.upper()
-    return s.startswith("OPEN") and "WAIVED" not in s and "RESOLVED" not in s
+    s = status.strip().upper()
+    return s.startswith("OPEN") and not _status_waived(status)
 
 
 def parse_decisions(text):
@@ -59,7 +72,7 @@ def parse_decisions(text):
 def parse_spec(text):
     status, revision = "", 0
     citations = {}  # num -> [(section, line_no)]
-    section = None
+    section = "Preamble"
     fence = None  # opening fence run ("```", "````", ...) while inside a block
     seen_heading = False
     for i, line in enumerate(text.splitlines(), 1):
@@ -78,15 +91,15 @@ def parse_spec(text):
             seen_heading = True
             section = re.sub(r"^##\s+(?:\d+\.\s*)?", "", line).strip()
             continue
-        if not seen_heading:
-            if not status:
-                m = STATUS_HEADER_RE.match(line.strip())
-                if m:
-                    status = m.group(1)
-                    rev = REVISION_RE.search(status)
-                    if rev:
-                        revision = int(rev.group(1))
-            continue
+        if not seen_heading and not status:
+            m = STATUS_HEADER_RE.match(line.strip())
+            if m:
+                status = m.group(1)
+                rev = REVISION_RE.search(status)
+                if rev:
+                    revision = int(rev.group(1))
+        # Preamble citations count too: a normative statement before the
+        # first heading must not escape traceability (section stays None).
         for m in CITE_RE.finditer(line):
             citations.setdefault(int(m.group(1)), []).append((section, i))
     return status, revision, citations
@@ -109,10 +122,11 @@ def waiver_map(decisions):
     """
     waived, waivers = set(), set()
     neg_after = re.compile(
-        r"\b(reject\w*|denied|refus\w*|declined|not granted|not approved|still open)\b", re.I)
+        r"\b(reject\w*|denied|refus\w*|declined|revok\w*|withdraw\w*|"
+        r"rescind\w*|unapproved|not granted|not approved|still open)\b", re.I)
     for n, d in decisions.items():
         status = d["status"].upper()
-        if status.startswith("OPEN") and "WAIV" in status:
+        if status.startswith("OPEN") and _status_waived(d["status"]):
             waived.add(n)
             continue
         if status.startswith("OPEN"):
@@ -120,12 +134,19 @@ def waiver_map(decisions):
         text = d["text"]
         # Canonical multi-target form: "waiver for D<a>, D<b> and D<c>"
         for m in re.finditer(r"waiv\w*\s+for\s+((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", text, re.I):
-            prefix = text[max(0, m.start() - 24):m.start()]
-            if re.search(r"\b(no|not|never|rejected|denied)\s*$", prefix, re.I):
-                continue  # "Rejected waiver for D1" / "No waiver for D1"
-            seg_end = text.find("— source", m.start())
-            after_list = text[m.end():seg_end if seg_end != -1 else len(text)]
-            if neg_after.search(after_list):
+            # Negation in the same clause before "waiver" ("This is not a
+            # waiver for D1", "No formal waiver for D1") defeats the match.
+            # Fail-closed: any negation word in the clause skips the waiver.
+            clause_start = max(text.rfind(". ", 0, m.start()),
+                               text.rfind("; ", 0, m.start()),
+                               text.rfind(": ", 0, m.start()))
+            clause = text[clause_start + 1:m.start()]
+            if re.search(r"\b(no|not|never|rejected|denied|revok\w*|"
+                         r"withdraw\w*|unapproved|rescind\w*)\b", clause, re.I):
+                continue
+            # Negation anywhere after the target list (not just before the
+            # "— source" cut) defeats it: "…was revoked", "…; denied later".
+            if neg_after.search(text[m.end():]):
                 continue  # "waiver for D1, D2 rejected" / "…finally rejected"
             for tm in re.finditer(r"D(\d+)", m.group(1)):
                 target = int(tm.group(1))
@@ -458,12 +479,25 @@ def selftest():
         # Broader negations must not waive
         for neg_text in ("Waiver for D1 not granted", "Waiver for D1 denied",
                          "Rejected waiver for D1", "No waiver for D1",
-                         "Waiver for D1 was discussed at length and finally rejected"):
+                         "Waiver for D1 was discussed at length and finally rejected",
+                         "This is not a waiver for D1",
+                         "No formal waiver for D1",
+                         "Waiver for D1 was revoked",
+                         "Waiver for D1 withdrawn before freeze",
+                         "Waiver for D1 unapproved",
+                         "Waiver for D1 — source: Q2; waiver denied later"):
             neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
                        f"- D2 [DECIDED] {neg_text} - source: Q2\n")
             expect(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated waiver does not waive: {neg_text[:28]}")
+        # In-place negated waiver status is still OPEN, not waived
+        for bad_status in ("OPEN - WAIVER DENIED", "OPEN NOT WAIVED",
+                           "OPEN (waived: no)"):
+            bad_dec = f"# log\n- D1 [{bad_status}] a - source: Q1\n"
+            expect(quiet(fixture(td, bad_dec, open_frozen), None, None, None,
+                           set(), set(), False, False) == 1,
+                   f"negated in-place status still OPEN: {bad_status}")
         # Out-of-scope waiver decision must not warn/fail under --strict
         expect(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
                        2, None, None, set(), set(), True, False) == 0,

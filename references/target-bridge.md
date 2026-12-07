@@ -3,7 +3,9 @@
 Loaded on demand: `SKILL.md` carries only a stub for this section. Read this
 file before Stage 6b/7 work: MCP wiring, either driver, or any flow/evidence
 run. For verbs and flags, agents read `<driver> --help`; `docs/uitap.md` and
-`docs/webtap.md` are the human walkthroughs.
+`docs/webtap.md` are the human walkthroughs. Paths in this file
+(`scripts/…`, `docs/…`, `.webtap/…`) are relative to the skill folder root
+except `.webtap/` evidence/state, which lives in the target project.
 
 ## Target bridge (optional, lean)
 

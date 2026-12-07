@@ -103,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -158,7 +158,7 @@ FLOW_POSITIONAL = {
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
     r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
-    r"credential|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
+    r"credential|cookie|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
 
@@ -223,6 +223,7 @@ ACTIVE_JS = """() => {
 }"""
 
 ENUM_JS = """(limit) => {
+  if (limit <= 0) return [];
   const out = [];
   for (const el of document.querySelectorAll('*')) {
     if (el.closest('[aria-hidden="true"]')) continue;
@@ -334,6 +335,21 @@ def load_config(cwd=None, env=None):
     if cfg.get("dialog") not in DIALOG_ACTIONS:
         warnings.append(f"unknown dialog action {cfg.get('dialog')!r}; using auto")
         cfg["dialog"] = "auto"
+    if cfg.get("dialog") == "accept":
+        warnings.append("dialog accept is set (config or environment); confirm() "
+                        "submits will be accepted blindly — keep this local only, "
+                        "never commit it")
+    _base = os.path.abspath(cwd or os.getcwd())
+    for _key in ("state_file", "evidence_dir"):
+        _val = cfg.get(_key)
+        if _val:
+            _dest = os.path.abspath(os.path.join(_base, str(_val)))
+            try:
+                _outside = os.path.commonpath((_base, _dest)) != _base
+            except ValueError:
+                _outside = True
+            if _outside:
+                warnings.append(f"{_key} {_val!r} points outside the project directory")
     viewport = cfg.get("viewport")
     if not (
         isinstance(viewport, (list, tuple))
@@ -454,11 +470,11 @@ def redact_text(text):
     text = _URL_TEXT_RE.sub(lambda m: redact_url(m.group(0)), text)
     # JSON-quoted values: {"token": "abc"} (quote between key and colon)
     text = re.sub(
-        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|signature|hmac|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|sessionid)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
+        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|signature|hmac|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|sessionid|cookie)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
         r"\1REDACTED\2", text)
     # ARIA snapshots: - textbox "Password": hunter2
     text = re.sub(
-        r"(?i)(\"(?:password|passwd|pwd|token|secret|pin|otp|passphrase|passcode)\"\s*:\s*)[^\n]+",
+        r"(?i)(\"(?:password|passwd|pwd|token|secret|pin|otp|passphrase|passcode|cookie)\"\s*:\s*)[^\n]+",
         r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(Authorization\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)[^\s&,;\"']+",
                   r"\1REDACTED", text)
@@ -474,13 +490,13 @@ def redact_text(text):
     # (the spaced pattern would otherwise eat the "=" as the value).
     # (?<![A-Za-z]) (not \b) so compound keys like client_secret= also match:
     # underscore is a word character and would defeat \b.
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     # Two-word labels first: "pin code 123456" must not eat "code" as the value.
     text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
     # Spaced forms: "OTP 123456", "verification code 123456", "password hunter2".
-    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)(?![=\s])[^\s&,;:]+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin|cookie)(\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
     return text
 
@@ -546,7 +562,7 @@ def _value_is_secret(canonical, sensitive_context):
     return (canonical in ALWAYS_REDACT_FLAGS or canonical == "__unknown__"
             or canonical not in LONG_FLAGS
             or bool(SENSITIVE_KEY_RE.search(canonical))
-            or (canonical == "expect" and sensitive_context))
+            or canonical == "expect")  # expect text is masked like typed text
 
 
 def _redact_url_token(token, cmd):
@@ -1724,6 +1740,9 @@ def cmd_tap(args, s):
         print("warning: --expect-exact/--expect-regex have no effect without --expect",
               file=sys.stderr)
     sel = Selector(args)
+    if not sel.label and sel.rid is None and sel.role is None:
+        print("tap needs a label, X Y, or --xy X Y", file=sys.stderr)
+        return 2
     attempts = max(1, args.retry)
     for attempt in range(1, attempts + 1):
         try:
@@ -1874,6 +1893,8 @@ def cmd_scroll_to(args, s):
 
 
 def cmd_scroll(args, s):
+    if getattr(args, "pixels", 0) < 0:
+        raise WebtapError("--pixels must be >= 0")
     page = s.page
     viewport = page.viewport_size or {"width": 1280, "height": 800}
     page.mouse.move(viewport["width"] // 2, viewport["height"] // 2)
@@ -1911,6 +1932,8 @@ def pick_field(locs):
 
 
 def cmd_text(args, s):
+    if getattr(args, "into", None) == "":
+        raise WebtapError("--into must not be empty")
     value = " ".join(args.value)
     if args.into:
         try:
@@ -1948,6 +1971,8 @@ def cmd_text(args, s):
 
 
 def cmd_clear(args, s):
+    if getattr(args, "into", None) == "":
+        raise WebtapError("--into must not be empty")
     if args.into:
         try:
             locs = resolve(s, Selector(selector_namespace(label=args.into)), many=True)
@@ -2079,7 +2104,9 @@ def parse_http_headers(items):
     for item in items or []:
         name, sep, value = str(item).partition(":")
         if not sep or not name.strip():
-            raise WebtapError(f"bad --header {item!r}; expected 'Name: Value'")
+            # Value-free reason: the item may itself be secret-shaped and
+            # this text lands in flow receipts/index/TEST_NOTES.
+            raise WebtapError("bad --header; expected 'Name: Value'")
         headers[name.strip()] = value.strip()
     return headers
 
@@ -2090,7 +2117,7 @@ def parse_http_form(items):
     for item in items or []:
         key, sep, value = str(item).partition("=")
         if not sep or not key.strip():
-            raise WebtapError(f"bad --form {item!r}; expected 'key=value'")
+            raise WebtapError("bad --form; expected 'key=value'")
         form[key.strip()] = value
     return form
 
@@ -2228,6 +2255,8 @@ def validate_step_semantics(args, cfg=None):
         sel = Selector(args)
         if sel.label == "":
             raise WebtapError(f"{cmd} selector must not be empty")
+        if sel.label and sel.label.startswith("-"):
+            raise WebtapError(f"{cmd} label must not start with '-' (it would parse as a flag)")
         if cmd != "dump-labels" and sel.label is None and sel.role is None and sel.rid is None:
             raise WebtapError(f"{cmd} needs a label, --role, or --id selector")
     if getattr(args, "nth", None) is not None and args.nth < 0:
@@ -2244,6 +2273,24 @@ def validate_step_semantics(args, cfg=None):
             raise WebtapError(f"bad regex: {exc}")
     if cmd == "dump-labels" and getattr(args, "limit", 0) < 0:
         raise WebtapError("--limit must be >= 0")
+    # Negative numerics are usage errors on every verb (mirror uitap.py)
+    for _attr, _label in (("timeout", "--timeout"), ("interval", "--interval"),
+                          ("expect_timeout", "--expect-timeout"),
+                          ("retry_delay", "--retry-delay")):
+        _v = getattr(args, _attr, None)
+        if _v is not None and _v < 0:
+            raise WebtapError(f"{_label} must be >= 0")
+    if cmd == "tap" and getattr(args, "retry", 1) < 1:
+        raise WebtapError("--retry must be >= 1")
+    if cmd == "scroll" and getattr(args, "pixels", None) is not None and args.pixels < 0:
+        raise WebtapError("--pixels must be >= 0")
+    if cmd in ("text", "clear") and getattr(args, "into", None) == "":
+        raise WebtapError("--into must not be empty")
+    if cmd == "tap" and getattr(args, "target", None) \
+            and " ".join(args.target).startswith("-"):
+        raise WebtapError("tap label must not start with '-' (it would parse as a flag)")
+    if cmd == "text" and any(str(v).startswith("--") for v in (args.value or [])):
+        raise WebtapError("text value must not start with '--' (it would parse as a flag)")
     if cmd in ("console", "network") and getattr(args, "lines", 0) < 0:
         raise WebtapError("--lines must be >= 0")
     if cmd in ("wait", "wait-gone") and getattr(args, "timeout", None) is not None \
@@ -2442,7 +2489,17 @@ def cmd_flow(args, s):
         parsed_steps.append((argv, step_args))
     first = steps[0].get("cmd") if isinstance(steps[0], dict) else None
     if str(first).strip().lower().replace("_", "-") not in ("goto", "url", "title"):
-        s.prime()
+        try:
+            s.prime()
+        except WebtapError as exc:
+            # Fatal prime (e.g. browser died): still write the evidence
+            # bundle instead of raising with an empty evidence dir.
+            reason = redact_text(str(exc))
+            print(f"ERROR: {reason}", file=sys.stderr)
+            failed = {"step": 1, "cmd": "?", "argv": [], "exit": 2, "duration_s": 0.0,
+                      "dir": "step-01", "error": reason}
+            return _flow_fail(s, root, failed, len(steps), started, args.file,
+                              "flow FAILED (cannot prime browser)")
     index = []
     rc_total = 0
     for number, (argv, step_args) in enumerate(parsed_steps, 1):
@@ -3171,7 +3228,8 @@ def selftest():
     # exercised live against a browser, not in this target-free selftest)
     with tempfile.TemporaryDirectory() as td:
         cfg, warns = load_config(td, {"WEBTAP_DIALOG": "accept"})
-        check(cfg["dialog"] == "accept" and warns == [], "env dialog accept")
+        check(cfg["dialog"] == "accept"
+              and any("blindly" in w for w in warns), "env dialog accept warns")
         cfg, warns = load_config(td, {"WEBTAP_DIALOG": "sometimes"})
         check(cfg["dialog"] == "auto" and any("dialog" in w for w in warns),
               "bad dialog action warns and falls back to auto")
@@ -3545,6 +3603,26 @@ def selftest():
     check(_sem_invalid(["goto", ""]), "empty goto URL rejected semantically")
     check(_sem_invalid(["tap", "Save", "--expect", "[", "--expect-regex"]),
           "bad expect-regex rejected semantically")
+    check(_sem_invalid(["tap", "Save", "--retry", "0"]), "retry 0 rejected semantically")
+    check(_sem_invalid(["tap", "Save", "--retry-delay", "-1"]),
+          "negative retry-delay rejected semantically")
+    check(_sem_invalid(["tap", "Save", "--expect-timeout", "-1"]),
+          "negative expect-timeout rejected semantically")
+    check(_sem_invalid(["scroll", "up", "--pixels", "-5"]), "negative pixels rejected semantically")
+    check(_sem_invalid(["text", "hi", "--into", ""]), "empty --into rejected semantically")
+    check(_sem_invalid(["tap", "--", "--xy", "10", "20"]),
+          "dash-leading tap label rejected semantically")
+    check("cookie=REDACTED" in redact_url("http://x/?cookie=abc123&page=1"),
+          "cookie query pair redacted")
+    check(redact_args({"cookie": "abc123"})["cookie"] == "REDACTED",
+          "cookie args value redacted")
+    check("hunter2rawvalue" not in redact_text("Set-Cookie: hunter2rawvalue; Path=/"),
+          "Set-Cookie header line redacted")
+    try:
+        parse_http_headers(["hunter2badheader"])
+        check(False, "bad header rejected")
+    except WebtapError as _exc:
+        check("hunter2badheader" not in str(_exc), "bad-header reason carries no value")
 
     # Verbose ranking: exact > substring > other > unnamed (never promoted)
     class _FakeVerbosePage:

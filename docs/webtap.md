@@ -34,15 +34,17 @@ plus the `playwright` package.
   the console log either way. Never commit `"dialog": "accept"` in a repo
   `.webtap.json` — it would silently enable blind acceptance for every run
   in that checkout. Same verb names as uitap, some different semantics
-  (`wait` visibility, `scroll-to`, `--id`): see SKILL.md's parity table.
+  (`wait` visibility, `scroll-to`, `--id`): see the parity table in
+  `references/target-bridge.md`.
 - Raw HTTP: `http <url> --method POST --expect-status 419` sends a request
   through the browser context (session cookies included, redirects not
   followed by default so the raw status is reported). Use it when the check
   is about the HTTP status itself — a CSRF-less POST, a redirect, a 404 —
   rather than page behaviour. `--data`/`--form`/`--header` build the
   request; a mismatched `--expect-status`/`--expect-body` exits 1.
-- Evidence: state-changing commands write a screenshot and a JSON receipt to
-  `.webtap/evidence/`; flow runs write `index.json`, `TEST_NOTES.md`, and one
+- Evidence: state-changing commands write a screenshot (where meaningful) and
+  a JSON receipt to `.webtap/evidence/`; flow runs write `index.json`,
+  `TEST_NOTES.md`, and one
   evidence directory per step. Console and network activity roll into JSONL
   logs with query-string secrets redacted.
 - Exit codes: 0 success, 1 miss/timeout/expect failure, 2 usage or browser

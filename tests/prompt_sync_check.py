@@ -53,6 +53,10 @@ for label, pat, text in [
      read("examples/minimal-spec/spec.md")),
     ("example decisions version line", r"(?m)^Skill version: (\d+\.\d+\.\d+)$",
      read("examples/minimal-spec/decisions.md")),
+    ("brand logo-spec version row", r"\| Skill version \| (\d+\.\d+\.\d+) \|",
+     read("brand/logo-spec/spec.md")),
+    ("brand logo-spec decisions version", r"(?m)^Skill version: (\d+\.\d+\.\d+)$",
+     read("brand/logo-spec/decisions.md")),
 ]:
     check(rx(pat, text, label) == version, f"{label} == SKILL version ({version})")
 
@@ -94,6 +98,23 @@ check("MUST READ `references/target-bridge.md`" in skill, "target stub is a MUST
 # The freeze imperative lives in the protocol now, not only in a list.
 check("Before declaring FROZEN, run" in scribe and "verify-spec-outputs.sh" in scribe,
       "freeze requires a verifier PASS (scribe-protocol)")
+
+# AGENTS.template couplings: the copied template is what target-project
+# sessions actually read, so its safety/load lines are pinned here too.
+agents = read("assets/AGENTS.template.md")
+check('Never commit `"dialog": "accept"`' in agents,
+      "AGENTS.template pins dialog-accept rule")
+check("Freeze the contract before Stage 2" in agents,
+      "AGENTS.template pins freeze-before-Stage-2")
+check("<SKILL_DIR>/references/scribe-protocol.md" in agents,
+      "AGENTS.template loads scribe-protocol by SKILL_DIR")
+check("<SKILL_DIR>/references/target-bridge.md" in agents,
+      "AGENTS.template loads target-bridge by SKILL_DIR")
+
+# Extracted files must still carry their load-bearing sections.
+check("### Freeze Gate" in scribe, "scribe-protocol keeps the Freeze Gate section")
+check("Verb / flag" in read("references/target-bridge.md"),
+      "target-bridge keeps the parity table")
 
 if failures:
     print("prompt sync FAILED:")

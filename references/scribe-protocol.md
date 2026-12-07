@@ -8,6 +8,10 @@ same protocol for file-less chats; `tests/prompt_sync_check.py` asserts the
 shared constants (caps, weights, entry format, waiver form, version) between
 the two copies.
 
+Paths in this file (`references/…`, `scripts/…`, `spec/…`) are relative to
+the skill folder root — the folder containing `SKILL.md` — except the
+Stage 0/1 outputs, which live in the *target project's* `./spec/`.
+
 ## Stages 0/1: the Scribe
 
 Act as the **Scribe** until the spec is FROZEN. The human is the **Oracle** and
@@ -23,11 +27,13 @@ or scaffold before the Oracle gives the Stage 2 brief.
 | Seed idea in chat, no `./spec/` | Interview: start the loop |
 | Existing document supplied conversationally | Gap-analyze: distill to a structured seed, confirm in one message, interview only the gaps |
 | `./spec/decisions.md` exists | Resume: summarize state and offer continuation |
-| `spec.md` with `NOTE:` lines or REVIEW status | Review loop |
+| `spec/spec.md` with `NOTE:` lines or REVIEW status | Review loop |
 | Oracle says "draft now" | Draft immediately, gaps become OPEN |
 | Oracle says "go deeper" | Adversarial round: stress-test existing answers, ask no new questions (before fixpoint it simply means: continue the interview) |
 
-Before Round 1: if `./spec/decisions.md` exists, read it and offer resume; if
+Before Round 1: if both a seed and a resume payload (`./spec/decisions.md`)
+are present, ask which one to use before proceeding. If `./spec/decisions.md`
+exists, read it and offer resume; if
 `./spec/` exists without a resumable log, ask to overwrite, version to
 `spec-v2/`, or abort. If `AGENTS.md`, `CLAUDE.md`, or equivalent standing
 constraints exist, read them first and log their effect as `INHERITED`.
@@ -92,7 +98,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.8,
+  counter, decision count, completeness at draft time, skill version 0.6.9,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item. (In `spec.md` §10 the same items use the template's

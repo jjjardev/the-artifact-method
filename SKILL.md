@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.8
+  version: 0.6.9
   author: jjjardev
 ---
 
@@ -59,8 +59,8 @@ tooling as Android plus web.
 | 4 | Audit swarm | 2 read-only subagents (correctness) | Findings → fix round |
 | 5 | Design swarm | 2 read-only subagents (aesthetics) | Findings → polish round |
 | 6 | Solo package | Main context | Release candidate: signed artifacts, CI, README, license (not public yet) |
-| 6b | Tooling bind | Harness (main context) | Target bridge: mobile-mcp, adb driver, or Playwright web driver |
-| 7 | Target test | Harness + human | Black-box acceptance + evidence bundle |
+| 6b | Tooling bind | Harness (main context) | Target bridge: mobile-mcp, adb driver, or Playwright web driver (load `references/target-bridge.md`) |
+| 7 | Target test | Harness + human | Black-box acceptance + evidence bundle (load `references/target-bridge.md`) |
 | 8 | Fix loop | Main context | Diagnosed + fixed defects, re-verified (amendment if the spec is wrong) |
 | 9 | Release | Main context | Version bump, tag, CI release, notes, evidence |
 
@@ -120,7 +120,7 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
   read-only subagents"
 - Design swarm: "review the design/UI/UX for where it can be better overall;
   use subagents"
-- Target test: "start testing the app"
+- Target test: "start testing the app" (load `references/target-bridge.md` first)
 - Fix: "diagnose and fix it" (with the user-observed symptom)
 - Release: "bump to <version>, create a release with description notes, attach
   debug and test evidence too"
@@ -137,9 +137,11 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
    `AGENTS.md`; fill the placeholders (`<SPEC_FILE>`, `<ANALYZE_CMD>`,
    `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, and `<UITAP_CMD>` /
    `<WEBTAP_CMD>` — absolute paths to the bundled `scripts/` drivers if this
-   project will do device or web acceptance).
+   project will do device or web acceptance; `<SKILL_DIR>` = the installed
+   skill folder, so AGENTS.md sessions can load its `references/`).
 4. Issue the one-shot brief. The contract MUST be FROZEN with no open questions
-   (or with recorded waivers) before Stage 2 begins.
+   (or with recorded waivers) before Stage 2 begins — confirm the Freeze
+   Gate's `verify-spec-outputs.sh` PASS, not just the status line.
 5. Never ship the first artifact. Never push until the pre-push sweep passes.
 
 ## Gates & evidence rules
@@ -204,5 +206,6 @@ flags, agents read `<driver> --help`.
 - Do not release without the signing-identity ceremony (keystore backup,
   secrets, checksum verification).
 - Do not expand scope inside fix rounds.
-- Do not start Stage 2 from a DRAFT spec or with OPEN questions outstanding.
+- Do not start Stage 2 from a DRAFT spec or with OPEN questions outstanding
+  (unless waived at the Freeze Gate).
 - Do not install or invoke a second Stage 0/1 skill; Stages 0/1 are here.

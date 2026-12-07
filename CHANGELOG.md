@@ -5,13 +5,52 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-08
+
+### Fixed
+- Spec-tool fail-opens from the final review: waiver negations with
+  intervening words ("not a waiver for D1", "was revoked/withdrawn/
+  unapproved") no longer waive in `spec-diff.py` or the verifier, and
+  negated in-place statuses (`OPEN - WAIVER DENIED`) stay OPEN. Verifier
+  traceability now requires citations to existing decisions (dangling
+  `(D99)` fails), real OPEN markers (prose "OPEN" no longer passes),
+  preamble and dash-less bullet statements are checked, fenced header
+  keys no longer count, and duplicate sections / unparseable Decisions
+  counts fail. New `verify-spec-outputs.sh selftest` (11 cases); spec-diff
+  selftest 34 → 43 checks.
+- Redaction: `cookie`/`Set-Cookie` values are scrubbed in both drivers;
+  `--expect` values are masked in evidence argv; malformed `--header`/
+  `--form` preflight errors no longer echo the raw value into receipts.
+- Preflight parity: uitap rejects `wait-stable --rounds 0` and empty
+  `shot` names; webtap rejects `--retry 0`, negative `--retry-delay`/
+  `--expect-timeout`, and `--pixels < 0`; both reject empty `--into ""`
+  and dash-leading labels/text values in flow steps. Standalone empty
+  selectors no longer tap the first match. `dump-labels --limit 0`
+  returns nothing. A fatal flow `prime()` now writes the evidence bundle
+  instead of raising with an empty dir. A config/env `dialog: accept` and
+  outside-project state/evidence paths warn at load. gate-check rejects
+  empty gate names in a JSON matrix.
+
+### Changed
+- Post-extraction pointer retargets: Method/README/expert-defaults/docs now
+  cite `references/scribe-protocol.md` / `references/target-bridge.md`
+  where the content moved. `AGENTS.template.md` gains `<SKILL_DIR>` load
+  lines; the chat edition gains Raw-copy/answer-format guidance, correct
+  `spec/` save paths with a save checklist, and a verifier step at freeze;
+  README first-run fixes (fresh session after install, project-root
+  verifier path, dark-mode logo, sample seed/question, troubleshooting
+  table). Prompt sync check extended (24 → 34 checks): brand version
+  stamps, AGENTS.template pins, extracted-section presence.
+- Selftest counts now: uitap 113, webtap 208, gate-check 28, spec-diff 43,
+  prompt-sync 34, verifier selftest 11 cases.
+
 ## [0.6.8] - 2026-12-07
 
 ### Changed
 - Context debloat: the Scribe protocol and the Target bridge moved out of
   `SKILL.md` into `references/scribe-protocol.md` and
   `references/target-bridge.md` behind MUST-load stubs (SKILL.md
-  21,354 → 11,860 bytes, ~5,338 → ~2,965 tokens on every non-Stage 0/1 load).
+  21,354 → 12,250 bytes, ~5,338 → ~3,063 tokens on every non-Stage 0/1 load).
   The Freeze Gate now imperatively requires a `verify-spec-outputs.sh` PASS
   before FROZEN is announced, and the interview loop points at
   `references/expert-defaults.md` where defaults are constructed.

@@ -66,7 +66,7 @@ import time
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -118,7 +118,7 @@ class Logger:
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
     r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
-    r"credential|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
+    r"credential|cookie|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
 
@@ -175,11 +175,11 @@ def redact_text(text):
         text = str(text)
     # JSON-quoted values: {"token": "abc"} (quote between key and colon)
     text = re.sub(
-        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
+        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|cookie)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
         r"\1REDACTED\2", text)
     # ARIA snapshots: - textbox "Password": hunter2
     text = re.sub(
-        r"(?i)(\"(?:password|passwd|pwd|token|secret|pin|otp|passphrase|passcode)\"\s*:\s*)[^\n]+",
+        r"(?i)(\"(?:password|passwd|pwd|token|secret|pin|otp|passphrase|passcode|cookie)\"\s*:\s*)[^\n]+",
         r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(Authorization\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)[^\s&,;\"']+",
                   r"\1REDACTED", text)
@@ -190,11 +190,11 @@ def redact_text(text):
                   r"\1\2REDACTED", text)
     # key=value before spaced forms (so "token = hunter2" redacts hunter2);
     # (?<![A-Za-z]) not \b: underscore-joined keys (client_secret=) must match.
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin)(\s+)(?![=\s])[^\s&,;:]+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin|cookie)(\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
     return text
 
@@ -203,7 +203,18 @@ def _value_is_secret(canonical, cmd, sensitive_context):
     return (canonical in ALWAYS_REDACT_FLAGS or canonical == "__unknown__"
             or canonical not in LONG_FLAGS
             or bool(SENSITIVE_KEY_RE.search(canonical))
-            or (canonical == "expect" and sensitive_context))
+            or canonical == "expect")  # expect text is masked like typed text
+
+
+def _redact_url_token(token):
+    """Redact sensitive key=value pairs in a URL-ish token (query/fragment)."""
+    if "://" not in token:
+        return token
+
+    def _pair(m):
+        return f"{m.group(1)}=REDACTED" if SENSITIVE_KEY_RE.search(m.group(1)) else m.group(0)
+
+    return re.sub(r"([A-Za-z0-9_.\-~%]+)=[^&\s#]*", _pair, token)
 
 
 def redact_argv(argv):
@@ -231,7 +242,8 @@ def redact_argv(argv):
             continue
         if tok == "--":
             for rest in tokens[i + 1:]:
-                out.append("REDACTED" if (cmd == "text" or sensitive_context) else rest)
+                out.append("REDACTED" if (cmd == "text" or sensitive_context)
+                           else _redact_url_token(rest))
             break
         if tok.startswith("--") and len(tok) > 2:
             body = tok[2:]
@@ -241,7 +253,7 @@ def redact_argv(argv):
                 if _value_is_secret(canonical, cmd, sensitive_context):
                     out.append(f"--{rawname}=REDACTED")
                 else:
-                    out.append(tok)
+                    out.append(_redact_url_token(tok))
                     if canonical == "into" and SENSITIVE_KEY_RE.search(eqval):
                         sensitive_context = True
                 i += 1
@@ -258,7 +270,7 @@ def redact_argv(argv):
                     if _value_is_secret(canonical, cmd, sensitive_context):
                         out.append("REDACTED")
                     else:
-                        out.append(val)
+                        out.append(_redact_url_token(val))
                         if canonical == "into" and SENSITIVE_KEY_RE.search(val):
                             sensitive_context = True
                     i += 1
@@ -277,7 +289,7 @@ def redact_argv(argv):
         if cmd == "text" or sensitive_context:
             out.append("REDACTED")
         else:
-            out.append(tok)
+            out.append(_redact_url_token(tok))
         i += 1
     return out
 
@@ -895,7 +907,7 @@ def selftest():
     red = redact_argv(["tap", "--token", "abc", "rest"])
     check(red[2] == "REDACTED" and red[3] == "rest", "argv redacts after sensitive flag")
     red = redact_argv(["tap", "Save", "--expect", "Dashboard"])
-    check("Dashboard" in red, "argv keeps ordinary expect labels")
+    check(red[-1] == "REDACTED", "argv masks expect values like typed text")
     check(not _has_selector(selector_namespace()), "selector-less args detected")
     check(_has_selector(selector_namespace(label="Save")), "label selector detected")
     check(Selector(selector_namespace()).describe() == "any element",
@@ -1024,6 +1036,22 @@ def selftest():
           "compound client_secret redacted (uitap round-4)")
     check("hunter2spaced" not in redact_text("token = hunter2spaced"),
           "spaced equals redacted (uitap round-4)")
+
+    # Final-review round: cookie redaction, URL argv pairs, preflight parity
+    check("abc123session" not in redact_text('{"cookie": "abc123session"}'),
+          "cookie JSON value redacted (uitap)")
+    check("hunter2rawvalue" not in redact_text("Set-Cookie: hunter2rawvalue; Path=/"),
+          "Set-Cookie header line redacted (uitap)")
+    _red = redact_argv(["tap", "http://x/?token=abc&page=1"])
+    check("token=REDACTED" in _red[1] and "page=1" in _red[1],
+          "argv URL sensitive pair redacted, ordinary pair kept (uitap)")
+    check(_sem_invalid(["wait-stable", "--rounds", "0"]),
+          "wait-stable rounds 0 rejected semantically (uitap)")
+    check(_sem_invalid(["text", "hi", "--into", ""]),
+          "empty --into rejected semantically (uitap)")
+    check(_sem_invalid(["shot", ""]), "empty shot name rejected semantically (uitap)")
+    check(_sem_invalid(["tap", "--", "--xy", "10", "20"]),
+          "dash-leading tap label rejected semantically (uitap)")
 
     # Debloat round: every parser flag must be in LONG_FLAGS, or its value is
     # redacted as if secret (--direction regression).
@@ -1312,7 +1340,7 @@ def cmd_tap(args, serial, log):
         print("warning: --expect-exact/--expect-regex have no effect without --expect",
               file=sys.stderr)
     sel = Selector(args)
-    if sel.label is None and sel.rid is None:
+    if not sel.label and sel.rid is None:
         print("tap needs a label, X Y, or --xy X Y", file=sys.stderr)
         return 2
     last_reason = ""
@@ -1508,6 +1536,8 @@ def _has_focused_field(serial):
 
 
 def cmd_text(args, serial, log):
+    if getattr(args, "into", None) == "":
+        raise AdbError("--into must not be empty")
     value = " ".join(args.value)
     if args.into:
         esc = selector_namespace(label=args.into)
@@ -1540,6 +1570,8 @@ def cmd_text(args, serial, log):
 
 
 def cmd_clear(args, serial, log):
+    if getattr(args, "into", None) == "":
+        raise AdbError("--into must not be empty")
     if not _has_focused_field(serial):
         print("ERROR: no focused text field; tap the field first", file=sys.stderr)
         return 2
@@ -1653,6 +1685,9 @@ def validate_step_semantics(args):
         raise AdbError(f"{cmd} needs a label or --id selector")
     if getattr(args, "label", None) == "":
         raise AdbError(f"{cmd} selector must not be empty")
+    if cmd in ("find", "wait", "wait-gone", "scroll-to") \
+            and (getattr(args, "label", None) or "").startswith("-"):
+        raise AdbError(f"{cmd} label must not start with '-' (it would parse as a flag)")
     if getattr(args, "nth", None) is not None and args.nth < 0:
         raise AdbError("--nth must be >= 0")
     if getattr(args, "regex", False):
@@ -1676,6 +1711,17 @@ def validate_step_semantics(args):
             raise AdbError(f"{_label} must be >= 0")
     if cmd == "tap" and getattr(args, "retry", 1) < 1:
         raise AdbError("--retry must be >= 1")
+    if cmd == "wait-stable" and getattr(args, "rounds", 1) < 1:
+        raise AdbError("--rounds must be >= 1")
+    if cmd in ("text", "clear") and getattr(args, "into", None) == "":
+        raise AdbError("--into must not be empty")
+    if cmd == "shot" and not getattr(args, "name", None):
+        raise AdbError("shot name must not be empty")
+    if cmd == "tap" and getattr(args, "target", None) \
+            and " ".join(args.target).startswith("-"):
+        raise AdbError("tap label must not start with '-' (it would parse as a flag)")
+    if cmd == "text" and any(str(v).startswith("--") for v in (args.value or [])):
+        raise AdbError("text value must not start with '--' (it would parse as a flag)")
     if cmd == "scroll-to" and getattr(args, "max_swipes", 0) < 0:
         raise AdbError("--max must be >= 0")
     if cmd == "swipe":
