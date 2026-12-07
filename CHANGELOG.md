@@ -3,7 +3,7 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
-## [Unreleased]
+## [0.6.7] - 2026-12-07
 
 ### Changed
 - Logo refinement (spec D47): triple-arrows slimmer and sharper (thin mitered strokes, tighter chevron angle; spec lines slimmed to match) across all logo variants and PNG exports.
@@ -26,6 +26,11 @@ Keep a Changelog; versioning is semantic.
   `assets/png/`): a black-and-white spec document carrying the accelerationist
   triple-arrow (>>>), planned via a TAM-style spec trio in `spec/` (FROZEN at
   revision 5 on Oracle approval) and integrated in the README header.
+- Logo production refinement (spec D48, revision 7) after a fresh-eyes audit:
+  cropped viewBox so the mark fills its canvas, wider chevron pitch with
+  slimmer strokes (legible at 32px), a notch in the right page edge the third
+  chevron points into, true single-ink mono variant, and alpha-preserved PNG
+  exports.
 
 ## [0.6.5] - 2026-12-07
 

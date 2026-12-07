@@ -3,10 +3,10 @@
 | Artifact | Vector logo for The Artifact Method (skill/repo branding) |
 |---|---|
 | Date | 2026-12-07 |
-| Status | FROZEN (revision 6) |
-| Decisions | 47 (D1 to D47), 4 OPEN |
+| Status | FROZEN (revision 7) |
+| Decisions | 48 (D1 to D48), 4 OPEN |
 | Completeness at draft | 100% |
-| Skill version | 0.6.6 |
+| Skill version | 0.6.7 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec
@@ -17,7 +17,7 @@ Written for the designer/agent that will produce and refine this logo, and for t
 - Lines beginning `NOTE:` are Oracle review annotations. The Scribe enumerates every NOTE and revises; the human does not edit normative text directly.
 - OPEN markers are unresolved. Do not integrate the artwork (README header, social preview, avatar) while OPEN items exist unless the Oracle records a waiver.
 - MUST, SHOULD, and MAY follow RFC 2119.
-- Revision 6 is an Oracle-directed refinement of the frozen artwork: slimmer, sharper arrows (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match). (D47) Revision 5 froze this spec: the Oracle approved polished Concept C as the final logo (D46), waiving D7/D8/D30/D31 at freeze. Revision 4 selected Concept C (black document silhouette, white triple-arrow row) and polished it (D43) (D45). Revision 3 superseded the revision-2 executions (rejected, D39) with the triple-arrow direction (D40) (D42) (D34) (D28); palette is decided black-and-white (D41, superseding D30) and personality bold/minimal (D44, superseding D31).
+- Revision 7 applies the measured production refinement: cropped viewBox, wider chevron pitch (64) at stroke 16, a notch in the right page edge the third chevron points into, smaller fold, true single-ink mono, alpha-preserved PNGs. (D48) Revision 6 is an Oracle-directed refinement of the frozen artwork: slimmer, sharper arrows (thinner strokes, mitered apexes, tighter chevron angle; spec lines slimmed to match). (D47) Revision 5 froze this spec: the Oracle approved polished Concept C as the final logo (D46), waiving D7/D8/D30/D31 at freeze. Revision 4 selected Concept C (black document silhouette, white triple-arrow row) and polished it (D43) (D45). Revision 3 superseded the revision-2 executions (rejected, D39) with the triple-arrow direction (D40) (D42) (D34) (D28); palette is decided black-and-white (D41, superseding D30) and personality bold/minimal (D44, superseding D31).
 
 ## 1. Goals and Non-Goals
 
@@ -38,7 +38,7 @@ Written for the designer/agent that will produce and refine this logo, and for t
 
 ## 2. Data Model
 
-Candidate concepts (exploratory, one direction — triple-arrow in the file — three executions — (D37) (D40)):
+Candidate concepts (exploratory, one direction — triple-arrow in the file — three executions, retired at cleanup after selection (D43); files removed, history in §6 — (D37) (D40)):
 
 | Asset | Canvas | Role |
 |---|---|---|
@@ -64,7 +64,7 @@ Colour tokens (black-and-white theme, superseding the navy/amber palette of D4/D
 
 3.1. The master mark MUST be hand-authored flat geometric SVG shapes (rect/path/polyline/text only) with no embedded raster, no external references, and no gradient fills. (D1) (D4) (D10)
 
-3.2. The primary mark MUST be the selected execution: a black document silhouette with a visible grey folded corner, two white spec lines, and a white triple-arrow row knocked out of the silhouette — the arrow is the document's content/action, not a decoration beside it. (D40) (D42) (D43) (D45)
+3.2. The primary mark MUST be the selected execution: a black document silhouette with a visible grey folded corner, two white spec lines, and a white triple-arrow row (pitch 64, stroke 16, mitered) knocked out of the silhouette, the third chevron pointing into a notch cut in the right page edge — the arrow is the document's content/action, not a decoration beside it. (D40) (D42) (D43) (D45) (D48)
 
 3.3. The geometry MUST use diagonal thrust / forward lean; a static centred arrangement does not conform. (D32) (D35)
 
@@ -74,7 +74,7 @@ Colour tokens (black-and-white theme, superseding the navy/amber palette of D4/D
 
 3.6. The wordmark MUST set in bold uppercase system sans, horizontal lockup (icon left, text right), with strokes echoing the mark's arrow angles, and MUST NOT carry a tagline in the primary lockup. (D14) (D15) (D16) (D38)
 
-3.7. The mono variant MUST be the black-and-white artwork in a single ink with paper showing through as negative space, legible on a white ground. (D2) (D23) (D41)
+3.7. The mono variant MUST be a true single-ink file: one black path with even-odd holes for fold, lines, and chevrons (no white or grey paint), legible on a white ground. (D2) (D23) (D41) (D48)
 
 3.8. Clear space around the lockup MUST be at least one quarter of the mark width on every side; nothing may be placed inside the document except its spec lines and the triple-arrow. (D5)
 
@@ -132,6 +132,7 @@ Production sequence (each step gated by the spec, not by taste alone):
 - D45 Polish C: visible fold, enlarged arrows, rebalanced spacing — source: setup, round 3
 - D46 Final logo approved and frozen; freeze waiver for D7, D8, D30, D31 — source: review
 - D47 Slimmer, sharper arrows (mitered, thinner); lines slimmed to match — source: review
+- D48 Production refinement: cropped viewBox, pitch 64/stroke 16, edge notch, smaller fold, true mono, alpha PNGs — source: review rounds
 
 ## 7. Acceptance Criteria
 
@@ -141,7 +142,7 @@ Production sequence (each step gated by the spec, not by taste alone):
 - AC-4. Given the lockup, when rendered at 512px wide, then no text is clipped by the canvas edge. (D15)
 - AC-5. Given the artwork on light and dark grounds (with the reversed variant on dark), when checked, then ink/paper contrast remains legible in both. (D18) (D24)
 - AC-6. Given the selected mark at 512px, when shown to a first viewer without caption, then they can name the accelerationist triple-arrow and the document reading. (D29) (D40) (D42)
-- AC-7. Given the three candidate concept files, when each is parsed and rendered, then each is a valid standalone execution of the direction. (D25) (D37)
+- AC-7. Given the three candidate concept executions (retired at cleanup after selection), when each existed it parsed and rendered as a valid standalone execution of the direction — verified at selection time. (D25) (D37) (D48)
 - AC-8. Given the primary mark on white, when rendered, then the folded corner remains visible (fold grey against paper). (D41) (D45)
 - AC-9. Given the reversed variant on black, when rendered, then document, lines, and arrows remain distinguishable. (D18) (D23)
 
