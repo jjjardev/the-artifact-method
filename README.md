@@ -33,6 +33,9 @@ With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
 npx skills add jjjardev/the-artifact-method
 ```
 
+The installer may show security ratings for the skill — if it does, review
+the linked report before proceeding (details under Install below).
+
 Install takes about a minute. Run it in your project root (or add `-g` for a
 global install) and answer the scope/agent prompts; if `node --version` is
 below 22.20.0, use `npx skills@1.5.6 add ...` instead, and below 18 upgrade
@@ -53,7 +56,8 @@ e.g. *Where does the data live — (a) local only [expert default], (b) local +
 cloud sync, (c) cloud only?* A minimal filled example trio is in
 [`examples/minimal-spec/`](examples/minimal-spec/).
 
-Without an agent, open `assets/stage-0-1-chat.prompt.md` in Raw view, copy
+Without an agent, open `assets/stage-0-1-chat.prompt.md` in Raw view (the
+Raw button above the file on GitHub), copy
 everything below its divider into any chat AI, replace the `SEED:` line with
 your idea, and answer rounds like `1A 2-default 3B`.
 
@@ -128,7 +132,11 @@ skills.sh listing is stale: its repo was deleted and its install command no
 longer works. If the installer shows a security rating for the skill, review
 its linked report before proceeding; the skill is markdown plus local
 scripts, and the drivers send nothing anywhere except the adb/browser
-actions you invoke.
+actions you invoke. Ratings are usually instruction-level (flow files act
+through your browser session, third-party web content, MCP config), not
+malware findings — read the linked report and decide. For reproducible
+installs, copy the exact tagged release folder you reviewed instead of
+tracking latest.
 
 Stages 0/1 (interview, draft, review, freeze) are built into this skill.
 Install one folder and the whole pipeline is available.
@@ -190,7 +198,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.10) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.11) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -287,7 +295,7 @@ Same verb names, some different semantics (`wait` presence vs visibility,
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.10). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.11). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a

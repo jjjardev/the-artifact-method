@@ -67,7 +67,7 @@ Sample flow (`acceptance.json`):
 ```json
 [
   {"cmd": "tap", "label": "Add plant", "expect": "New plant"},
-  {"cmd": "text", "into": "Name", "value": ["Fern"]},
+  {"cmd": "text", "into": "Name", "value": "Fern"},
   {"cmd": "tap", "label": "Save", "expect": "Plants"}
 ]
 ```

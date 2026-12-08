@@ -103,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.5"
+VERSION = "0.2.6"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -2446,8 +2446,16 @@ def cmd_flow(args, s):
     started = time.time()
 
     def _env():
+        _vp = getattr(getattr(s, "_page", None), "viewport_size", None)
+        _host = None
+        try:
+            _host = urllib.parse.urlparse(s.cfg.get("base_url") or "").hostname
+        except Exception:
+            _host = None
         return {"tool": f"webtap {VERSION}", "browser": s.cfg.get("browser"),
-                "browser_version": getattr(getattr(s, "_browser", None), "version", None)}
+                "browser_version": getattr(getattr(s, "_browser", None), "version", None),
+                "viewport": f"{_vp['width']}x{_vp['height']}" if _vp else None,
+                "base_host": _host}
 
     try:
         steps = load_flow(args.file)
@@ -2546,11 +2554,14 @@ def cmd_flow(args, s):
         if s.cfg.get("evidence_enabled", True):
             try:
                 os.makedirs(step_dir, exist_ok=True)
+                screenshot_ok = False
                 if s.page_alive() and step_args.cmd != "shot":
                     try:
                         s.page.screenshot(path=os.path.join(step_dir, "screenshot.png"))
-                    except Exception:
-                        pass
+                        screenshot_ok = True
+                    except Exception as exc:
+                        print(f"warning: step {number} screenshot failed: "
+                              f"{first_line(exc)}", file=sys.stderr)
                 receipt = {
                     "step": number,
                     "cmd": step_args.cmd,
@@ -2561,6 +2572,7 @@ def cmd_flow(args, s):
                     "title": redact_text(safe_title(s)),
                     "match": s.last_match,
                     "dialog": s.last_dialog,
+                    "screenshot": screenshot_ok,
                     "http": s.last_http,
                     "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
                     "evidence": sorted(os.listdir(step_dir)),

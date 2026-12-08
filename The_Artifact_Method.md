@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.10
+**Version:** 1.7.11
 **Date:** 2026-12-08
-**Tooling:** skill 0.6.10 (uitap.py 0.3.3, webtap.py 0.2.5), Stage 0/1 interview built in (protocol v0.1.3)
+**Tooling:** skill 0.6.11 (uitap.py 0.3.4, webtap.py 0.2.6), Stage 0/1 interview built in (protocol v0.1.3)
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -338,7 +338,7 @@ framework-agnostic.
 Both paths are harness-equivalent for black-box flows; the MCP path remains to be
 exercised in a future session (§13).
 
-Web targets bind the same stage to `scripts/webtap.py` (v0.2.5, bundled since
+Web targets bind the same stage to `scripts/webtap.py` (v0.2.6, bundled since
 skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
 CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
 per command with a storage-state file (`.webtap/state.json`); DOM commands
@@ -690,16 +690,19 @@ method, and that is a real case, recorded here as fact:
   parity, pointer retargets, first-run fixes; uitap 0.3.2, webtap 0.2.4);
   `v0.6.10` proof/on-ramp pass (Round-1 excerpt, chat save guidance,
   evidence environment identity, repo CI + SECURITY.md; uitap 0.3.3,
-  webtap 0.2.5).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.10` (no `v0.5.0` tag; skill v0.5.0
+  webtap 0.2.5); `v0.6.11` persona re-test fixes (screenshot existence in
+  receipts, fuller environment identity, CI SHA pins + Python matrix,
+  install-rating guidance order; uitap 0.3.4, webtap 0.2.6).
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.11` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.3 and `webtap.py` 0.2.5 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 113, 208, 28, 43 respectively at v0.6.10);
+- Tools: `uitap.py` 0.3.4 and `webtap.py` 0.2.6 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 113, 208, 28, 43 respectively at v0.6.11);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by
   a fix loop and gated commits.
-- Not metered, and no CI workflow runs in this repo.
+- Not metered. CI (`.github/workflows/selftest.yml`) runs the full local
+  sweep including the live smoke fixture on every push/PR.
 
 This is self-application: it demonstrates the process on a real artifact. It is
 not independent validation, because the same author builds the method and the

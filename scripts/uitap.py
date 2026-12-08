@@ -66,7 +66,7 @@ import time
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.3"
+VERSION = "0.3.4"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -1918,7 +1918,8 @@ def cmd_flow(args, serial, log):
         raise AdbError(f"cannot create evidence dir {root!r}: {exc}")
     started = time.time()
     env = {"tool": f"uitap {VERSION}", "serial": serial or "default",
-           "device_model": None}
+           "device_model": None, "android": None, "sdk": None,
+           "app_package": None}
     try:
         steps = load_flow(args.file)
     except AdbError as exc:
@@ -1962,11 +1963,16 @@ def cmd_flow(args, serial, log):
                               f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)",
                               f"flow FAILED at step {number} (invalid step)", env=env)
         parsed_steps.append((argv, step_args))
+    env["app_package"] = next(
+        (getattr(a, "package", None) for _, a in parsed_steps
+         if getattr(a, "package", None)), None)
     try:
         serial = resolve_serial(serial)
         env["serial"] = serial or "default"
         try:
             env["device_model"] = (adb(serial, ["shell", "getprop", "ro.product.model"]) or "").strip() or None
+            env["android"] = (adb(serial, ["shell", "getprop", "ro.build.version.release"]) or "").strip() or None
+            env["sdk"] = (adb(serial, ["shell", "getprop", "ro.build.version.sdk"]) or "").strip() or None
         except Exception:
             pass
     except AdbError as exc:
@@ -2003,11 +2009,15 @@ def cmd_flow(args, serial, log):
         duration = time.time() - step_start
         try:
             os.makedirs(step_dir, exist_ok=True)
+            screenshot_ok = False
             if step_args.cmd != "shot":
                 try:
                     screencap(serial, os.path.join(step_dir, "screenshot"))
-                except AdbError:
-                    pass
+                    screenshot_ok = True
+                except AdbError as exc:
+                    print(f"warning: step {number} screenshot failed: {exc}",
+                          file=sys.stderr)
+                    log.write(f"step {number} screenshot failed")
             receipt = {
                 "step": number,
                 "cmd": step_args.cmd,
@@ -2015,6 +2025,7 @@ def cmd_flow(args, serial, log):
                 "exit": rc,
                 "duration_s": round(duration, 2),
                 "serial": serial or "default",
+                "screenshot": screenshot_ok,
                 "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "evidence": sorted(
                     f for f in os.listdir(step_dir) if f != "receipt.json"

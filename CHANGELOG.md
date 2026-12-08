@@ -5,6 +5,26 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-08
+
+### Fixed
+- Persona re-test fixes: Method fact ledger no longer claims no CI runs in
+  this repo; failed per-step screenshots now warn on stderr (and in the
+  uitap log) instead of passing silently and are recorded per step
+  (`"screenshot": true/false` in flow receipts); `SECURITY.md` ships in
+  the skill zip again so installed copies keep the policy.
+
+### Changed
+- Environment blocks gained Android release/SDK + app package (uitap) and
+  viewport + base host (webtap). CI actions are SHA-pinned, Playwright is
+  version-pinned, and the selftest matrix covers Python 3.9 + 3.12.
+  README/install notes explain installer security ratings and recommend
+  pinned tagged installs; chat edition clarifies Raw view, transcript vs
+  saved-notes, and how to create the `spec/` files.
+- Quickstart now warns about installer security ratings *before* the
+  install command, and the chat edition's save guidance covers editor
+  `.txt` suffixes and numbered-chunk assembly.
+
 ## [0.6.10] - 2026-12-08
 
 ### Changed
@@ -18,8 +38,8 @@ Keep a Changelog; versioning is semantic.
   users, Flutter Semantics note + sample flow in `docs/uitap.md`, slogan
   gloss and security-rating note in the README. Repo gains
   `.github/workflows/selftest.yml` (CI runs the full local sweep incl. the
-  live smoke fixture) and `SECURITY.md`; both are excluded from the skill
-  zip alongside the logo PNGs.
+  live smoke fixture) and `SECURITY.md`; `.github/` is excluded from the
+  skill zip alongside the logo PNGs.
 
 ## [0.6.9] - 2026-12-08
 

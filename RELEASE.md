@@ -61,13 +61,13 @@ git push origin main && git push origin vX.Y.Z
   references/scribe-protocol.md references/target-bridge.md
   assets/stage-0-1-chat.prompt.md tests/prompt_sync_check.py`
 - Evidence zip: `(cd evidence && zip ../tam-vX.Y.Z-test-evidence.zip SELFTEST.txt TEST_NOTES.md SHA256SUMS)`
-- Skill zip — **PNG exports, `.github/`, and `SECURITY.md` excluded** (logo
-  spec D49 for the PNGs; all stay in the repo):
+- Skill zip — **PNG exports and `.github/` excluded** (logo spec D49 for the
+  PNGs; both stay in the repo; `SECURITY.md` ships in the zip):
 
 ```sh
 git archive --format=zip --prefix=the-artifact-method/ \
   -o /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip vX.Y.Z \
-  -- . ':(exclude)assets/png/**' ':(exclude).github/**' ':(exclude)SECURITY.md'
+  -- . ':(exclude)assets/png/**' ':(exclude).github/**'
 unzip -l /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip | grep -c png   # expect 0
 ```
 

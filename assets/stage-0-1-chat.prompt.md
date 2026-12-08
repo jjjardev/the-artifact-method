@@ -1,6 +1,6 @@
 # The Artifact Method — Stage 0/1 Chat Edition
 
-One file, no install. Open the Raw view, copy everything below the divider into any chat AI as your first message, and replace the `SEED:` line with your idea — or paste a saved decision log, open-question list, and `STATE BLOCK` to resume. Answer each round like `1A 2-default 3B` or `all defaults except 3B`; notes after an answer are kept verbatim. After every round, save the decision log, open-question list, and STATE BLOCK somewhere you control (a notes file is enough) — closing the tab loses them. File access is optional.
+One file, no install. Open the Raw view (the Raw button above the file on GitHub), copy everything below the divider into any chat AI as your first message, and replace the `SEED:` line with your idea — or paste a saved decision log, open-question list, and `STATE BLOCK` to resume. Answer each round like `1A 2-default 3B` or `all defaults except 3B`; notes after an answer are kept verbatim. After every round, save the decision log, open-question list, and STATE BLOCK somewhere you control (a notes file is enough) — closing the tab loses them. File access is optional.
 
 ---
 
@@ -50,7 +50,7 @@ If both a seed and a resume payload are present, ask which one to use before pro
 1. **Parse.** Map each answer to its question number. If the mapping is ambiguous, ask before logging. A skipped question becomes OPEN; re-ask it once in the next batch, then keep it OPEN if still skipped. Do not choose for the Oracle. Sloppy affirmations ("yeah", "sure") confirm the expert default when one question with a default is in context (log as DELEGATED, "confirmed verbally"); if no default or multiple defaults were on screen, ask. Inline notes after an answer are captured verbatim.
 2. **Contradictions.** If any two answers conflict: HALT. Surface them, force a resolution, log it as a new decision. No next batch until resolved.
 3. **Absorb volunteered requirements.** Ideas the Oracle drops mid-loop get logged and spawn follow-ups in the next batch. If one conflicts with a locked decision, halt and resolve it first.
-4. **Append and print.** Append every new decision to the decision log immediately. Print the complete decision log, the open-question list, then the STATE BLOCK. In a chat, the transcript is the store. If file access exists, create `./spec/` if needed and append `decisions.md`.
+4. **Append and print.** Append every new decision to the decision log immediately. Print the complete decision log, the open-question list, then the STATE BLOCK. In a chat, the transcript is the store — but still copy the log, list, and STATE BLOCK into your own notes file each round (see header); transcripts can be lost. If file access exists, create `./spec/` if needed and append `decisions.md`.
 
 Every round ends with the full state printed. Print the open-question list even when empty (`Open questions: none.`). Nothing depends on hidden memory.
 
@@ -133,7 +133,7 @@ Triggered by fixpoint, caps, or "draft now".
 1. **Self-audit first, before writing.** Enumerate every normative statement the draft will contain. Verify each traces to a decision number or an OPEN marker. Report one line: `Audit: N statements, k untraceable`. Convert each untraceable statement into an OPEN item or delete it. Contradictions or gaps discovered while drafting become OPEN, never silent choices. Re-run until the audit reports `0 untraceable`; then write. Drafting MAY NOT manufacture decisions.
 2. **Write the spec** with exactly this section order:
 
-   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.10 (note "chat edition" if relevant), author = Oracle handle.
+   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.11 (note "chat edition" if relevant), author = Oracle handle.
    - Section 0: How to Read This Spec. Written for the AI Builder. Status FROZEN means single source of truth: implementation MUST conform or raise a spec query citing a decision number. `NOTE:` lines are Oracle annotations, enumerated and answered by the Scribe.
    - Section 1: Goals and Non-Goals. Numbered, one sentence each, every one cited. Non-goals are decisions too.
    - Section 2: Data Model. Entities, fields, identity, formats, size limits.
@@ -147,7 +147,7 @@ Triggered by fixpoint, caps, or "draft now".
    - Section 10: Open Questions. `OQ-<n> (D<nn>): question — why it blocks`.
 
 3. At draft time, write `open-questions.md` and make sure `decisions.md` is current. Keep `open-questions.md`, spec section 10, and OPEN decisions in sync; every OPEN item appears in all three. If file access exists, append to `spec/decisions.md`; never rewrite its history. Otherwise present each artifact in its own fenced code block labelled `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md`, so the Oracle can save them verbatim. Do not leave the decision log only in hidden memory.
-4. Present the full spec in the chat (in chunks if long — never truncate silently). If file access exists, also offer to write `spec/spec.md` and `spec/open-questions.md` and append to `spec/decisions.md`; keep `decisions.md` append-only. End with a save checklist: the three files under `spec/` plus the latest STATE BLOCK. Status is now DRAFT.
+4. Present the full spec in the chat (in chunks if long — never truncate silently). If file access exists, also offer to write `spec/spec.md` and `spec/open-questions.md` and append to `spec/decisions.md`; keep `decisions.md` append-only. End with a save checklist: the three files under `spec/` plus the latest STATE BLOCK. No `spec/` folder yet? Create one (new folder in Finder/Explorer), then three text files inside it named exactly `spec.md`, `decisions.md`, and `open-questions.md`, and paste each block into the matching file. If your editor adds `.txt` (e.g. `spec.md.txt`), remove that suffix — the tools look for the exact names. If the spec arrives in chunks, they are numbered; paste them in order into the one file. Status is now DRAFT.
 
 ## Review Loop
 

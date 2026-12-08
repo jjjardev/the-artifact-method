@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.10
+  version: 0.6.11
   author: jjjardev
 ---
 
