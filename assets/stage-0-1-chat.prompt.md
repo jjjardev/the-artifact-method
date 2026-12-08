@@ -1,6 +1,6 @@
 # The Artifact Method — Stage 0/1 Chat Edition
 
-One file, no install. Open the Raw view, copy everything below the divider into any chat AI as your first message, and replace the `SEED:` line with your idea — or paste a saved decision log, open-question list, and `STATE BLOCK` to resume. Answer each round like `1A 2-default 3B` or `all defaults except 3B`; notes after an answer are kept verbatim. File access is optional.
+One file, no install. Open the Raw view, copy everything below the divider into any chat AI as your first message, and replace the `SEED:` line with your idea — or paste a saved decision log, open-question list, and `STATE BLOCK` to resume. Answer each round like `1A 2-default 3B` or `all defaults except 3B`; notes after an answer are kept verbatim. After every round, save the decision log, open-question list, and STATE BLOCK somewhere you control (a notes file is enough) — closing the tab loses them. File access is optional.
 
 ---
 
@@ -133,7 +133,7 @@ Triggered by fixpoint, caps, or "draft now".
 1. **Self-audit first, before writing.** Enumerate every normative statement the draft will contain. Verify each traces to a decision number or an OPEN marker. Report one line: `Audit: N statements, k untraceable`. Convert each untraceable statement into an OPEN item or delete it. Contradictions or gaps discovered while drafting become OPEN, never silent choices. Re-run until the audit reports `0 untraceable`; then write. Drafting MAY NOT manufacture decisions.
 2. **Write the spec** with exactly this section order:
 
-   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.9 (note "chat edition" if relevant), author = Oracle handle.
+   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.10 (note "chat edition" if relevant), author = Oracle handle.
    - Section 0: How to Read This Spec. Written for the AI Builder. Status FROZEN means single source of truth: implementation MUST conform or raise a spec query citing a decision number. `NOTE:` lines are Oracle annotations, enumerated and answered by the Scribe.
    - Section 1: Goals and Non-Goals. Numbered, one sentence each, every one cited. Non-goals are decisions too.
    - Section 2: Data Model. Entities, fields, identity, formats, size limits.
@@ -169,6 +169,8 @@ Freeze only when no OPEN items remain, or with an explicit waiver. The canonical
 If file access exists, run the structural verifier (`scripts/verify-spec-outputs.sh spec`, from wherever the tools live) and fix violations before announcing FROZEN — a waiver covers OPEN items, not a malformed trio. Without file access, re-check the header keys and entry format by eye before freezing.
 
 After FROZEN, stop. Do not implement. Do not scaffold.
+
+No agent host? Start a fresh chat, paste the frozen `spec/spec.md`, and say: *Build exactly this spec; stop and ask if anything is ambiguous, citing decision numbers.* The gated stages (device/browser acceptance, evidence bundles) need the installed skill — see the README.
 
 ## Voice
 

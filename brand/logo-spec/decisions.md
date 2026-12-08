@@ -2,7 +2,7 @@
 
 Project: The Artifact Method — logo
 Started: 2026-12-07
-Skill version: 0.6.9
+Skill version: 0.6.10
 Completeness history: R1 55% → R2 59% → R3 76% → R4 74% → R5 100% → freeze 100% → D47 refinement 100% → D49 hygiene 100%
 Status: FROZEN
 Decisions: 49 total, 4 OPEN

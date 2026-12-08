@@ -5,6 +5,22 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.10] - 2026-12-08
+
+### Changed
+- Evidence identity: flow `index.json` payloads now carry an `environment`
+  block (tool version; device serial + model for uitap, browser name +
+  version for webtap) and TEST_NOTES prints it; both templates now say
+  harness artifacts are "to be filled by the human reviewer" instead of
+  pre-declaring "none recorded".
+- Proof/on-ramp docs: worked Round-1 excerpt (`examples/round1-excerpt.md`),
+  chat-edition save-as-you-go line and post-FROZEN next step for chat-only
+  users, Flutter Semantics note + sample flow in `docs/uitap.md`, slogan
+  gloss and security-rating note in the README. Repo gains
+  `.github/workflows/selftest.yml` (CI runs the full local sweep incl. the
+  live smoke fixture) and `SECURITY.md`; both are excluded from the skill
+  zip alongside the logo PNGs.
+
 ## [0.6.9] - 2026-12-08
 
 ### Fixed

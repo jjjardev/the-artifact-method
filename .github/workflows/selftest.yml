@@ -1,0 +1,36 @@
+name: selftest
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python3 -m py_compile scripts/*.py tests/*.py
+      - name: Driver and checker selftests
+        run: |
+          python3 scripts/uitap.py selftest
+          python3 scripts/webtap.py selftest
+          python3 scripts/gate-check.py selftest
+          python3 scripts/spec-diff.py selftest
+      - name: Prompt sync and verifier selftest
+        run: |
+          python3 tests/prompt_sync_check.py
+          scripts/verify-spec-outputs.sh selftest
+      - name: Spec fixtures
+        run: |
+          scripts/verify-spec-outputs.sh brand/logo-spec
+          scripts/verify-spec-outputs.sh examples/minimal-spec
+          python3 scripts/spec-diff.py brand/logo-spec
+      - name: Live webtap smoke fixture
+        run: |
+          pip install playwright
+          python3 -m playwright install chromium
+          python3 tests/webtap_smoke.py

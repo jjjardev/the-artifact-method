@@ -7,7 +7,8 @@ with AI agents while a human owns the decisions that matter. The human defines
 intent, freezes a written specification, decides what happens next, and guards
 the gates. Agents do the implementation, the audits, the deployment mechanics,
 and the device testing. It has been used to build and upgrade projects for
-jjjardev. The push is the payment; the sweep is the price.
+jjjardev. The push is the payment; the sweep is the price (publish only after
+the full pre-push sweep passes).
 
 **Who it is for:** a solo developer (or solo founder) working with an agent,
 who doesn't write most of the code but can judge the result hands-on and
@@ -42,7 +43,8 @@ listing elsewhere, ignore it; it points at a deleted repo.
 then say: **`interview me for a spec: <your idea>`**. Answer the forced-choice
 rounds, clear the `NOTE:` lines, freeze, and give the one-shot brief. Budget
 an evening for your first frozen spec (rounds of 15–30 quick questions; later
-specs are faster). Start a **fresh agent session** after installing — hosts
+specs are faster). What the first minutes look like:
+[`examples/round1-excerpt.md`](examples/round1-excerpt.md). Start a **fresh agent session** after installing — hosts
 discover skills at session start — and if Round 1 shows no
 `Context completeness: <nn>%` meter, the skill didn't load: invoke it
 explicitly (e.g. `/the-artifact-method` in opencode) or reinstall. For a feel:
@@ -123,7 +125,10 @@ Node first.
 
 Canonical listing: https://www.skills.sh/jjjardev/the-artifact-method. An older
 skills.sh listing is stale: its repo was deleted and its install command no
-longer works.
+longer works. If the installer shows a security rating for the skill, review
+its linked report before proceeding; the skill is markdown plus local
+scripts, and the drivers send nothing anywhere except the adb/browser
+actions you invoke.
 
 Stages 0/1 (interview, draft, review, freeze) are built into this skill.
 Install one folder and the whole pipeline is available.
@@ -185,7 +190,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.9) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.10) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -282,12 +287,14 @@ Same verb names, some different semantics (`wait` presence vs visibility,
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.9). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.10). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a
 public, metered write-up of a separate project is still to be written. §14 of
-`The_Artifact_Method.md` holds the anchors.
+`The_Artifact_Method.md` holds the anchors. Ran a separate project
+end-to-end with TAM and metered it? Issues and PRs are welcome — an
+independent case is the proof this method still owes its readers.
 
 ## Support
 

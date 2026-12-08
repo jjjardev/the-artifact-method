@@ -66,7 +66,7 @@ import time
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -1835,9 +1835,11 @@ def _failed_entry(number, argv):
             "exit": 2, "duration_s": 0.0, "dir": f"step-{number:02d}"}
 
 
-def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
+def write_flow_summary(root, index, steps_total, duration, flow_path, serial, env=None):
     payload = {
         "flow": flow_path,
+        "environment": env or {"tool": f"uitap {VERSION}",
+                               "serial": serial or "default"},
         "serial": serial or "default",
         "steps_total": steps_total,
         "steps_run": len(index),
@@ -1863,9 +1865,11 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
         "",
         f"Flow: `{md_cell(os.path.basename(str(flow_path)))}`",
         f"Device: `{serial or 'default'}`",
+        "Environment: `" + md_cell(", ".join(
+            f"{k}={v}" for k, v in payload["environment"].items() if v is not None)) + "`",
         f"Verdict: {verdict} | {payload['duration_s']}s | {payload['ts']}",
         "",
-        "Harness artifacts: none recorded (adb + uiautomator).",
+        "Harness artifacts: to be filled by the human reviewer (adb + uiautomator).",
         "",
         "| # | Command | Exit | Duration (s) | Evidence | Error |",
         "|---|---|---|---|---|---|",
@@ -1881,7 +1885,7 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial):
         fh.write("\n".join(lines))
 
 
-def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, log, line, log_line):
+def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, log, line, log_line, env=None):
     """Write the step receipt + flow summary for an early (pre-run) failure."""
     failed = _failed_entry(number, argv)
     failed["error"] = reason
@@ -1892,7 +1896,7 @@ def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, lo
     except OSError:
         pass
     try:
-        write_flow_summary(root, [failed], total, time.time() - started, flow_file, serial)
+        write_flow_summary(root, [failed], total, time.time() - started, flow_file, serial, env=env)
     except OSError as exc:
         print(f"warning: flow summary failed: {exc}", file=sys.stderr)
     print(f"{line} | evidence: {root}")
@@ -1913,6 +1917,8 @@ def cmd_flow(args, serial, log):
     except OSError as exc:
         raise AdbError(f"cannot create evidence dir {root!r}: {exc}")
     started = time.time()
+    env = {"tool": f"uitap {VERSION}", "serial": serial or "default",
+           "device_model": None}
     try:
         steps = load_flow(args.file)
     except AdbError as exc:
@@ -1920,7 +1926,7 @@ def cmd_flow(args, serial, log):
         print(f"ERROR: {reason}", file=sys.stderr)
         return _flow_fail(root, 1, [], reason, 1, started, args.file, serial, log,
                           "flow FAILED (invalid flow file)",
-                          "flow FAILED (invalid flow file)")
+                          "flow FAILED (invalid flow file)", env=env)
     # Pre-flight: validate EVERY step before executing any of them, so a
     # typo in step 9 cannot run steps 1-8 (with side effects) first.
     # Argparse's own error text is captured and discarded: it echoes raw
@@ -1954,17 +1960,22 @@ def cmd_flow(args, serial, log):
             return _flow_fail(root, number, argv, reason, len(steps), started,
                               args.file, serial, log,
                               f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)",
-                              f"flow FAILED at step {number} (invalid step)")
+                              f"flow FAILED at step {number} (invalid step)", env=env)
         parsed_steps.append((argv, step_args))
     try:
         serial = resolve_serial(serial)
+        env["serial"] = serial or "default"
+        try:
+            env["device_model"] = (adb(serial, ["shell", "getprop", "ro.product.model"]) or "").strip() or None
+        except Exception:
+            pass
     except AdbError as exc:
         reason = redact_text(f"cannot resolve device: {exc}")
         print(f"ERROR: {reason}", file=sys.stderr)
         return _flow_fail(root, 1, [], reason, len(steps), started, args.file,
                           serial, log,
                           f"flow FAILED at step 1 of {len(steps)} (0/1 run steps passed)",
-                          "flow FAILED (cannot resolve device)")
+                          "flow FAILED (cannot resolve device)", env=env)
     index = []
     rc_total = 0
     for number, (argv, step_args) in enumerate(parsed_steps, 1):
@@ -2026,7 +2037,7 @@ def cmd_flow(args, serial, log):
             break
     try:
         write_flow_summary(root, index, len(steps),
-                           time.time() - started, args.file, serial)
+                           time.time() - started, args.file, serial, env=env)
     except OSError as exc:
         print(f"warning: flow summary failed: {exc}", file=sys.stderr)
     passed = sum(1 for e in index if e["exit"] == 0)

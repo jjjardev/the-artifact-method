@@ -55,6 +55,23 @@ python3 scripts/uitap.py flow acceptance.json           # full sequence, one dev
 python3 scripts/uitap.py -s emulator-5554 --verbose find "In your list"
 ```
 
+Flutter note: the driver sees only what Flutter exposes to the accessibility
+tree — `Semantics(label: ...)` / `tooltip:` on icon buttons and real text
+widgets. Unlabeled icon buttons are invisible to label selectors (use `--xy`
+coordinates for those, and re-dump after navigation). Merged semantics can
+concatenate sibling labels; prefer `--exact` or `--nth` when a row's labels
+collide.
+
+Sample flow (`acceptance.json`):
+
+```json
+[
+  {"cmd": "tap", "label": "Add plant", "expect": "New plant"},
+  {"cmd": "text", "into": "Name", "value": ["Fern"]},
+  {"cmd": "tap", "label": "Save", "expect": "Plants"}
+]
+```
+
 `flow` runs a JSON step list (`[{"cmd": "tap", "label": "Save"}, ...]`), writes
 per-step evidence under `.uitap/evidence/flow-*/`, aborts on the first failing
 step, and is documented by `python3 scripts/uitap.py flow --help`.

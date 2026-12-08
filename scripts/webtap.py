@@ -103,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.4"
+VERSION = "0.2.5"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -2364,9 +2364,10 @@ def load_flow(path):
     return data
 
 
-def write_flow_summary(root, index, steps_total, duration, flow_path):
+def write_flow_summary(root, index, steps_total, duration, flow_path, env=None):
     payload = {
         "flow": flow_path,
+        "environment": env or {"tool": f"webtap {VERSION}"},
         "steps_total": steps_total,
         "steps_run": len(index),
         "passed": sum(1 for e in index if e["exit"] == 0),
@@ -2392,9 +2393,11 @@ def write_flow_summary(root, index, steps_total, duration, flow_path):
         "# Web acceptance notes",
         "",
         f"Flow: `{md_cell(os.path.basename(str(flow_path)))}`",
+        "Environment: `" + md_cell(", ".join(
+            f"{k}={v}" for k, v in payload["environment"].items() if v is not None)) + "`",
         f"Verdict: {verdict} | {payload['duration_s']}s | {payload['ts']}",
         "",
-        "Harness artifacts: none recorded (browser driver).",
+        "Harness artifacts: to be filled by the human reviewer (browser driver).",
         "",
         "| # | Command | Exit | Duration (s) | Evidence | Error |",
         "|---|---|---|---|---|---|",
@@ -2410,7 +2413,7 @@ def write_flow_summary(root, index, steps_total, duration, flow_path):
         fh.write("\n".join(lines))
 
 
-def _flow_fail(s, root, failed, total, started, flow_file, verdict):
+def _flow_fail(s, root, failed, total, started, flow_file, verdict, env=None):
     """Write the step receipt + flow summary for an early (pre-run) failure."""
     os.makedirs(os.path.join(root, f"step-{failed['step']:02d}"), exist_ok=True)
     try:
@@ -2421,7 +2424,7 @@ def _flow_fail(s, root, failed, total, started, flow_file, verdict):
         pass
     if s.cfg.get("evidence_enabled", True):
         try:
-            write_flow_summary(root, [failed], total, time.time() - started, flow_file)
+            write_flow_summary(root, [failed], total, time.time() - started, flow_file, env=env)
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
     where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
@@ -2441,6 +2444,11 @@ def cmd_flow(args, s):
     except OSError as exc:
         raise WebtapError(f"cannot create evidence dir {root!r}: {exc}")
     started = time.time()
+
+    def _env():
+        return {"tool": f"webtap {VERSION}", "browser": s.cfg.get("browser"),
+                "browser_version": getattr(getattr(s, "_browser", None), "version", None)}
+
     try:
         steps = load_flow(args.file)
     except WebtapError as exc:
@@ -2449,7 +2457,7 @@ def cmd_flow(args, s):
                   "dir": "step-01", "error": reason}
         print(f"ERROR: {reason}", file=sys.stderr)
         return _flow_fail(s, root, failed, 1, started, args.file,
-                          "flow FAILED (invalid flow file)")
+                          "flow FAILED (invalid flow file)", env=_env())
     # Pre-flight: validate EVERY step before executing any of them (and
     # before prime() navigates anywhere), so a typo in step 9 cannot run
     # steps 1-8 first. Argparse error text is captured/discarded: it echoes
@@ -2485,7 +2493,8 @@ def cmd_flow(args, s):
                       "exit": 2, "duration_s": 0.0, "dir": f"step-{number:02d}",
                       "error": reason}
             return _flow_fail(s, root, failed, len(steps), started, args.file,
-                              f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)")
+                              f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)",
+                              env=_env())
         parsed_steps.append((argv, step_args))
     first = steps[0].get("cmd") if isinstance(steps[0], dict) else None
     if str(first).strip().lower().replace("_", "-") not in ("goto", "url", "title"):
@@ -2499,7 +2508,7 @@ def cmd_flow(args, s):
             failed = {"step": 1, "cmd": "?", "argv": [], "exit": 2, "duration_s": 0.0,
                       "dir": "step-01", "error": reason}
             return _flow_fail(s, root, failed, len(steps), started, args.file,
-                              "flow FAILED (cannot prime browser)")
+                              "flow FAILED (cannot prime browser)", env=_env())
     index = []
     rc_total = 0
     for number, (argv, step_args) in enumerate(parsed_steps, 1):
@@ -2593,7 +2602,7 @@ def cmd_flow(args, s):
             break
     if s.cfg.get("evidence_enabled", True):
         try:
-            write_flow_summary(root, index, len(steps), time.time() - started, args.file)
+            write_flow_summary(root, index, len(steps), time.time() - started, args.file, env=_env())
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
     passed = sum(1 for e in index if e["exit"] == 0)

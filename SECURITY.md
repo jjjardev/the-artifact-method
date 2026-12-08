@@ -1,0 +1,29 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please report suspected vulnerabilities privately via
+[GitHub Security Advisories](https://github.com/jjjardev/the-artifact-method/security/advisories/new)
+instead of opening a public issue. Include the affected file/verb, a
+minimal reproduction (redact any real secrets — use placeholder values),
+and the impact you expect. Response is best-effort from a solo maintainer.
+
+## Scope notes for reviewers
+
+TAM is markdown plus local Python drivers; nothing phones home except the
+actions you invoke (`adb`, the Playwright browser). The credential-bearing
+surfaces are known and documented in the repo rather than newly
+discovered:
+
+- `.webtap/state.json` holds browser cookies/localStorage — treat it as
+  credential material; gitignore `.webtap/` and `.uitap/`
+  (see `assets/AGENTS.template.md`).
+- Flow JSON files are executable code: they can tap, type, and make raw
+  HTTP requests through the browser session. Never run an untrusted flow
+  file; review flows like code.
+- Evidence receipts and screenshots are release artifacts — scrub before
+  sharing; redaction covers argv/text/query secrets, not secrets visible
+  in a screenshot.
+
+Version pinning: install from a tagged release (or `npx skills add` with
+the version you reviewed) rather than tracking `main`.
