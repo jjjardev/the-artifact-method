@@ -48,7 +48,7 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   required for `confirm()`-gated submits. The raw `http` verb checks
   HTTP-level expectations (e.g. a CSRF-less POST expecting 419) through the
   browser context: redirects unfollowed by default, `--expect-status`/
-  `--expect-body` gate the exit code. Needs python3 3.9+ and
+  `--expect-body` gate the exit code. Needs python3 3.10+ and
   `pip install playwright && playwright install chromium`.
 - `.webtap/` is credential material (see AGENTS template): gitignore it.
   Evidence receipts are release-gating artifacts, not logs.

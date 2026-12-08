@@ -172,7 +172,7 @@ prerequisites below — just an agent host or any chat AI.
 
 For the device driver (`scripts/uitap.py`, the Android acceptance step):
 
-- python3 3.9 or newer
+- python3 3.10 or newer
 - `adb` on PATH (Android platform tools), or the `ADB` environment variable
   pointing at the binary
 - a connected Android device or a running emulator (`ANDROID_SERIAL` selects
@@ -180,7 +180,7 @@ For the device driver (`scripts/uitap.py`, the Android acceptance step):
 
 For the web driver (`scripts/webtap.py`, the web acceptance step):
 
-- python3 3.9 or newer
+- python3 3.10 or newer
 - the Playwright Python package: `pip install playwright` and
   `playwright install chromium` (firefox and webkit are also selectable)
 

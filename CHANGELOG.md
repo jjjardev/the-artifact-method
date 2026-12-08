@@ -8,6 +8,10 @@ Keep a Changelog; versioning is semantic.
 ## [0.6.11] - 2026-12-08
 
 ### Fixed
+- CI: Python 3.9 builds no longer exist in the setup-python manifest for
+  any current runner image (3.9 is EOL), which failed the 3.9 matrix leg.
+  The supported floor is now Python 3.10+ (README/target-bridge updated),
+  the matrix is 3.10 + 3.12, and the runner is pinned to `ubuntu-24.04`.
 - Persona re-test fixes: Method fact ledger no longer claims no CI runs in
   this repo; failed per-step screenshots now warn on stderr (and in the
   uitap log) instead of passing silently and are recorded per step
