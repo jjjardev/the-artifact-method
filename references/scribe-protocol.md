@@ -98,7 +98,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.12,
+  counter, decision count, completeness at draft time, skill version 0.6.13,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item. (In `spec.md` §10 the same items use the template's

@@ -17,13 +17,19 @@ Selectors (used by find, tap, wait, wait-gone, scroll-to):
   --topmost --bottommost --leftmost --rightmost   pick by position
   --timeout S            (wait, wait-gone) seconds, default 20
   --interval S           polling interval, default 1.0 (wait-stable: 1.0)
+  Flutter note: semantics labels often carry suffixes ("Downloads" is
+  "Downloads Tab 2 of 4") — prefer substring or --regex over --exact there;
+  find/tap misses print similar labels as a hint.
 
 Commands:
   dump-labels [selector] [--json]        list matching nodes
   find <selector args>                   print first match, exit 1 on miss
   tap <selector args> | tap X Y | tap --xy X Y
-      [--retry N] [--retry-delay S] [--dry-run]
+      [--retry N] [--retry-delay S] [--dry-run] [--strict] [--no-hide-ime]
       [--expect L [--expect-exact | --expect-regex]] [--expect-timeout S]
+                                         (hides the soft keyboard first,
+                                          like swipe; --strict misses when
+                                          the selector matches >1 node)
   wait <selector args>                   poll until a match exists
   wait-gone <selector args>              poll until no match exists
   wait-stable [--rounds N] [--save FILE] hash a normalized tree signature
@@ -41,7 +47,8 @@ Commands:
                                          DEL, MOVE_END, DPAD_UP, ... or a number
   swipe up|down|left|right [--distance P] [--duration MS] [--no-hide-ime]
   swipe X1 Y1 X2 Y2 [--duration MS]
-  shot <name>                            screenshot to <name>.png
+  shot <name> [--scale 0..1]             screenshot to <name>.png
+  notifications [--package PKG] [--list] count/list notifications by app
   flow <file.json>                       run a step sequence on one device
   screen                                 physical size and density
   selftest                               internal checks, no device needed
@@ -67,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.5"
+VERSION = "0.3.6"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -136,13 +143,13 @@ LONG_FLAGS = [
     "duration", "length", "max", "direction", "limit", "xy", "json", "tree", "dry-run", "clear",
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle", "button", "text-equals", "text-contains",
-    "count", "attr", "equals",
+    "count", "attr", "equals", "strict", "scale", "list",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
     "rightmost", "json", "tree", "dry-run", "expect-exact", "expect-regex",
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle",
+    "full-page", "network-idle", "strict", "list",
 }
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
                        "text-equals", "text-contains", "equals"}
@@ -390,10 +397,18 @@ def resolve_serial(explicit):
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise AdbError(f"cannot run {ADB}: {exc}")
     serials = []
+    unauthorized = []
     for line in cp.stdout.splitlines()[1:]:
         parts = line.split()
         if len(parts) >= 2 and parts[1] == "device":
             serials.append(parts[0])
+        elif len(parts) >= 2 and parts[1] == "unauthorized":
+            unauthorized.append(parts[0])
+    if not serials and unauthorized:
+        raise AdbError(
+            f"device(s) unauthorized ({', '.join(unauthorized)}); unlock it and "
+            f"accept the USB-debugging prompt on-device, or set ADB_VENDOR_KEYS "
+            f"to the folder holding your adbkey (default ~/.android)")
     if not serials:
         raise AdbError("no devices or emulators found; start one or connect a device")
     if len(serials) > 1:
@@ -426,7 +441,12 @@ def adb(serial, argv, timeout=30, check=True):
         raise AdbError("adb not found or not executable (set the ADB env var if it is not on PATH)")
     if check and cp.returncode != 0:
         detail = (cp.stderr or cp.stdout or "").strip().splitlines()
-        raise AdbError(redact_text(detail[-1]) if detail else "adb command failed")
+        msg = redact_text(detail[-1]) if detail else "adb command failed"
+        if "unauthorized" in msg.lower():
+            msg += (" (device authorization pending: accept the USB-debugging "
+                    "prompt on-device, or set ADB_VENDOR_KEYS=~/.android if "
+                    "your adbkey lives elsewhere)")
+        raise AdbError(msg)
     return cp
 
 
@@ -674,7 +694,12 @@ def clicked_elem(elem, parent, node):
     return tuple(int(g) for g in m.groups())
 
 
-def tap_center(serial, bounds):
+def tap_center(serial, bounds, hide_ime=True):
+    if hide_ime:
+        # With the soft keyboard open, taps at nav-bar coordinates hit keys
+        # (false "tab doesn't respond" app-defect signal). BACK with a
+        # visible keyboard only closes it; --no-hide-ime opts out.
+        _hide_ime_now(serial)
     x1, y1, x2, y2 = bounds
     adb(serial, ["shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)])
     time.sleep(0.6)
@@ -723,6 +748,15 @@ def ime_shown(serial):
     return "mInputShown=true" in (cp.stdout or "")
 
 
+def _hide_ime_now(serial):
+    """BACK-close the soft keyboard if shown (closes only the IME)."""
+    if ime_shown(serial):
+        adb(serial, ["shell", "input", "keyevent", "4"], check=False)
+        time.sleep(0.5)
+        return True
+    return False
+
+
 def gesture_points(w, h, direction, distance=None):
     """Pure swipe geometry, centered on screen; distance applies to both axes."""
     cx, cy = w // 2, h // 2
@@ -740,13 +774,11 @@ def gesture_points(w, h, direction, distance=None):
 
 
 def gesture(serial, direction, distance=None, duration_ms=300, hide_ime=True):
-    if hide_ime and ime_shown(serial):
+    if hide_ime:
         # A swipe over an open software keyboard glide-types (observed six
-        # "to"s in one scroll session). Hide the IME first; a BACK press with a
-        # visible keyboard only closes the keyboard. --no-hide-ime opts out for
-        # apps where BACK has side effects.
-        adb(serial, ["shell", "input", "keyevent", "4"], check=False)
-        time.sleep(0.5)
+        # "to"s in one scroll session). Hide the IME first; --no-hide-ime
+        # opts out for apps where BACK has side effects beyond the IME.
+        _hide_ime_now(serial)
     w, h = screen_size(serial)
     x1, y1, x2, y2 = gesture_points(w, h, direction, distance)
     adb(serial, ["shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(duration_ms)])
@@ -1200,6 +1232,91 @@ def selftest():
         check(os.path.islink(os.path.join(_td2, "latest-flow"))
               and os.readlink(os.path.join(_td2, "latest-flow")) == "flow-y",
               "latest-flow symlink points at the run (uitap)")
+
+    # Beta round 2: IME-safe taps, strict/multi-match, miss hints,
+    # unauthorized guidance, notifications census, shot --scale
+    _calls = []
+    _orig_adb, _orig_ime, _orig_sleep = globals()["adb"], globals()["ime_shown"], time.sleep
+    try:
+        globals()["adb"] = lambda _s, argv, **k: _calls.append(list(argv)) or _NS(
+            returncode=0, stdout="", stderr="")
+        globals()["ime_shown"] = lambda _s: True
+        time.sleep = lambda *_a, **_k: None
+        tap_center("s1", (0, 0, 10, 10))
+        check(any("keyevent" in c for c in _calls)
+              and _calls.index(next(c for c in _calls if "keyevent" in c)) < len(_calls) - 1,
+              "tap hides IME before tapping when keyboard is shown")
+        _calls.clear()
+        tap_center("s1", (0, 0, 10, 10), hide_ime=False)
+        check(not any("keyevent" in c for c in _calls),
+              "tap --no-hide-ime skips the BACK press")
+    finally:
+        globals()["adb"], globals()["ime_shown"], time.sleep = _orig_adb, _orig_ime, _orig_sleep
+    _orig_env4, _orig_tapc = globals()["selector_env"], globals()["tap_center"]
+    try:
+        globals()["selector_env"] = lambda *a, **k: (nodes, parent,
+            [p for p in nodes if Selector(selector_namespace(label="Done")).match(p[1])])
+        globals()["tap_center"] = lambda *a, **k: (0, 0)
+        _ta = build_parser().parse_args(["tap", "Done", "--strict"])
+        _err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(_err):
+            _trc = cmd_tap(_ta, "s1", Logger(None))
+        check(_trc == 1 and "strict" in _err.getvalue(),
+              "tap --strict misses on multiple matches")
+        _ta2 = build_parser().parse_args(["tap", "Done"])
+        _err2 = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(_err2):
+            _trc2 = cmd_tap(_ta2, "s1", Logger(None))
+        check(_trc2 == 0 and "2 matches" in _err2.getvalue(),
+              "tap warns prominently on multiple matches")
+    finally:
+        globals()["selector_env"], globals()["tap_center"] = _orig_env4, _orig_tapc
+    _dl_nodes, _ = parse_tree(SELFTEST_FIXTURE.replace(
+        'text="Done" resource-id="app:id/a"', 'text="Downloads Tab 2 of 4" resource-id="app:id/a"'))
+    check(_similar_labels(_dl_nodes, "Downloads") == ["Downloads Tab 2 of 4"],
+          "miss hints surface suffix-carrying labels")
+    _orig_run3 = subprocess.run
+    try:
+        subprocess.run = lambda *a, **k: _NS(returncode=0, stderr="", stdout=(
+            "List of devices attached\nemulator-1\tunauthorized\n"))
+        try:
+            resolve_serial(None)
+            check(False, "unauthorized-only devices explain ADB_VENDOR_KEYS")
+        except AdbError as _exc:
+            check("ADB_VENDOR_KEYS" in str(_exc),
+                  "unauthorized-only devices explain ADB_VENDOR_KEYS")
+    finally:
+        subprocess.run = _orig_run3
+    _notif_dump = (
+        "NotificationRecord(0x1: pkg=com.example.a userId=0 id=1 key=x)\n"
+        "  icon: Icon(RESOURCE)\n"
+        "NotificationRecord(0x2: pkg=com.example.b userId=0 id=2 key=y)\n"
+        "NotificationRecord(0x3: pkg=com.example.a userId=0 id=3 key=z)\n")
+    check(parse_notification_counts(_notif_dump)
+          == {"com.example.a": 2, "com.example.b": 1},
+          "notification census counts by package")
+    _orig_adb2 = globals()["adb"]
+    try:
+        globals()["adb"] = lambda _s, argv, **k: _NS(returncode=0, stdout=_notif_dump, stderr="")
+        _na = build_parser().parse_args(["notifications", "--package", "com.example.a"])
+        _nout = io.StringIO()
+        with contextlib.redirect_stdout(_nout):
+            _nrc = cmd_notifications(_na, "s1", Logger(None))
+        check(_nrc == 0 and "total: 2" in _nout.getvalue(),
+              "notifications verb filters by package")
+    finally:
+        globals()["adb"] = _orig_adb2
+    import zlib as _zlib
+    _px = bytes((255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 9, 9, 255))
+    _scaled = scale_png(_png_encode(4, 1, [_px]), 0.5)
+    _w = int.from_bytes(_scaled[16:20], "big")
+    _h = int.from_bytes(_scaled[20:24], "big")
+    _idat = b"".join(p for t, p in _png_chunks(_scaled) if t == b"IDAT")
+    _raw = _zlib.decompress(_idat)
+    check(_w == 2 and _h == 1 and _raw[1:5] == _px[0:4],
+          "shot --scale downscales PNG nearest-neighbour")
+    check(_sem_invalid(["shot", "x", "--scale", "2"]), "--scale >1 rejected")
+    check(_sem_invalid(["shot", "x", "--scale", "0"]), "--scale 0 rejected")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -1282,6 +1399,10 @@ def build_parser():
                    help="seconds between attempts")
     t.add_argument("--dry-run", action="store_true",
                    help="resolve but do not tap")
+    t.add_argument("--no-hide-ime", action="store_true",
+                   help="do not BACK-close the soft keyboard before tapping")
+    t.add_argument("--strict", action="store_true",
+                   help="miss (exit 1) when the selector matches more than one node")
     t.add_argument("--expect", default=None,
                    help="verify this label appears after tapping")
     e_mode = t.add_mutually_exclusive_group()
@@ -1338,6 +1459,12 @@ def build_parser():
 
     sh = new_sub("shot", help="screenshot to <name>.png")
     sh.add_argument("name")
+    sh.add_argument("--scale", type=float, default=None, metavar="0..1",
+                    help="downscale factor for a legible, lighter receipt (e.g. 0.5)")
+
+    nt = new_sub("notifications", help="count/list notifications by package (read-only)")
+    nt.add_argument("--package", default=None, help="restrict to one package")
+    nt.add_argument("--list", action="store_true", help="also list record lines")
 
     fl = new_sub(
         "flow", help="run a step sequence on one device",
@@ -1388,6 +1515,33 @@ def cmd_dump_labels(args, serial, log):
     return 0
 
 
+def _similar_labels(nodes, label, limit=5):
+    """Near-miss label hints for MISS diagnostics. Flutter semantics append
+    suffixes ('Downloads Tab 2 of 4'), so an exact miss often means the
+    real label differs by a suffix — surface candidates sharing a token."""
+    if not label:
+        return []
+    toks = [t for t in re.findall(r"[a-z0-9]+", label.lower()) if len(t) >= 4]
+    out = []
+    for _, n in nodes:
+        for cand in (n.text, n.desc):
+            if cand and cand not in out and (
+                    any(t in cand.lower() for t in toks)
+                    or cand.lower().startswith(label.lower()[:4])):
+                out.append(redact_text(cand))
+        if len(out) >= limit:
+            return out
+    return out
+
+
+def _print_similar(nodes, label):
+    sim = _similar_labels(nodes, label)
+    if sim:
+        print(f"similar labels: {sim} (frameworks like Flutter may append "
+              f"suffixes such as 'Tab 2 of 4' — try substring or --regex)",
+              file=sys.stderr)
+
+
 def cmd_find(args, serial, log):
     if not _require_selector(args, "find"):
         if getattr(args, "json", False):
@@ -1395,13 +1549,14 @@ def cmd_find(args, serial, log):
                              ensure_ascii=False))
         return 2
     _warn_id_label(args)
-    _, _, hits = selector_env(serial, Selector(args), verbose=args.verbose)
+    _nodes, _, hits = selector_env(serial, Selector(args), verbose=args.verbose)
     if not hits:
         if args.json:
             print(json.dumps({"error": f"no node matching {Selector(args).describe()}"},
                              ensure_ascii=False))
         args._flow_error = redact_text(f"no node matching {Selector(args).describe()}")
         print(f"MISS: no node matching {Selector(args).describe()}", file=sys.stderr)
+        _print_similar(_nodes, getattr(Selector(args), "label", None))
         log.write("find -> miss")
         return 1
     _, n = hits[0]
@@ -1441,7 +1596,7 @@ def cmd_tap(args, serial, log):
         if args.dry_run:
             print(f"would tap raw ({x},{y})")
             return 0
-        tap_center(serial, (x, y, x, y))
+        tap_center(serial, (x, y, x, y), hide_ime=not getattr(args, "no_hide_ime", False))
         print(f"tapped raw ({x},{y})")
         log.write(f"tap xy ({x},{y})")
         if args.expect:
@@ -1462,7 +1617,7 @@ def cmd_tap(args, serial, log):
         if args.dry_run:
             print(f"would tap raw ({x},{y})")
             return 0
-        tap_center(serial, (x, y, x, y))
+        tap_center(serial, (x, y, x, y), hide_ime=not getattr(args, "no_hide_ime", False))
         print(f"tapped raw ({x},{y})")
         log.write(f"tap xy ({x},{y})")
         if args.expect:
@@ -1480,18 +1635,31 @@ def cmd_tap(args, serial, log):
         print("tap needs a label, X Y, or --xy X Y", file=sys.stderr)
         return 2
     last_reason = ""
+    _narrowed = sel.nth is not None or sel.topmost or sel.bottommost \
+        or sel.leftmost or sel.rightmost
     for attempt in range(1, max(1, args.retry) + 1):
-        _, parent, hits = selector_env(serial, sel, verbose=args.verbose)
+        _nodes, parent, hits = selector_env(serial, sel, verbose=args.verbose)
         if hits:
             elem, n = hits[0]
             bounds = clicked_elem(elem, parent, n)
             x, y = (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
+            if len(hits) > 1 and not _narrowed:
+                if getattr(args, "strict", False):
+                    msg = (f"{len(hits)} matches for {sel.describe()} (strict); "
+                           f"use --nth/--exact or a position flag")
+                    args._flow_error = redact_text(msg)
+                    print(f"MISS: {msg}", file=sys.stderr)
+                    log.write(f"tap {sel.describe()} -> strict miss ({len(hits)} matches)")
+                    return 1
+                print(f"warning: {len(hits)} matches for {sel.describe()}; "
+                      f"tapping first at ({x},{y}) — use --strict/--nth/--exact "
+                      f"to disambiguate", file=sys.stderr)
             if args.dry_run:
                 if args.expect:
                     print("warning: --expect is skipped with --dry-run", file=sys.stderr)
                 print(f"would tap {node_line(n)} at ({x},{y})")
                 return 0
-            tap_center(serial, bounds)
+            tap_center(serial, bounds, hide_ime=not getattr(args, "no_hide_ime", False))
             print(f"tapped {sel.describe()} at ({x},{y})")
             log.write(f"tap {sel.describe()} -> ({x},{y}) attempt {attempt}")
             if args.expect:
@@ -1502,6 +1670,7 @@ def cmd_tap(args, serial, log):
             time.sleep(args.retry_delay)
     args._flow_error = redact_text(last_reason)
     print(f"MISS: {last_reason}", file=sys.stderr)
+    _print_similar(locals().get("_nodes") or [], sel.label)
     log.write(f"tap {sel.describe()} -> miss")
     return 1
 
@@ -1760,7 +1929,110 @@ def cmd_swipe(args, serial, log):
     return 0
 
 
-def screencap(serial, name):
+def _png_chunks(data):
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise AdbError("not a PNG image")
+    pos = 8
+    while pos + 8 <= len(data):
+        length = int.from_bytes(data[pos:pos + 4], "big")
+        ctype = data[pos + 4:pos + 8]
+        yield ctype, data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IEND":
+            break
+
+
+def _png_encode(width, height, rows):
+    """Encode RGBA rows (bytes per row, no filter prefix) as a PNG."""
+    import struct
+    import zlib
+
+    def chunk(ctype, payload):
+        return (struct.pack(">I", len(payload)) + ctype + payload
+                + struct.pack(">I", zlib.crc32(ctype + payload) & 0xFFFFFFFF))
+
+    raw = b"".join(b"\x00" + row for row in rows)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def scale_png(data, scale):
+    """Downscale an 8-bit non-interlaced PNG (types 0/2/4/6) nearest-neighbour.
+    Stdlib-only (zlib); Android screencaps are RGBA8. Returns PNG bytes."""
+    import struct
+    import zlib
+
+    channels = {0: 1, 2: 3, 4: 2, 6: 4}
+    width = height = bitdepth = colortype = interlace = None
+    idat = b""
+    for ctype, payload in _png_chunks(data):
+        if ctype == b"IHDR":
+            (width, height, bitdepth, colortype, _comp, _filt,
+             interlace) = struct.unpack(">IIBBBBB", payload[:13])
+        elif ctype == b"IDAT":
+            idat += payload
+    if width is None or bitdepth != 8 or colortype not in channels or interlace:
+        raise AdbError("unsupported PNG for --scale (need 8-bit non-interlaced screenshot)")
+    try:
+        raw = zlib.decompress(idat)
+    except zlib.error as exc:
+        raise AdbError(f"cannot decode screenshot PNG: {exc}")
+    bpp = channels[colortype]
+    stride = width * bpp
+    rows = []
+    prev = bytearray(stride)
+    pos = 0
+    for _y in range(height):
+        ftype = raw[pos]
+        pos += 1
+        line = bytearray(raw[pos:pos + stride])
+        pos += stride
+        if ftype == 1:
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 0xFF
+        elif ftype == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif ftype == 3:
+            for i in range(stride):
+                left = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + (left + prev[i]) // 2) & 0xFF
+        elif ftype == 4:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pred = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pred) & 0xFF
+        elif ftype != 0:
+            raise AdbError("unsupported PNG filter type")
+        rows.append(bytes(line))
+        prev = line
+    out_w = max(1, round(width * scale))
+    out_h = max(1, round(height * scale))
+    out_rows = []
+    for oy in range(out_h):
+        src = rows[min(height - 1, int(oy / scale))]
+        row = bytearray()
+        for ox in range(out_w):
+            sx = min(width - 1, int(ox / scale)) * bpp
+            px = src[sx:sx + bpp]
+            if colortype == 6:
+                row += px
+            elif colortype == 2:
+                row += px + b"\xff"
+            elif colortype == 4:
+                row += bytes((px[0], px[0], px[0], px[1]))
+            else:
+                row += bytes((px[0], px[0], px[0], 255))
+        out_rows.append(bytes(row))
+    return _png_encode(out_w, out_h, out_rows)
+
+
+def screencap(serial, name, scale=None):
     """Capture the screen to <name>.png, creating parent dirs. Returns the path.
 
     Bytes are captured before the file is opened, so a failed/timeout capture
@@ -1789,18 +2061,67 @@ def screencap(serial, name):
         raise AdbError("screencap failed")
     if not (cp.stdout or b"").startswith(b"\x89PNG\r\n\x1a\n"):
         raise AdbError("screencap produced no valid PNG image")
+    data = cp.stdout or b""
+    if scale is not None:
+        data = scale_png(data, scale)  # before opening the file: no truncated PNG
     try:
         with open(path, "wb") as fh:
-            fh.write(cp.stdout or b"")
+            fh.write(data)
     except OSError as exc:
         raise AdbError(f"cannot write screenshot {path!r}: {exc}")
     return path
 
 
 def cmd_shot(args, serial, log):
-    path = screencap(serial, args.name)
+    path = screencap(serial, args.name, scale=getattr(args, "scale", None))
     print(f"saved {path}")
     log.write(f"shot {path}")
+    return 0
+
+
+def parse_notification_counts(text):
+    """Count notification records per package from dumpsys/cmd output.
+    Records start at 'NotificationRecord(... pkg=<pkg> ...' in dumpsys;
+    `cmd notification list` carries the same marker per line."""
+    counts = {}
+    for block in re.split(r"(?=NotificationRecord\()", text or ""):
+        if not block.startswith("NotificationRecord("):
+            continue
+        m = re.search(r"\bpkg=([^\s,]+)", block)
+        if m:
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    return counts
+
+
+def cmd_notifications(args, serial, log):
+    """Read-only notification shade census (count/list by app)."""
+    texts = []
+    for argv in (["shell", "cmd", "notification", "list"],
+                 ["shell", "dumpsys", "notification"]):
+        cp = adb(serial, argv, check=False)
+        if cp.returncode == 0 and (cp.stdout or "").strip():
+            texts.append(cp.stdout or "")
+            if "NotificationRecord(" in texts[-1]:
+                break
+    if not texts:
+        raise AdbError("cannot read notifications (dumpsys unavailable on this device)")
+    counts = parse_notification_counts(texts[0])
+    for extra in texts[1:]:
+        for pkg, n in parse_notification_counts(extra).items():
+            counts[pkg] = max(counts.get(pkg, 0), n)
+    if getattr(args, "package", None):
+        counts = {k: v for k, v in counts.items() if k == args.package}
+    total = sum(counts.values())
+    if getattr(args, "list", False):
+        shown = 0
+        for line in texts[0].splitlines():
+            if "NotificationRecord(" in line and shown < 100:
+                print(redact_text(line.strip()[:160]))
+                shown += 1
+    print(f"notifications total: {total}")
+    for pkg in sorted(counts, key=lambda p: (-counts[p], p)):
+        print(f"  {pkg}: {counts[pkg]}")
+    log.write(f"notifications -> {total}")
     return 0
 
 
@@ -1864,6 +2185,9 @@ def validate_step_semantics(args):
         raise AdbError("--into must not be empty")
     if cmd == "shot" and not getattr(args, "name", None):
         raise AdbError("shot name must not be empty")
+    if cmd == "shot" and getattr(args, "scale", None) is not None \
+            and not (0 < args.scale <= 1):
+        raise AdbError("--scale must be in (0, 1]")
     if cmd == "tap" and getattr(args, "target", None) \
             and " ".join(args.target).startswith("-"):
         raise AdbError("tap label must not start with '-' (it would parse as a flag)")
@@ -2236,6 +2560,7 @@ DISPATCH = {
     "key": cmd_key,
     "swipe": cmd_swipe,
     "shot": cmd_shot,
+    "notifications": cmd_notifications,
     "screen": cmd_screen,
     "flow": cmd_flow,
 }

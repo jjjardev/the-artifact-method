@@ -5,7 +5,20 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.13] - 2026-12-10
+
 ### Added
+- Android driver beta round (uitap, all findings re-verified first): `tap`
+  hides the soft keyboard first like `swipe` does (opt out `--no-hide-ime`),
+  making nav-bar taps stop hitting keys; `--strict` turns multi-match taps
+  into a miss and non-strict multi-matches warn with count + chosen bounds;
+  `find`/`tap` misses print similar labels (Flutter suffixes like
+  `Tab 2 of 4` break `--exact`); unauthorized devices get explicit guidance
+  (`ADB_VENDOR_KEYS`, on-device prompt) instead of "no devices found"; new
+  read-only `notifications` verb counts/lists shade entries by package;
+  `shot --scale` downscales receipts with a stdlib PNG codec. Docs state
+  scroll direction is the finger direction with a centered start.
+
 - Web driver beta-feedback round (all findings re-verified against the tree
   before fixing): `upload` verb (file input via `--into`/`--id`/`--role`,
   flow `files` list), `assert` verb (`--text-equals`/`--text-contains`/
@@ -31,6 +44,13 @@ Keep a Changelog; versioning is semantic.
   coverage, the Artifact Law's swarm-brief exception (~10-line tasking
   briefs), and evidence-home guidance in the target bridge (keep bundles
   outside the repo, attach at Stage 9, commit no screenshots).
+- Android-review process clarifications: swarm briefs demand gate-check-ready
+  findings (`id|class|author|gate|evidence|decision`, markdown table accepted
+  directly) and deconflict overlapping axes; legacy single-file specs keep
+  manual amendment discipline with the layout scripts explicitly N/A; Stage 9
+  format is project-defined (mirror the previous release, ask which signing
+  standard); build-daemon hygiene for small hosts; artifact-accumulation/
+  indexing guidance; per-stage metering note for evidence bundles.
 
 ## [0.6.12] - 2026-12-10
 

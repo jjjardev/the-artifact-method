@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.12
+  version: 0.6.13
   author: jjjardev
 ---
 
@@ -96,7 +96,9 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
 4. Artifact Law: context lives in files (spec, AGENTS.md, skills). A prompt
    longer than two sentences is a smell — except swarm tasking briefs, which
    need axis + scope + output format (~10 lines) to partition work without
-   overlap; that is tasking, not a spec smuggled into a prompt.
+   overlap; that is tasking, not a spec smuggled into a prompt. Artifacts
+   accumulate too: index and archive stage histories periodically — an
+   ever-growing history wall in AGENTS.md is context tax on every session.
 5. Freeze Law: the contract is frozen before Stage 2 and before release.
    Amendments are deliberate and attributed; a build never starts from a draft.
    Before re-freezing, `scripts/spec-diff.py --since <last>` must show the
@@ -119,9 +121,14 @@ working as owned.
   `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`.
 - One-shot: "create this application from <SPEC>; do not push it yet"
 - Audit swarm: "scan the codebase for anomalies/bugs/needed adjustments; use 2
-  read-only subagents"
+  read-only subagents". Partition axes explicitly in the brief (scope +
+  output format, ~10 lines) and deconflict lenses that overlap in practice
+  ("design: UX only — ignore code-level wrongs except as a cross-reference")
+  so two agents don't independently file the same finding. Demand findings
+  in gate-check-ready shape directly in the brief (see Gates below) —
+  reformatting prose findings mid-flow is where the gate gets skipped.
 - Design swarm: "review the design/UI/UX for where it can be better overall;
-  use subagents"
+  use subagents" (same schema/deconfliction rules as the audit brief)
 - Target test: "start testing the app" (load `references/target-bridge.md` first)
 - Fix: "diagnose and fix it" (with the user-observed symptom)
 - Release: "bump to <version>, create a release with description notes, attach
@@ -153,7 +160,11 @@ pinned as acceptance: run Stages 4/5 (swarm audit/design on the current
 code), treat each reproduced finding as a scoped fix item, and verify with
 Stage 7 flows. Freeze Law governs new builds; brownfield fixes cite the
 finding/repro instead of a decision number. If the work grows new behavior,
-that part re-enters at Stage 0/1.
+that part re-enters at Stage 0/1. On legacy single-file specs (dated
+in-place amendments), that discipline stays manual — the layout scripts
+(`verify-spec-outputs.sh`, `spec-diff.py`) target the three-file `spec/`
+layout and are N/A unless the spec is migrated; say so rather than forcing
+the layout.
 
 ## Gates & evidence rules
 
@@ -166,6 +177,18 @@ that part re-enters at Stage 0/1.
 - CLI projects: no device profile; the evidence bundle is golden files, an
   exit-code table, and TEST_NOTES.md.
 - Record open loops honestly (what was not tested, not metered, not secured).
+  Where the host exposes metering, record per-stage token/time spend in the
+  evidence bundle (Method §11 template); "not metered" is the honest entry
+  when it doesn't.
+- Stage 9 format is project-defined: mirror the previous release's asset
+  set, naming, and signing first — if none exists, record the chosen format
+  in AGENTS.md at first release, including which signing standard the
+  project uses (release-signed, or standardized debug where that is the
+  project's established practice). Ask; never assume the ceremony.
+- Build hygiene on small hosts: stop build daemons after compiles (e.g.
+  Gradle `--stop`; bracket patterns like `[G]radleDaemon` for `pkill`) and
+  verify none survive an interrupted build; reuse built artifacts instead
+  of rebuilding unchanged code.
 - A frozen contract and empty (or waived) open questions are the precondition
   for Stage 2; re-check them at the pre-push sweep.
 - Before auto-accepting swarm findings, run `scripts/gate-check.py` on the
@@ -179,6 +202,11 @@ that part re-enters at Stage 0/1.
   receipt in its own right — stronger than a class lookup; gate-check
   remains the required check when auto-accept rests on class coverage
   rather than execution.
+- Gate-check-ready finding shape (demand it verbatim in swarm briefs;
+  markdown tables with these headers are accepted directly, no JSON
+  reformatting needed): columns `id | class | author | gate | evidence |
+  decision`, e.g. `F1 | Omission | audit-swarm-1 | Stage 3 use | test
+  output | fix`.
 
 ## Target bridge (optional, lean)
 

@@ -17,10 +17,26 @@ OS, not to the app: `uiautomator dump` reads the accessibility tree, and
 - Reliability: taps land on the nearest clickable ancestor (the labeled node is
   often not the one that accepts the tap), `--retry` for animated screens,
   `--dry-run` to author safely, `--expect` to assert the next screen, transient
-  uiautomator errors tolerated while polling, and gestures hide the open
-  keyboard first (opt out with `--no-hide-ime` on swipe and scroll-to;
+  uiautomator errors tolerated while polling, and taps/gestures hide the open
+  keyboard first (opt out with `--no-hide-ime` on tap, swipe, and scroll-to;
   `wait`/`wait-gone` fail fast on fatal device errors instead of polling to
   timeout, while `wait-stable` polls to its timeout on dump failures).
+- Multiple matches: substring selectors take the first match — `tap` warns
+  prominently with the match count and chosen coordinates, and `--strict`
+  turns ambiguity into a miss (exit 1) instead of tapping whichever card or
+  button came first. Prefer `--exact`/`--nth`/position flags when a label
+  word (e.g. "Watchlist") also appears inside other controls' labels.
+- Miss hints: `find`/`tap` misses list similar labels. Flutter semantics
+  append suffixes (`Downloads` is really `Downloads Tab 2 of 4`), which
+  breaks `--exact`; substring or `--regex` is the reliable form there.
+- Scroll direction is the *finger* direction: `scroll-to --direction up`
+  (default) swipes up and reveals content below; `down` reveals content
+  above. Swipes start at screen center — starting a swipe on a fixed
+  header is a no-op, so ensure the center is inside the scrollable.
+- `unauthorized` devices: the driver says so explicitly — unlock the device,
+  accept the USB-debugging prompt, or set `ADB_VENDOR_KEYS=~/.android` if
+  your `adbkey` lives elsewhere. `notifications` counts/lists shade entries
+  by package so "0 completion notifications" is checkable in-contract.
 - Exit codes: 0 hit or success, 1 miss or timeout, 2 device or usage error.
 - Traps found in testing: label matching is substring based, so a tap on
   "Allow" can hit the dialog title first (use `--exact` or coordinates); the
@@ -49,7 +65,8 @@ python3 scripts/uitap.py text --into "Search title or artist" --no-settle "solo"
 python3 scripts/uitap.py clear
 python3 scripts/uitap.py key BACK
 python3 scripts/uitap.py swipe up --distance 900
-python3 scripts/uitap.py shot 07_tracker
+python3 scripts/uitap.py shot 07_tracker --scale 0.5   # lighter receipt PNG
+python3 scripts/uitap.py notifications --package com.example.app
 python3 scripts/uitap.py flow acceptance.json           # full sequence, one device
 python3 scripts/uitap.py -s emulator-5554 --verbose find "In your list"
 ```

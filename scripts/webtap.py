@@ -110,7 +110,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.7"
+VERSION = "0.2.8"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -558,13 +558,13 @@ LONG_FLAGS = [
     "duration", "length", "max", "direction", "limit", "xy", "json", "tree", "dry-run", "clear",
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle", "button", "text-equals", "text-contains",
-    "count", "attr", "equals",
+    "count", "attr", "equals", "strict", "scale", "list",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
     "rightmost", "json", "tree", "dry-run", "expect-exact", "expect-regex",
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle",
+    "full-page", "network-idle", "strict", "list",
 }
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
                        "text-equals", "text-contains", "equals"}
