@@ -97,6 +97,8 @@ def main():
              "form": ["a=1", "b=2"],
              "expect_status": 200, "expect_body": "VOIDED"},
             {"cmd": "http", "url": base + "/redir", "expect_status": 302},
+            {"cmd": "swipe", "direction": "down", "distance": 300},
+            {"cmd": "assert", "label": "Void payslip", "text_contains": "Void"},
         ]
         with tempfile.TemporaryDirectory() as td:
             flow_path = Path(td) / "flow.json"
@@ -140,7 +142,7 @@ def main():
                         failures.append(f"index.json verdict wrong: passed="
                                         f"{index.get('passed')} failed={index.get('failed')}")
                     notes = (root / "TEST_NOTES.md").read_text(encoding="utf-8")
-                    if "passed 11/11 steps" not in notes:
+                    if "passed 13/13 steps" not in notes:
                         failures.append("TEST_NOTES.md does not record the passing verdict")
                     last = json.loads(
                         (Path(td) / ".webtap" / "last.json").read_text(encoding="utf-8"))

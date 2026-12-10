@@ -72,5 +72,7 @@ Sample flow (`acceptance.json`):
 ```
 
 `flow` runs a JSON step list (`[{"cmd": "tap", "label": "Save"}, ...]`), writes
-per-step evidence under `.uitap/evidence/flow-*/`, aborts on the first failing
-step, and is documented by `python3 scripts/uitap.py flow --help`.
+per-step evidence under `.uitap/evidence/flow-*/` (with a `latest-flow`
+symlink at the newest run), aborts on the first failing step, and is
+documented by `python3 scripts/uitap.py flow --help` plus the shared step
+reference in [docs/flow.md](flow.md).

@@ -135,7 +135,8 @@ LONG_FLAGS = [
     "serial", "retry", "retry-delay", "expect-timeout", "distance",
     "duration", "length", "max", "direction", "limit", "xy", "json", "tree", "dry-run", "clear",
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle",
+    "full-page", "network-idle", "button", "text-equals", "text-contains",
+    "count", "attr", "equals",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
@@ -143,7 +144,8 @@ BOOL_FLAGS = {
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle",
 }
-ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body"}
+ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
+                       "text-equals", "text-contains", "equals"}
 
 
 _FLAG_PREFERENCE = {
@@ -1191,6 +1193,13 @@ def selftest():
               "scroll-to miss records _flow_error (uitap)")
     finally:
         globals()["selector_env"] = _orig_env3
+    with tempfile.TemporaryDirectory() as _td2:
+        _root2 = os.path.join(_td2, "flow-y")
+        os.makedirs(_root2)
+        _point_latest(_root2)
+        check(os.path.islink(os.path.join(_td2, "latest-flow"))
+              and os.readlink(os.path.join(_td2, "latest-flow")) == "flow-y",
+              "latest-flow symlink points at the run (uitap)")
     print(f"selftest ok ({checks} checks)")
 
 
@@ -1342,6 +1351,7 @@ def build_parser():
             "\"note\"/\"comment\" keys are ignored. Shot names and --save paths\n"
             "are confined (basename) to the step's evidence directory.\n"
             "Treat flow files as executable code: review before running (SECURITY.md).\n"
+            "Full step reference: docs/flow.md in the skill folder.\n"
             "Note wait/scroll-to/--id semantics differ from webtap (SKILL parity table).\n"
             "Raw taps use \"xy\": {\"cmd\": \"tap\", \"xy\": [540, 1200]}.\n\n"
             "example:\n"
@@ -1972,6 +1982,17 @@ def _failed_entry(number, argv):
             "exit": 2, "duration_s": 0.0, "dir": f"step-{number:02d}"}
 
 
+def _point_latest(root):
+    """Point <evidence_dir>/latest-flow at this run (human reviewer aid)."""
+    try:
+        link = os.path.join(os.path.dirname(root), "latest-flow")
+        if os.path.islink(link) or os.path.isfile(link):
+            os.unlink(link)
+        os.symlink(os.path.basename(root), link)
+    except OSError:
+        pass
+
+
 def write_flow_summary(root, index, steps_total, duration, flow_path, serial, env=None):
     payload = {
         "flow": flow_path,
@@ -2036,6 +2057,7 @@ def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, lo
         write_flow_summary(root, [failed], total, time.time() - started, flow_file, serial, env=env)
     except OSError as exc:
         print(f"warning: flow summary failed: {exc}", file=sys.stderr)
+    _point_latest(root)
     print(f"{line} | evidence: {root}")
     log.write(log_line)
     return 2
@@ -2195,6 +2217,7 @@ def cmd_flow(args, serial, log):
         failed_at = index[-1]["step"] if index else 0
         verdict = (f"flow FAILED at step {failed_at} of {len(steps)} "
                    f"({passed}/{len(index)} run steps passed)")
+    _point_latest(root)
     print(f"{verdict} | evidence: {root}")
     log.write(verdict)
     return rc_total

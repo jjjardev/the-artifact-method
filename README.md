@@ -202,7 +202,7 @@ locally.
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers (traps, usage, evidence shape) |
+| `docs/` | Human walkthroughs for the two drivers plus `docs/flow.md`, the one-page flow-step reference |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |

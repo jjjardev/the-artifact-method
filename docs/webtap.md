@@ -18,8 +18,18 @@ plus the `playwright` package.
   (`MISS: 2 matches ...; use --nth`), unlike uitap.py which takes the first.
   Documented exceptions: `wait` passes when any match is visible,
   `scroll-to` takes the first match, and `text --into`/`clear --into` pick
-  the first form control among matches. Relative URLs (`goto /x`,
-  `http /void`) need a `base_url` (`.webtap.json` or `WEBTAP_BASE_URL`).
+  the first form control among matches. Note `wait` does not narrow
+  multiple matches for `find`/`tap` — it answers "at least one visible?",
+  while `find`/`tap` count all matches; disambiguate with `--nth` or a
+  position flag. Relative URLs (`goto /x`, `http /void`) need a `base_url`
+  (`.webtap.json` or `WEBTAP_BASE_URL`).
+- Input vocabulary: `upload --into LABEL <file>...` sets files on a file
+  input; `tap --button right` opens context menus; `key` accepts any
+  single character including punctuation (`/`, `?`, `,`); `swipe` sends a
+  CDP touch swipe for mobile handlers (`scroll` remains the wheel).
+- Assertions in-flow: `assert <selector> --text-equals/--text-contains/
+  --count N/--attr NAME --equals VALUE` exits 1 on mismatch with got/want
+  in the receipt — no sidecar probe needed for count/text/attribute checks.
 - Session model: stateless per command with a storage-state file
   (`.webtap/state.json`) so cookies and localStorage survive between
   commands. DOM commands reopen the last visited URL automatically; page
@@ -43,9 +53,12 @@ plus the `playwright` package.
   request; a mismatched `--expect-status`/`--expect-body` exits 1.
 - Evidence: state-changing commands write a screenshot (where meaningful) and
   a JSON receipt to `.webtap/evidence/`; flow runs write `index.json`,
-  `TEST_NOTES.md`, and one
-  evidence directory per step. Console and network activity roll into JSONL
-  logs with query-string secrets redacted.
+  `TEST_NOTES.md`, and one evidence directory per step, with a `latest-flow`
+  symlink pointing at the newest run. Full-page screenshots stitch the page:
+  fixed/sticky chrome may repeat, and idle-hidden chrome is absent — judge
+  chrome from a viewport or `--element` shot, not a full-page capture.
+  Console and network activity roll into JSONL logs with query-string
+  secrets redacted.
 - Exit codes: 0 success, 1 miss/timeout/expect failure, 2 usage or browser
   error. Fatal launch errors (browser not installed) fail fast instead of
   polling.
@@ -68,6 +81,9 @@ python3 scripts/webtap.py http http://localhost:3000/void --method POST --expect
 python3 scripts/webtap.py --headed --browser firefox goto http://localhost:3000/
 python3 scripts/webtap.py console --since 30
 python3 scripts/webtap.py network --filter api/
+python3 scripts/webtap.py upload --into "Import file" ./books.csv
+python3 scripts/webtap.py assert "2 books" --count 2
+python3 scripts/webtap.py doctor   # python/playwright/browser diagnosis
 python3 scripts/webtap.py selftest
 ```
 
@@ -85,6 +101,9 @@ pass: one browser session, per-step evidence, one verdict.
   {"cmd": "wait", "label": "Solo Leveling"}
 ]
 ```
+
+Full step reference (every verb's keys, the generic key→CLI translation,
+upload/assert/swipe steps): [docs/flow.md](flow.md).
 
 A step that clicks through a `confirm()` adds `"dialog": "accept"` (that step
 only); a status-level check is a step like

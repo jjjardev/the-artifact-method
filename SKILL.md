@@ -94,7 +94,9 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
    A gate only covers the failure classes it was built for; check coverage
    first. A finding's own author is not a gate.
 4. Artifact Law: context lives in files (spec, AGENTS.md, skills). A prompt
-   longer than two sentences is a smell.
+   longer than two sentences is a smell — except swarm tasking briefs, which
+   need axis + scope + output format (~10 lines) to partition work without
+   overlap; that is tasking, not a spec smuggled into a prompt.
 5. Freeze Law: the contract is frozen before Stage 2 and before release.
    Amendments are deliberate and attributed; a build never starts from a draft.
    Before re-freezing, `scripts/spec-diff.py --since <last>` must show the
@@ -102,6 +104,13 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
 6. Stop Law: a stage ends when its axis is settled, not when output stops.
 7. Ownership Law: the human owns product decisions: brand, license, scope,
    acceptance.
+
+**Oracle override.** The human may explicitly waive any stage or law for a
+specific step (skip a gate, push before acceptance, rename mid-fix). The
+waiver is deliberate and attributed like a freeze waiver: state it and its
+reason in the project notes or release notes. Agents never invent one —
+an unrecorded bend is a violation, a recorded override is the process
+working as owned.
 
 ## Briefs (canonical short form; keep them pointer-length)
 
@@ -137,6 +146,15 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
    Gate's `verify-spec-outputs.sh` PASS, not just the status line.
 5. Never ship the first artifact. Never push until the pre-push sweep passes.
 
+**Brownfield lane (existing app, no frozen spec).** When the target already
+exists and the work is fixing what's broken, do not fabricate a Stage 0/1
+ceremony. The contract is the audit findings plus the existing test suite
+pinned as acceptance: run Stages 4/5 (swarm audit/design on the current
+code), treat each reproduced finding as a scoped fix item, and verify with
+Stage 7 flows. Freeze Law governs new builds; brownfield fixes cite the
+finding/repro instead of a decision number. If the work grows new behavior,
+that part re-enters at Stage 0/1.
+
 ## Gates & evidence rules
 
 - Zero-issue static analysis is a precondition, not a goal.
@@ -156,7 +174,11 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
   `--help`; it finds the §5 matrix via `$TAM_REFERENCE`, `./`, `../`, or
   beside the script, or pass `--matrix <skill>/The_Artifact_Method.md`): a
   finding whose class no independent gate covers is fixed or deferred,
-  never auto-accepted.
+  never auto-accepted. An executed reproduction (a failing test or flow
+  rerun on the same target, recorded as evidence) is a first-class gate
+  receipt in its own right — stronger than a class lookup; gate-check
+  remains the required check when auto-accept rests on class coverage
+  rather than execution.
 
 ## Target bridge (optional, lean)
 

@@ -178,6 +178,14 @@ neither the installed skill nor file access, the chat edition above is the
 same loop for a general-purpose chat AI: seed → forced-choice rounds →
 draft against the Stage 1 structure below.
 
+**Brownfield lane.** When the target already exists and the work is fixing
+what's broken, do not fabricate a Stage 0/1 ceremony. The contract is the
+audit findings plus the existing test suite pinned as acceptance: run
+Stages 4/5 on the current code, treat each reproduced finding as a scoped
+fix item, verify with Stage 7 flows. Freeze Law governs new builds;
+brownfield fixes cite the finding/repro instead of a decision number. Work
+that grows new behavior re-enters at Stage 0/1.
+
 The interviewer's job is to surface contradictions in the Oracle's answers
 (e.g., "keep it simple" vs. "full feature matrix", resolved via a
 simple/advanced mode toggle).
@@ -376,8 +384,10 @@ the working basis for auto-accept):
 Auto-accept a swarm finding only when an **independent** gate lists its class.
 A finding's own author is not a gate, and "looks obviously fine" is not one
 either: record the evidence (test output, reproduced flow, screenshot) that
-justifies the accept. `scripts/gate-check.py` mechanizes this over a findings
-file.
+justifies the accept. An executed reproduction (failing test or flow rerun
+on the same target) is a first-class gate receipt — stronger than a class
+lookup; `scripts/gate-check.py` mechanizes the class-coverage check over a
+findings file when no execution evidence exists.
 
 ---
 
@@ -400,7 +410,9 @@ These are §2's philosophy turned into decision rules; the terse operative form 
    class coverage before auto-accepting (§13).
 4. **The Artifact Law.** Context lives in files (spec, AGENTS.md, skills), not
    in prompts. A prompt longer than two sentences is a smell: something should
-   have been an artifact.
+   have been an artifact. Exception: swarm tasking briefs need axis + scope +
+   output format (~10 lines) to partition work without overlap — that is
+   tasking, not a spec smuggled into a prompt.
 5. **The Freeze Law.** The contract is frozen before Stage 2 and before
    release; a build never starts from a DRAFT spec or with OPEN questions
    outstanding. The built-in Freeze Gate (`references/scribe-protocol.md`) is the
@@ -413,6 +425,12 @@ These are §2's philosophy turned into decision rules; the terse operative form 
 7. **The Ownership Law.** The human owns every decision without a deterministic
    answer: what to build, in what order, when it's done, what it becomes
    (product-level calls like brand and license are human-only).
+
+**Oracle override.** The human may explicitly waive any stage or law for a
+specific step. The waiver is deliberate and attributed like a freeze waiver:
+stated with its reason in the project notes or release notes. Agents never
+invent one — an unrecorded bend is a violation, a recorded override is the
+process working as owned.
 
 ---
 

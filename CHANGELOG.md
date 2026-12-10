@@ -5,6 +5,33 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+### Added
+- Web driver beta-feedback round (all findings re-verified against the tree
+  before fixing): `upload` verb (file input via `--into`/`--id`/`--role`,
+  flow `files` list), `assert` verb (`--text-equals`/`--text-contains`/
+  `--count`/attribute modes, exit 1 on mismatch), `tap --button
+  right|middle`, CDP touch `swipe`, and a `doctor` verb (python/playwright/
+  browser-binary diagnosis companion to `selftest`). `docs/flow.md` is the
+  one-page flow-step reference both drivers' `flow --help` now point at.
+  Both drivers' flow runs leave a `latest-flow` symlink in the evidence
+  root pointing at the newest run.
+
+### Fixed
+- `key` accepts any single printable character (punctuation like `/ ? ,`
+  and chords like `Control+,` previously rejected), so reader-app shortcuts
+  are drivable in-driver. Full-page screenshot help/docs now caveat that
+  fixed/sticky chrome may repeat or be absent when idle-hidden; docs state
+  `wait` does not narrow multiple matches for `find`/`tap`.
+
+### Changed
+- Process lanes from the same feedback: a brownfield entry path (existing
+  app: contract = audit findings + pinned tests, no fabricated freeze),
+  a named Oracle override for deliberate law waivers, executed reproduction
+  blessed as a first-class gate receipt alongside gate-check's class
+  coverage, the Artifact Law's swarm-brief exception (~10-line tasking
+  briefs), and evidence-home guidance in the target bridge (keep bundles
+  outside the repo, attach at Stage 9, commit no screenshots).
+
 ## [0.6.12] - 2026-12-10
 
 ### Changed

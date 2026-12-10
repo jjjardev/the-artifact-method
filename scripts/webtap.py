@@ -38,7 +38,7 @@ Commands:
                                          the ARIA snapshot text instead
   find <selector args> [--json]          print first match, exit 1 on miss
   tap <selector args> | tap X Y | tap --xy X Y
-      [--retry N] [--retry-delay S] [--dry-run]
+      [--retry N] [--retry-delay S] [--dry-run] [--button left|right|middle]
       [--expect L [--expect-exact | --expect-regex]] [--expect-timeout S]
   wait <selector args> [--timeout S]     poll until visible
   wait-gone <selector args> [--timeout S]  poll until hidden or detached
@@ -48,8 +48,14 @@ Commands:
   scroll up|down|left|right [--pixels N] wheel-scroll the viewport
   text [--into LABEL] [--clear] <value>  fill a field (or the focused one)
   clear [--into LABEL]                   clear a field (or the focused one)
+  upload --into LABEL <file>...          set files on a file input
+  assert <selector args> (--text-equals TEXT | --text-contains TEXT |
+      --count N | --attr NAME --equals VALUE)
+                                         assert text/count/attribute (exit 1)
   key <NAME>                             Enter, Tab, Escape, ArrowDown,
-                                         Control+A, ... (exit 2 if unknown)
+                                         Control+A, /, ? ... (exit 2 if unknown)
+  swipe up|down|left|right [--distance P] [--duration MS]
+                                         touch swipe via CDP (mobile viewports)
   http <url> [--method M] [--header K:V]... [--data TEXT | --form K=V...]
        [--expect-status N] [--expect-body S] [--max-redirects N]
        [--save-body FILE]                raw HTTP request through the browser
@@ -62,6 +68,7 @@ Commands:
                                          recent requests: METHOD url STATUS ms
   flow <file.json>                       run a step sequence in one session
   screen                                 viewport size, dpr, browser
+  doctor                                 diagnose python/playwright/browser
   selftest                               internal checks, no browser needed
   version                                print the tool version
 
@@ -130,11 +137,12 @@ FATAL_HINTS = (
     "target page, context or browser has been closed",
 )
 
-EVIDENCE_VERBS = {"goto", "tap", "text", "clear", "key", "scroll", "scroll-to", "http"}
+EVIDENCE_VERBS = {"goto", "tap", "text", "clear", "key", "scroll", "scroll-to", "http", "upload"}
 
 PRIME_VERBS = {
     "dump-labels", "find", "tap", "wait", "wait-gone", "wait-stable",
     "scroll-to", "scroll", "text", "clear", "key", "shot",
+    "upload", "assert", "swipe",
 }
 
 FLOW_POSITIONAL = {
@@ -153,6 +161,9 @@ FLOW_POSITIONAL = {
     "shot": "name",
     "http": "url",
     "flow": "file",
+    "assert": "label",
+    "upload": ("files",),
+    "swipe": ("direction", "coords"),
 }
 
 SENSITIVE_KEY_RE = re.compile(
@@ -546,7 +557,8 @@ LONG_FLAGS = [
     "serial", "retry", "retry-delay", "expect-timeout", "distance",
     "duration", "length", "max", "direction", "limit", "xy", "json", "tree", "dry-run", "clear",
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle",
+    "full-page", "network-idle", "button", "text-equals", "text-contains",
+    "count", "attr", "equals",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
@@ -554,7 +566,8 @@ BOOL_FLAGS = {
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle",
 }
-ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body"}
+ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
+                       "text-equals", "text-contains", "equals"}
 
 
 _FLAG_PREFERENCE = {
@@ -618,7 +631,7 @@ def redact_argv(argv):
             continue
         if tok == "--":
             for rest in tokens[i + 1:]:
-                out.append("REDACTED" if (cmd == "text" or sensitive_context
+                out.append("REDACTED" if (cmd in ("text", "upload") or sensitive_context
                                           or pending_secret)
                            else _redact_url_token(rest, cmd))
             break
@@ -664,7 +677,7 @@ def redact_argv(argv):
                 i += 1
             i += 1
             continue
-        if cmd == "text" or sensitive_context:
+        if cmd in ("text", "upload") or sensitive_context:
             out.append("REDACTED")
         else:
             out.append(_redact_url_token(tok, cmd))
@@ -705,12 +718,14 @@ def normalize_key(name):
         if piece.lower() in MODIFIER_ALIASES:
             out.append(MODIFIER_ALIASES[piece.lower()])
             continue
-        if len(piece) == 1 and piece.isalnum():
+        if len(piece) == 1:
+            # Any single printable character (letters, digits, punctuation
+            # like / ? , . - = ; ' [ ] \) is a valid key name for Playwright.
             out.append(piece)
             continue
         raise WebtapError(
             f"unknown key {name!r}; use names like Enter, Tab, Escape, "
-            f"ArrowDown, or modifiers like Control+A"
+            f"ArrowDown, single characters like / or ?, or Control+A"
         )
     return "+".join(out)
 
@@ -734,13 +749,19 @@ def step_argv(step):
                           "flow step must be an object with 'cmd'")
     cmd = str(step["cmd"]).strip().lower().replace("_", "-")
     argv = [cmd]
-    positional = FLOW_POSITIONAL.get(cmd)
-    if cmd == "tap" and positional not in step and "target" in step:
-        positional = "target"  # friendly alias for the label positional
+    _pos = FLOW_POSITIONAL.get(cmd)
+    positionals = [_pos] if isinstance(_pos, str) else list(_pos or ())
+    if cmd == "tap" and "label" not in step and "target" in step:
+        positionals = ["target"]  # friendly alias for the label positional
     for key, value in step.items():
         if key == "cmd" or key.startswith("_") or key in ("note", "comment"):
             continue
-        if key == positional:
+        if cmd == "upload" and key == "label" and "into" not in step:
+            # friendly alias: upload's selector is the --into label
+            if value is not None:
+                argv.extend(["--into", str(value)])
+            continue
+        if key in positionals:
             if value is None:
                 raise WebtapError(f"flow step positional {key!r} must not be null")
             if isinstance(value, list):
@@ -1516,7 +1537,7 @@ def write_evidence(s, args, rc, step_dir=None):
             except Exception:
                 shot_ok = False
         safe_args = redact_args(vars(args))
-        for key in ("value", "expect", "expect_body", "data", "form", "header"):
+        for key in ("value", "expect", "expect_body", "data", "form", "header", "files"):
             if safe_args.get(key):
                 safe_args[key] = "REDACTED"
         if safe_args.get("url"):
@@ -1764,7 +1785,7 @@ def cmd_tap(args, s):
         if args.dry_run:
             print(f"would tap raw ({x},{y})")
             return 0
-        s.page.mouse.click(x, y)
+        s.page.mouse.click(x, y, button=getattr(args, "button", "left"))
         s.state_dirty = True
         print(f"tapped raw ({x},{y})")
         if args.expect:
@@ -1777,7 +1798,7 @@ def cmd_tap(args, s):
         if args.dry_run:
             print(f"would tap raw ({x},{y})")
             return 0
-        s.page.mouse.click(x, y)
+        s.page.mouse.click(x, y, button=getattr(args, "button", "left"))
         s.state_dirty = True
         print(f"tapped raw ({x},{y})")
         if args.expect:
@@ -1812,7 +1833,7 @@ def cmd_tap(args, s):
             return 0
         try:
             loc.scroll_into_view_if_needed(timeout=timeout_ms)
-            loc.click(timeout=timeout_ms)
+            loc.click(timeout=timeout_ms, button=getattr(args, "button", "left"))
         except Exception as exc:
             reason = first_line(exc)
             if attempt < attempts and not is_fatal_message(reason):
@@ -1945,6 +1966,146 @@ def cmd_scroll(args, s):
     print(f"scrolled {args.direction} {pixels}px")
     s.log.write(f"scroll {args.direction} {pixels}")
     return 0
+
+
+def gesture_points(w, h, direction, distance=None):
+    """Pure swipe geometry, centered on screen (mirrors uitap.py)."""
+    cx, cy = w // 2, h // 2
+    if direction in ("up", "down"):
+        d = int(distance) if distance is not None else int(h * 0.45)
+        if direction == "up":
+            return cx, cy + d // 2, cx, cy - d // 2
+        return cx, cy - d // 2, cx, cy + d // 2
+    if direction in ("left", "right"):
+        d = int(distance) if distance is not None else int(w * 0.45)
+        if direction == "left":
+            return cx + d // 2, cy, cx - d // 2, cy
+        return cx - d // 2, cy, cx + d // 2, cy
+    raise WebtapError(f"unknown swipe direction {direction!r}")
+
+
+def cmd_swipe(args, s):
+    """Touch swipe via CDP Input.dispatchTouchEvent. Playwright's Python
+    touchscreen API only taps; CDP is the swipe path for touch handlers."""
+    coords = args.coords or []
+    if len(coords) == 1 and coords[0] in ("up", "down", "left", "right"):
+        viewport = s.page.viewport_size or {"width": 1280, "height": 800}
+        x1, y1, x2, y2 = gesture_points(
+            viewport["width"], viewport["height"], coords[0], args.distance)
+    elif len(coords) == 4 and all(str(c).lstrip("-").isdigit() for c in coords):
+        x1, y1, x2, y2 = (int(c) for c in coords)
+    else:
+        print("swipe takes up|down|left|right or X1 Y1 X2 Y2", file=sys.stderr)
+        return 2
+    steps = max(2, min(20, int((args.duration or 300) // 50) or 1))
+    try:
+        cdp = s.page.context.new_cdp_session(s.page)
+    except Exception as exc:
+        raise WebtapError(f"cannot start CDP touch session: {first_line(exc)}")
+
+    def _send(event, points):
+        cdp.send("Input.dispatchTouchEvent",
+                 {"type": event,
+                  "touchPoints": [{"x": x, "y": y, "id": 0} for x, y in points]})
+
+    try:
+        _send("touchStart", [(x1, y1)])
+        for i in range(1, steps):
+            frac = i / steps
+            _send("touchMove", [(round(x1 + (x2 - x1) * frac),
+                                 round(y1 + (y2 - y1) * frac))])
+        _send("touchEnd", [])
+    except Exception as exc:
+        _raise_action_failure(first_line(exc), f"swipe failed: {first_line(exc)}")
+    finally:
+        try:
+            cdp.detach()
+        except Exception:
+            pass
+    s.state_dirty = True
+    print(f"swiped ({x1},{y1}) -> ({x2},{y2})")
+    s.log.write(f"swipe ({x1},{y1})->({x2},{y2})")
+    return 0
+
+
+def cmd_upload(args, s):
+    sel = Selector(selector_namespace(
+        label=getattr(args, "into", None), id=getattr(args, "id", None),
+        role=getattr(args, "role", None), within=getattr(args, "within", None),
+        exact=getattr(args, "exact", False), regex=getattr(args, "regex", False),
+        case_sensitive=getattr(args, "case_sensitive", False),
+        nth=getattr(args, "nth", None)))
+    try:
+        locs = resolve(s, sel, many=True)
+    except SelectionMiss:
+        _verbose_candidates(s, label=getattr(args, "into", None))
+        raise
+    loc = locs[0]
+    for cand in locs:  # prefer a real file input among label matches
+        try:
+            if cand.evaluate("el => el.type") == "file":
+                loc = cand
+                break
+        except Exception:
+            continue
+    info = describe_match(loc)
+    try:
+        loc.set_input_files(list(args.files))
+    except Exception as exc:
+        _raise_action_failure(
+            first_line(exc),
+            f"upload failed: {first_line(exc)} (matched {match_line(info)})")
+    s.last_match = info
+    s.state_dirty = True
+    print(f"uploaded {len(args.files)} file(s) to {match_line(info)}")
+    s.log.write("upload -> ok")
+    return 0
+
+
+def cmd_assert(args, s):
+    sel = Selector(args)
+    timeout_ms = int(s.cfg["timeout_default"] * 1000)
+    if getattr(args, "count", None) is not None:
+        locs = resolve(s, sel, many=True)
+        ok = len(locs) == args.count
+        detail = f"count for {sel.describe()}: got {len(locs)}, want {args.count}"
+    else:
+        loc = resolve(s, sel)[0]
+        info = describe_match(loc)
+        s.last_match = info
+        if getattr(args, "attr", None):
+            try:
+                actual = loc.get_attribute(args.attr) or ""
+            except Exception as exc:
+                _raise_action_failure(first_line(exc),
+                                      f"assert failed: {first_line(exc)}")
+            ok = actual == args.equals
+            detail = (f"attr {args.attr!r} of {sel.describe()}: "
+                      f"got {actual[:120]!r}, want {args.equals[:120]!r}")
+        else:
+            try:
+                raw = loc.inner_text(timeout=timeout_ms)
+            except Exception as exc:
+                _raise_action_failure(first_line(exc),
+                                      f"assert failed: {first_line(exc)}")
+            actual = " ".join((raw or "").split())
+            if getattr(args, "text_equals", None) is not None:
+                want = " ".join(args.text_equals.split())
+                ok = actual == want
+                detail = f"text of {sel.describe()}: got {actual[:120]!r}, want {want[:120]!r}"
+            else:
+                want = " ".join(args.text_contains.split())
+                ok = want in actual
+                detail = f"text of {sel.describe()}: {want[:120]!r} not in {actual[:120]!r}"
+    if ok:
+        print(f"assert ok: {detail}")
+        s.log.write("assert -> ok")
+        return 0
+    msg = redact_text(f"assert failed: {detail}")
+    print(f"ASSERT FAILED: {msg}", file=sys.stderr)
+    s.last_error = msg
+    s.log.write("assert -> failed")
+    return 1
 
 
 def pick_field(locs):
@@ -2084,6 +2245,51 @@ def cmd_screen(_args, s):
     )
     s.log.write(f"screen {viewport.get('width')}x{viewport.get('height')}")
     return 0
+
+
+def _doctor_report(cfg, launch=True):
+    """(lines, ok): python + playwright package + browser binary checks.
+    Companion to selftest: selftest proves the driver logic needs no
+    browser; doctor proves the browser stack is actually installed."""
+    lines = [f"python: {sys.version.split()[0]} ({sys.executable})"]
+    ok = True
+    version = None
+    try:
+        import importlib.metadata
+        version = importlib.metadata.version("playwright")
+    except Exception:
+        try:
+            import playwright
+            version = getattr(playwright, "__version__", "installed (version unknown)")
+        except Exception:
+            version = None
+    if version is None:
+        lines.append("playwright: MISSING (pip install playwright && playwright install chromium)")
+        ok = False
+    else:
+        lines.append(f"playwright: {version}")
+    browser_name = (cfg or {}).get("browser", "chromium")
+    lines.append(f"browser: {browser_name}")
+    if launch and version is not None:
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as pw:
+                browser_type = getattr(pw, browser_name)
+                exe = getattr(browser_type, "executable_path", None)
+                if exe:
+                    lines.append(f"browser binary: {exe} "
+                                 f"({'present' if os.path.isfile(exe) else 'MISSING'})")
+                    if not os.path.isfile(exe):
+                        ok = False
+                browser = browser_type.launch(headless=True)
+                lines.append(f"browser launch: ok (version {browser.version})")
+                browser.close()
+        except Exception as exc:
+            lines.append(f"browser launch: FAILED ({first_line(exc)})")
+            ok = False
+    elif launch:
+        lines.append("browser launch: skipped (playwright missing)")
+    return lines, ok
 
 
 def cmd_console(args, s):
@@ -2282,7 +2488,7 @@ def validate_step_semantics(args, cfg=None):
     """Semantic checks beyond argparse, shared by flow preflight (and the
     cmd_* runtime paths where they already exist). Raises WebtapError."""
     cmd = args.cmd
-    if cmd in ("version", "selftest"):
+    if cmd in ("version", "selftest", "doctor"):
         raise WebtapError(f"{cmd} is not a flow step")
     if getattr(args, "id", None) and getattr(args, "regex", False):
         raise WebtapError("--regex cannot be combined with --id")
@@ -2295,7 +2501,42 @@ def validate_step_semantics(args, cfg=None):
         raise WebtapError("text value must not be empty")
     if cmd == "shot" and getattr(args, "element", None) == "":
         raise WebtapError("--element must not be empty")
-    if cmd in ("find", "wait", "wait-gone", "scroll-to", "dump-labels"):
+    if cmd == "upload":
+        if not (getattr(args, "into", None) or getattr(args, "id", None)
+                or getattr(args, "role", None)):
+            raise WebtapError("upload needs --into LABEL, --id, or --role")
+        if getattr(args, "into", None) == "":
+            raise WebtapError("--into must not be empty")
+        if not getattr(args, "files", None):
+            raise WebtapError("upload needs at least one file")
+        for _f in args.files:
+            if not os.path.isfile(str(_f)):
+                raise WebtapError("upload file not found")
+    if cmd == "assert":
+        _modes = [getattr(args, a, None) is not None
+                  for a in ("text_equals", "text_contains", "count", "attr")]
+        if sum(_modes) != 1:
+            raise WebtapError(
+                "assert needs exactly one of --text-equals/--text-contains/--count/--attr")
+        if getattr(args, "count", None) is not None and args.count < 0:
+            raise WebtapError("--count must be >= 0")
+        if getattr(args, "text_contains", None) == "":
+            raise WebtapError("--text-contains must not be empty")
+        if getattr(args, "attr", None) and getattr(args, "equals", None) is None:
+            raise WebtapError("--attr requires --equals")
+        if getattr(args, "equals", None) is not None and not getattr(args, "attr", None):
+            raise WebtapError("--equals requires --attr")
+    if cmd == "swipe":
+        if getattr(args, "distance", None) is not None and args.distance < 0:
+            raise WebtapError("--distance must be >= 0")
+        if getattr(args, "duration", 0) < 0:
+            raise WebtapError("--duration must be >= 0")
+        _coords = getattr(args, "coords", []) or []
+        _ok = (len(_coords) == 1 and _coords[0] in ("up", "down", "left", "right")) or \
+              (len(_coords) == 4 and all(str(c).lstrip("-").isdigit() for c in _coords))
+        if not _ok:
+            raise WebtapError("swipe takes up|down|left|right or X1 Y1 X2 Y2")
+    if cmd in ("find", "wait", "wait-gone", "scroll-to", "dump-labels", "assert"):
         sel = Selector(args)
         if sel.label == "":
             raise WebtapError(f"{cmd} selector must not be empty")
@@ -2408,6 +2649,17 @@ def load_flow(path):
     return data
 
 
+def _point_latest(root):
+    """Point <evidence_dir>/latest-flow at this run (human reviewer aid)."""
+    try:
+        link = os.path.join(os.path.dirname(root), "latest-flow")
+        if os.path.islink(link) or os.path.isfile(link):
+            os.unlink(link)
+        os.symlink(os.path.basename(root), link)
+    except OSError:
+        pass
+
+
 def write_flow_summary(root, index, steps_total, duration, flow_path, env=None):
     payload = {
         "flow": flow_path,
@@ -2471,6 +2723,7 @@ def _flow_fail(s, root, failed, total, started, flow_file, verdict, env=None):
             write_flow_summary(root, [failed], total, time.time() - started, flow_file, env=env)
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
+    _point_latest(root)
     where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
     print(verdict + where)
     s.log.write(verdict)
@@ -2671,6 +2924,7 @@ def cmd_flow(args, s):
             f"flow FAILED at step {failed_at} of {len(steps)} "
             f"({passed}/{ran} run steps passed)"
         )
+    _point_latest(root)
     where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
     print(verdict + where)
     s.log.write(f"{verdict}")
@@ -2691,6 +2945,9 @@ DISPATCH = {
     "scroll": cmd_scroll,
     "text": cmd_text,
     "clear": cmd_clear,
+    "upload": cmd_upload,
+    "assert": cmd_assert,
+    "swipe": cmd_swipe,
     "key": cmd_key,
     "shot": cmd_shot,
     "screen": cmd_screen,
@@ -2818,6 +3075,12 @@ def main(argv=None):
             print("ERROR: unknown dialog action in config/env (see --help)", file=sys.stderr)
             return 2
         cfg = apply_cli(cfg, args)
+        if args.cmd == "doctor":
+            lines, ok = _doctor_report(cfg)
+            for line in lines:
+                print(line)
+            log.write(f"doctor -> {'ok' if ok else 'problems found'}")
+            return 0 if ok else 2
         session = Session(cfg, log)
         try:
             rc = run_command(args, session)
@@ -2936,6 +3199,8 @@ def build_parser():
     t.add_argument("target", nargs="*")
     t.add_argument("--xy", nargs=2, type=int, metavar=("X", "Y"))
     add_selector(t, label=False)
+    t.add_argument("--button", choices=["left", "right", "middle"], default="left",
+                   help="mouse button (right opens a context menu)")
     t.add_argument("--retry", type=int, default=1, help="attempts, default 1")
     t.add_argument("--retry-delay", type=float, default=0.4)
     t.add_argument("--dry-run", action="store_true")
@@ -2973,6 +3238,26 @@ def build_parser():
     tx.add_argument("--into", default=None, metavar="LABEL")
     tx.add_argument("--clear", action="store_true")
 
+    up = new_sub("upload", help="set files on a file input")
+    up.add_argument("files", nargs="+", metavar="FILE")
+    up.add_argument("--into", default=None, metavar="LABEL",
+                    help="label of the file input (or use --id/--role)")
+    add_selector(up, label=False)
+
+    asrt = new_sub("assert", help="assert text, count, or attribute of a match")
+    add_selector(asrt)
+    asrt.add_argument("--text-equals", default=None, metavar="TEXT")
+    asrt.add_argument("--text-contains", default=None, metavar="TEXT")
+    asrt.add_argument("--count", type=int, default=None)
+    asrt.add_argument("--attr", default=None, metavar="NAME",
+                      help="attribute name (requires --equals)")
+    asrt.add_argument("--equals", default=None, metavar="VALUE")
+
+    sw = new_sub("swipe", help="touch swipe by direction or coordinates (CDP)")
+    sw.add_argument("coords", nargs="+")
+    sw.add_argument("--distance", type=int, default=None)
+    sw.add_argument("--duration", type=int, default=300)
+
     cl = new_sub("clear", help="clear a field (or the focused one)")
     cl.add_argument("--into", default=None, metavar="LABEL")
 
@@ -2981,7 +3266,10 @@ def build_parser():
 
     sh = new_sub("shot", help="screenshot to <name>.<ext>")
     sh.add_argument("name")
-    sh.add_argument("--full-page", action="store_true")
+    sh.add_argument("--full-page", action="store_true",
+                    help="stitched full-page capture; fixed/sticky chrome may "
+                         "repeat or be absent when idle-hidden — prefer a "
+                         "viewport or --element shot to judge chrome")
     sh.add_argument("--element", default=None, metavar="SEL")
     sh.add_argument("--format", choices=["png", "jpeg", "webp"], default=None)
 
@@ -3035,6 +3323,7 @@ def build_parser():
             "per item) or, for form/header, a dict. Shot names and --save/\n"
             "--save-body paths are confined (basename) to the step dir.\n"
             "Treat flow files as executable code: review before running (SECURITY.md).\n"
+            "Full step reference: docs/flow.md in the skill folder.\n"
             "A step may set \"dialog\": \"accept\" for confirm()-gated submits,\n"
             "and {\"cmd\": \"http\", \"method\": \"POST\", \"url\": \"/void\",\n"
             "\"expect_status\": 419} checks a raw CSRF-less POST. An http step\n"
@@ -3052,6 +3341,7 @@ def build_parser():
     fl.add_argument("file", help="JSON file with a list of steps")
 
     new_sub("screen", help="viewport size, dpr, and browser")
+    new_sub("doctor", help="diagnose python, playwright, and browser binaries")
     new_sub("selftest", help="internal checks, no browser needed")
     new_sub("version", help="print the tool version")
 
@@ -3783,6 +4073,142 @@ def selftest():
         _sargs = build_parser().parse_args(["scroll", "up", "--pixels", "-1"])
         check(run_command(_sargs, FakeRunSession(), evidence=False) == 2,
               "standalone negative --pixels is a usage error (webtap)")
+
+    # Round-6 (beta feedback): punctuation keys, upload/assert/swipe/doctor,
+    # right-click, latest-flow pointer
+    check(normalize_key("/") == "/", "punctuation key / accepted")
+    check(normalize_key("Control+,") == "Control+,", "punctuation chord accepted")
+    for _argv, _want in ((["upload", "--into", "Import", "a.csv"], "upload"),
+                         (["assert", "X", "--count", "1"], "assert"),
+                         (["swipe", "down"], "swipe"),
+                         (["doctor"], "doctor"),
+                         (["tap", "X", "--button", "right"], "tap")):
+        check(build_parser().parse_args(_argv).cmd == _want, f"parser {_want}")
+    check(step_argv({"cmd": "upload", "label": "Import", "files": ["a.csv", "b.csv"]})
+          == ["upload", "--into", "Import", "a.csv", "b.csv"], "flow upload argv")
+    check(step_argv({"cmd": "assert", "label": "X", "count": 2})
+          == ["assert", "X", "--count", "2"], "flow assert argv")
+    check(step_argv({"cmd": "swipe", "direction": "down", "distance": 400})
+          == ["swipe", "down", "--distance", "400"], "flow swipe argv")
+    check(_sem_invalid(["assert", "X"]), "assert without a mode rejected")
+    check(_sem_invalid(["assert", "X", "--attr", "href"]), "--attr without --equals rejected")
+    check(_sem_invalid(["assert", "X", "--count", "-1"]), "negative --count rejected")
+    check(_sem_invalid(["upload", "a.csv"]), "upload without selector rejected")
+    check(_sem_invalid(["upload", "--into", "F", "/nonexistent-xyz.csv"]),
+          "upload missing file rejected in preflight")
+    check(_sem_invalid(["swipe", "sideways"]), "bad swipe direction rejected")
+    check(_sem_invalid(["doctor"]), "doctor is not a flow step")
+    check(gesture_points(1080, 2400, "up", 500)[1]
+          - gesture_points(1080, 2400, "up", 500)[3] == 500, "swipe geometry")
+    with tempfile.TemporaryDirectory() as td:
+        _root = os.path.join(td, "flow-x")
+        os.makedirs(_root)
+        _point_latest(_root)
+        check(os.path.islink(os.path.join(td, "latest-flow"))
+              and os.readlink(os.path.join(td, "latest-flow")) == "flow-x",
+              "latest-flow symlink points at the run")
+    _dl, _dok = _doctor_report({"browser": "chromium"}, launch=False)
+    check(any(l.startswith("python:") for l in _dl) and isinstance(_dok, bool),
+          "doctor report structure (launch=False)")
+
+    class _R3Loc:
+        def __init__(self):
+            self.clicked = None
+            self.uploaded = None
+
+        def evaluate(self, _js):
+            return "Sample"
+
+        def bounding_box(self):
+            return None
+
+        def scroll_into_view_if_needed(self, timeout=None):
+            pass
+
+        def click(self, timeout=None, button="left"):
+            self.clicked = button
+
+        def inner_text(self, timeout=None):
+            return "Hello brave world"
+
+        def get_attribute(self, _name):
+            return "x1"
+
+        def set_input_files(self, files):
+            self.uploaded = list(files)
+
+    class _R3Session:
+        def __init__(self):
+            self.cfg = {"base_url": None, "timeout_default": 5.0, "verbose": False}
+            self.log = Logger(None)
+            self.state_dirty = False
+            self.last_match = self.last_dialog = self.last_http = self.last_error = None
+
+        def prime(self):
+            pass
+
+    _orig_resolve2 = globals()["resolve"]
+    try:
+        _loc = _R3Loc()
+        globals()["resolve"] = lambda *a, **k: [_loc]
+        _rs = _R3Session()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            check(cmd_assert(build_parser().parse_args(
+                ["assert", "Sample", "--text-contains", "brave"]), _rs) == 0,
+                "assert --text-contains passes")
+            check(cmd_assert(build_parser().parse_args(
+                ["assert", "Sample", "--text-equals", "Hello brave world"]), _rs) == 0,
+                "assert --text-equals passes")
+            check(cmd_assert(build_parser().parse_args(
+                ["assert", "Sample", "--count", "2"]), _rs) == 1,
+                "assert --count mismatch exits 1")
+            check(cmd_assert(build_parser().parse_args(
+                ["assert", "Sample", "--attr", "data-x", "--equals", "x1"]), _rs) == 0,
+                "assert --attr passes")
+            check(cmd_upload(build_parser().parse_args(
+                ["upload", "--into", "Sample", "a.csv"]), _rs) == 0
+                and _loc.uploaded == ["a.csv"], "upload sets files on the input")
+            check(cmd_tap(build_parser().parse_args(
+                ["tap", "Sample", "--button", "right"]), _rs) == 0
+                and _loc.clicked == "right", "tap --button right clicks right")
+    finally:
+        globals()["resolve"] = _orig_resolve2
+
+    class _R3CDP:
+        def __init__(self):
+            self.events = []
+
+        def send(self, method, params):
+            self.events.append((method, params["type"]))
+
+        def detach(self):
+            pass
+
+    class _R3Page:
+        viewport_size = {"width": 800, "height": 1200}
+
+        def __init__(self, cdp):
+            self._cdp = cdp
+            self.context = self
+
+        def new_cdp_session(self, _page):
+            return self._cdp
+
+    class _R3SwipeSession:
+        def __init__(self, cdp):
+            self.page = _R3Page(cdp)
+            self.log = Logger(None)
+            self.state_dirty = False
+            self.last_match = self.last_dialog = self.last_http = self.last_error = None
+
+    _cdp = _R3CDP()
+    with contextlib.redirect_stdout(io.StringIO()):
+        _swrc = cmd_swipe(build_parser().parse_args(
+            ["swipe", "down", "--distance", "400"]), _R3SwipeSession(_cdp))
+    check(_swrc == 0 and _cdp.events[0][1] == "touchStart"
+          and _cdp.events[-1][1] == "touchEnd",
+          "swipe dispatches CDP touchStart..touchEnd")
     print(f"selftest ok ({checks} checks)")
 
 

@@ -48,14 +48,20 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   required for `confirm()`-gated submits. The raw `http` verb checks
   HTTP-level expectations (e.g. a CSRF-less POST expecting 419) through the
   browser context: redirects unfollowed by default, `--expect-status`/
-  `--expect-body` gate the exit code. Needs python3 3.10+ and
+  `--expect-body` gate the exit code. `upload`, `assert` (text/count/
+  attribute), right-click (`tap --button right`), CDP touch `swipe`, and
+  `doctor` (dependency/browser diagnosis) live in `docs/flow.md`'s step
+  reference. Needs python3 3.10+ and
   `pip install playwright && playwright install chromium`
   (tested with playwright==1.64.0).
 - Treat flow JSON files as executable code (they can tap, type, and make
   raw HTTP requests): review a flow before running it, never run an
   untrusted one. See `SECURITY.md`.
 - `.webtap/` is credential material (see AGENTS template): gitignore it.
-  Evidence receipts are release-gating artifacts, not logs.
+  Evidence receipts are release-gating artifacts, not logs. Keep evidence
+  bundles outside the repo working tree (working dir or `/tmp`), attach
+  the zip to the Stage 9 release, and do not commit screenshots or runtime
+  state directories.
 
 Same verb names, different semantics — the parity traps:
 
@@ -68,4 +74,5 @@ Same verb names, different semantics — the parity traps:
 | `text --into` / `clear` | `text --into` taps the first EditText/TextField hit (else first hit) and settle-waits; `clear` has NO `--into` (focused field only, `--length`). Focused (no-`--into`) typing/clearing with nothing focused exits 2 on both | picks the first form control among matches; `clear` takes `--into`; focused typing with nothing focused exits 2 |
 | `wait-stable --save` | accessibility XML | ARIA snapshot text (values redacted) |
 | `find --json` | `{text,desc,id,class,package,clickable,enabled,focusable,focused,bounds:[x1,y1,x2,y2],center}` | `{role,name,tag,bounds:[x,y,w,h] or null}` (null = hidden/no box) |
+| `swipe` / touch | adb `input swipe` gesture | CDP `dispatchTouchEvent` touch swipe (`--distance`, `--duration`); wheel scrolling stays `scroll` |
 
