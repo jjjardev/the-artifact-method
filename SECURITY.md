@@ -23,7 +23,9 @@ discovered:
   file; review flows like code.
 - Evidence receipts and screenshots are release artifacts — scrub before
   sharing; redaction covers argv/text/query secrets, not secrets visible
-  in a screenshot.
+  in a screenshot. Receipts, logs, and screenshots are written with
+  default file permissions (only the webtap state file is restricted to
+  owner-only access).
 
 Version pinning: install from a tagged release (or `npx skills add` with
 the version you reviewed) rather than tracking `main`.

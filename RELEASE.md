@@ -13,7 +13,8 @@ steps. `X.Y.Z` is the new skill version.
 - `brand/logo-spec/spec.md` + `decisions.md`: `Skill version` (tracks current)
 - `README.md`: reference version in the file table + the "v0.6.0 through …" range
 - `The_Artifact_Method.md`: Version / Date / Tooling lines + fact-ledger
-  tags range and selftest counts
+  Releases range, Tags range, driver-version mirrors (header Tooling line
+  and ledger Tools line), the "at vX.Y.Z" tag, and selftest counts
 - `CHANGELOG.md`: rename `[Unreleased]` to `[X.Y.Z] - <date>`; open a fresh
   `[Unreleased]` stub above it
 - Driver versions only if a driver changed: `grep -n VERSION scripts/*.py`
@@ -31,10 +32,13 @@ python3 scripts/gate-check.py selftest
 python3 scripts/spec-diff.py selftest
 python3 tests/prompt_sync_check.py
 python3 tests/webtap_smoke.py            # needs Playwright + Chromium
+scripts/verify-spec-outputs.sh selftest
 scripts/verify-spec-outputs.sh brand/logo-spec
 scripts/verify-spec-outputs.sh examples/minimal-spec
 python3 scripts/spec-diff.py brand/logo-spec
-git diff | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}"  # expect nothing
+python3 scripts/spec-diff.py examples/minimal-spec
+git add -A                               # stage first: the sweep must see untracked files too
+git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}"  # expect nothing
 ```
 
 Update the selftest counts in `The_Artifact_Method.md`'s fact ledger (and the
@@ -52,6 +56,10 @@ git push origin main && git push origin vX.Y.Z
 
 ## 4. Build assets in /tmp/opencode/release-vX.Y.Z/
 
+```sh
+mkdir -p /tmp/opencode/release-vX.Y.Z/evidence
+```
+
 - `evidence/SELFTEST.txt` — date line + one line per tool/verifier result
 - `evidence/TEST_NOTES.md` — results table (incl. the live smoke fixture and
   any rendered-inspection notes), "device-free" honesty line if applicable
@@ -60,6 +68,7 @@ git push origin main && git push origin vX.Y.Z
   scripts/gate-check.py scripts/spec-diff.py scripts/verify-spec-outputs.sh
   references/scribe-protocol.md references/target-bridge.md
   assets/stage-0-1-chat.prompt.md tests/prompt_sync_check.py`
+  (core-runtime subset by design — the attested set, not a full zip manifest)
 - Evidence zip: `(cd evidence && zip ../tam-vX.Y.Z-test-evidence.zip SELFTEST.txt TEST_NOTES.md SHA256SUMS)`
 - Skill zip — **PNG exports and `.github/` excluded** (logo spec D49 for the
   PNGs; both stay in the repo; `SECURITY.md` ships in the zip):

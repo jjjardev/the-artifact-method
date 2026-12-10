@@ -12,7 +12,6 @@ Run:  python3 tests/webtap_smoke.py     (needs playwright + chromium)
 Exit: 0 = all assertions passed, 1 = failure (details on stderr).
 """
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -59,8 +58,6 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, PAGE, "text/html")
         elif self.path == "/redir":
             self._send(302, b"", extra={"Location": "/target"})
-        elif self.path == "/target":
-            self._send(200, b"TARGET")
         else:
             self._send(404, b"nope")
 

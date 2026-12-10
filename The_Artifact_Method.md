@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.11
-**Date:** 2026-12-08
-**Tooling:** skill 0.6.11 (uitap.py 0.3.4, webtap.py 0.2.6), Stage 0/1 interview built in (protocol v0.1.3)
+**Version:** 1.7.12
+**Date:** 2026-12-10
+**Tooling:** skill 0.6.12 (uitap.py 0.3.5, webtap.py 0.2.7), Stage 0/1 interview built in
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -31,7 +31,8 @@
 > used on jjjardev's projects. An independent, metered case study is still to
 > be written; §14 holds the anchors.
 >
-> **Limits:** no published case study yet; no security audit axis; auto-accept
+> **Limits:** no published case study yet; no sustained security axis
+> (checklist only, §13); auto-accept
 > is a judgment call. See §13.
 >
 > **Scope today:** Android mobile apps built with Flutter, the designed and
@@ -42,8 +43,7 @@
 > **Stage 0/1 engine:** the method is harness-agnostic. Stages 0/1 are built
 > into `the-artifact-method` skill (since v0.5.0): the Scribe interview and Freeze Gate
 > produce the same three files, directly consumed by Stage 2. The bundled
-> `assets/stage-0-1-chat.prompt.md` is the no-install fallback; the manual
-> web-chat loop below is the second fallback.
+> `assets/stage-0-1-chat.prompt.md` is the no-install fallback.
 >
 > **Audience:** written for the human Artifact Author. Agents execute from
 > SKILL.md and consult this reference on demand.
@@ -142,11 +142,8 @@ STAGE 7  Target test     Black-box acceptance on device or browser; evidence cap
 STAGE 8  Fix loop        Defects → diagnosis → fix → re-verify (back to 7 if needed)
 STAGE 9  Release         Version bump, tag, CI artifacts, release notes, evidence bundle (the public release)
 
-GATES (cross-cutting)
-  Pre-push sweep   zero-issue analyze, full test suite, secret/gitignore audit
-  CI gate          analyze + tests on every push/PR
-  Release CI       signed artifacts, idempotent release creation
-  Integrity chain  published SHA-256 re-verified against the uploaded artifact
+GATES (cross-cutting): pre-push sweep · CI gate · release CI · integrity
+chain — specified under Stage 9 / Gates in §5 below.
 ```
 
 Stages 4, 5, and 7 are **swarm/harness rounds**; stages 6, 6b, 8, and 9 are
@@ -160,7 +157,7 @@ Stages 4, 5, and 7 are **swarm/harness rounds**; stages 6, 6b, 8, and 9 are
 Stage 0 runs with **this skill's built-in Scribe protocol**
 (`references/scribe-protocol.md`, loaded via SKILL.md's MUST-load stub), with
 `assets/stage-0-1-chat.prompt.md` as the no-install chat
-edition, or manually in a general-purpose **web AI chat**. The Oracle arrives
+edition (paste it into any chat AI). The Oracle arrives
 with an idea, not a document, and leaves with a decision log and a drafted
 specification.
 
@@ -176,34 +173,10 @@ interview protocol itself; SKILL.md carries a MUST-load stub), and
 `target-bridge.md` (MCP wiring and driver parity traps). It writes three files —
 `spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md` — and freezes only
 when no OPEN items remain or each has a recorded waiver.
-`scripts/verify-spec-outputs.sh <spec-dir>` checks their structure. The manual
-web-chat loop below is the second fallback when neither the skill nor the chat
-edition is available.
-
-The loop, as practiced:
-
-1. **Seed.** Describe the idea to the web AI in a few paragraphs: what it is,
-   who it is for, the rough shape.
-2. **Request questions.** Ask for roughly 30 forced-choice questions (choices
-   with an expert default, not open essays), grouped by concern: data model,
-   privacy, security, error and failure behavior, usage, platform, file
-   behavior, UI, performance and observability, distribution/licensing and
-   future-proofing — the ten weighted groups in the bundled
-   `references/question-taxonomy.md`.
-3. **Answer and delegate.** Answer with preferences where taste matters;
-   answer "whatever is best" where it does not. (Pure-taste questions carry
-   no expert default and cannot be delegated — the built-in protocol states
-   this explicitly; the manual loop must honour it too.) This separates
-   *preference* from *expertise* and merges them into one decision log.
-4. **Iterate.** Feed the answers back and ask for the next round of questions
-   that covers the next layer of context. Repeat until the question supply
-   dries up; the built-in protocol caps this at 6 rounds / 90 questions.
-5. **Draft the spec.** When new questions stop coming, put The_Artifact_Method.md
-   into the AI's context and instruct it to draft the specification following
-   the Stage 1 structure below (the template's exact order: how-to-read guide,
-   goals and non-goals, data model, normative behavior, error-handling matrix,
-   architecture, locked decisions log, acceptance criteria, performance
-   targets, design conventions, open questions).
+`scripts/verify-spec-outputs.sh <spec-dir>` checks their structure. With
+neither the installed skill nor file access, the chat edition above is the
+same loop for a general-purpose chat AI: seed → forced-choice rounds →
+draft against the Stage 1 structure below.
 
 The interviewer's job is to surface contradictions in the Oracle's answers
 (e.g., "keep it simple" vs. "full feature matrix", resolved via a
@@ -239,7 +212,7 @@ next to a spec diff in the same revision.
 
 ### Stage 2, One-Shot Build (The Entry Ritual)
 The ritual is deliberately minimal. Short brief (canonical forms in SKILL.md
-§"Briefs"; §10 below keeps the historical originals):
+§"Briefs"):
 
 > "create this application from <SPEC>; do not push it yet"
 
@@ -260,16 +233,15 @@ keep the spec reachable, set permission rules, wait.
 - **Topology:** 2 subagents, read-mostly, parallel.
 - **Security lens:** for projects that touch privacy, files, or credentials,
   one lens runs the security checklist under Gates.
-- **Brief, verbatim:** *"can you scan the codebase if you find any anomalies/bug/and
-  need of adjustment? use sub agent for this"*
+- **Brief:** the canonical audit-swarm brief in SKILL.md §"Briefs".
 - **Findings handling: auto-accept.** Findings may pass straight to the Builder
   only when a gate covers their failure class (§5 matrix, §2 principle 5). Do
   not copy auto-accept without copying the gate; record each accepted class in
   the project notes.
 
 ### Stage 5, Design Swarm (Aesthetics)
-- Same topology, different axis. **Brief, verbatim:** *"now another round of
-  subagents, review the Design/UI/UX where where it will be better overall"*
+- Same topology, different axis. **Brief:** the canonical design-swarm brief
+  in SKILL.md §"Briefs".
 - Runs **only after** correctness is settled. Polish on moving code is wasted.
 - Typical outcomes: theme tokens consolidated, undo handles introduced, gesture
   hints added, explicit verdicts where the UI was ambiguous, accessibility
@@ -305,56 +277,29 @@ What Stage 6 typically produces (all in the main context):
 New stage, established by observed need: after releasing, there was no way for
 the agent to *see* the app. The Bind stage evaluates and wires the device bridge.
 
-Evaluation performed (both read-only, documented, no install of the rejected
-option):
-- **Maestro**: full YAML test framework with bundled MCP, Flutter support
-  documented, but heavy: bash installer into `~/.maestro`, Java required, PATH
-  edits to `.bashrc`/`.zshrc`, zip-integrity-only verification, and a Cloud
-  upsell. A test *framework* when the immediate need was agent *hands*.
-- **mobile-mcp (Mobile Next)**: MCP server for live device control; `npx`
-  install; tools for device list, app install/launch, element listing,
-  tap/type, logcat, crash reports, batch commands, and screen recording;
-  opencode configuration documented upstream; telemetry opt-out via a single
-  env var.
+Evaluation (both read-only, no install of the rejected option): **Maestro**
+rejected as heavy for this need (bash installer into `~/.maestro`, Java, PATH
+edits, Cloud upsell — a test *framework* when the need was agent *hands*);
+**mobile-mcp** chosen on leanness grounds (the Author's explicit priority):
+`npx` install, device control/tap/type/logcat tools, telemetry opt-out via
+one env var. Verified after binding: server handshakes, target device is
+addressable. Operative config (pinned version, startup timeout, telemetry
+off) lives in `references/target-bridge.md` — the canonical copy.
 
-Decision: **mobile-mcp only**, on leanness grounds (the Author's explicit
-priority). Verified after binding:
-- The server handshakes and returns its tool list.
-- The target device is discovered and addressable by the driver.
-- Older Node versions may emit `EBADENGINE` warnings from a transitive package
-  requiring Node ≥22; verify harmless on your host before relying on it.
-- Config facts: pin the version, raise the startup timeout (npx cold start
-  exceeds the default), set `MOBILEMCP_DISABLE_TELEMETRY=1`, and add
-  platform-tools/emulator to PATH.
+Honest limitation recorded at bind time: the running session could not use
+the newly bound MCP tools (they load at session start), so the first Stage 7
+run used a purpose-written **adb + uiautomator driver** (`uitap.py`, since
+bundled with its own screenshot/text/clear/key/swipe verbs; Android-only,
+framework-agnostic). Both paths are harness-equivalent; the MCP path remains
+to be exercised in a future session (§13).
 
-Honest limitation recorded at bind time: the running agent session could not use
-the newly bound MCP tools (they load at session start), so the first Stage 7 run
-was executed with a purpose-written **adb + uiautomator driver** instead:
-`uitap.py` parses the UI tree, matches labels, and taps (the only part that is
-annoying in shell), while install, screenshots, text input, and swipes went
-through raw adb calls. The bundled driver has since absorbed screenshot, text,
-clear, key, and swipe verbs of its own (v0.2.0). Android-only,
-framework-agnostic.
-Both paths are harness-equivalent for black-box flows; the MCP path remains to be
-exercised in a future session (§13).
-
-Web targets bind the same stage to `scripts/webtap.py` (v0.2.6, bundled since
-skill v0.3.0), a Playwright-based driver with the shared contract: one file, argparse
-CLI, exit codes 0/1/2, selftest with no browser needed. Session model: stateless
-per command with a storage-state file (`.webtap/state.json`); DOM commands
-reopen the last visited URL; `flow <file.json>` runs a whole acceptance sequence
-in one browser session and writes per-step evidence, with the first non-zero
-step aborting. Its `selftest` runs without a browser (208 checks with Playwright,
-and on stock python3), and the exit-code contract (0/1/2) covers strict
-multi-match, missing-Playwright, bad-CSS, and usage cases. Two driver gaps found
-in field use are closed in skill 0.6.3: native dialogs are handled
-explicitly (`--dialog accept` or a per-flow-step `"dialog": "accept"`, vs the
-auto-dismiss default that silently failed confirm()-gated submits such as a
-payslip void), and a raw `http` verb runs requests through the browser context
-(cookies included, redirects unfollowed by default) so status checks like a
-CSRF-less POST expecting 419 can run through webtap itself instead of a
-project-local driver. Exercised at driver
-level against a local smoke app, not yet against a shipped web product; see §13.
+Web targets bind the same stage to `scripts/webtap.py`, a Playwright driver
+with the shared contract (one file, exit codes 0/1/2, browser-free selftest,
+217 checks): storage-state session, `flow` runner, explicit `--dialog
+accept` for `confirm()`-gated submits, and a raw `http` verb for status-level
+checks (e.g. a CSRF-less POST expecting 419) — full contract in
+`references/target-bridge.md`. Exercised at driver level against a local
+smoke app, not yet against a shipped web product; see §13.
 
 ### Stage 7, Target Test (Black-Box Acceptance)
 - Method: install the build on a device or browser, walk every acceptance
@@ -541,38 +486,12 @@ You **do** need:
 
 ---
 
-## 10. Templates (Originals from Practice)
+## 10. Templates
 
-The canonical short briefs live in `SKILL.md` §"Briefs"; the quotes below are the
-historical originals, kept for tone and intent, not for copy-paste.
-
-The one-shot, audit and design briefs are quoted beside their stages in §5.
-
-**Target test:**
-> "can you start testing the app?"
-
-**Defect fix (user report → diagnosis → fix):**
-> "diagnose and fix it: <the symptom the user observed>; add a confirmation
-> before anything destructive happens"
-
-**Release packaging:**
-> "commit all first then bump it to <version> and create a release with
-> description notes, and attach the debug and test evidence too."
-
-**Tooling bind (decision statement):**
-> "conclusion, lets just integrate mobile-mcp not maestro, is this a good idea,
-> I want my dev set up lean as possible."
-
-**opencode MCP configuration:** see the canonical snippet in
-`references/target-bridge.md` (opencode v2 shape, with the legacy flat form noted there).
-Keeping one copy avoids the two shapes drifting apart.
-
-**AGENTS.md must mandate (harness-agnostic):**
-- Run the static analyzer after every few files; zero issues before continuing;
-  report analyzer output verbatim
-- Permission allowlist (build/test tools); everything else ask-or-deny
-- Never push; never commit signing secrets
-- Commit locally when the stage completes; pushing is a human gate
+Canonical briefs live in `SKILL.md` §"Briefs" (use those, not recollected
+wordings). MCP configuration: the canonical snippet in
+`references/target-bridge.md` — keeping one copy avoids the two shapes
+drifting apart. AGENTS.md mandates: `assets/AGENTS.template.md`.
 
 **Evidence bundle (Stage 7 artifact, reusable shape):**
 - Numbered screenshots for every step, named by flow
@@ -598,12 +517,12 @@ time, hardware, and infrastructure.
 
 1. The spec **template** (§5 Stage 1 structure, goals/non-goals, data model,
    normative formats, error matrix, locked decisions, acceptance criteria) plus
-   the **elicitation loop** (§5 Stage 0): web AI seed, rounds of about 30
-   forced-choice questions until they dry up, then spec drafting with this
-   document in the AI's context
+   the **elicitation loop** (§5 Stage 0, `references/scribe-protocol.md` or the
+   no-install chat edition): rounds of 15–30 forced-choice questions, capped
+   at 6 rounds / 90 questions, then drafting against the template
 2. `AGENTS.md` baseline (analyzer loop, permissions, never-push, commit-at-stage)
-3. The briefs (canonical short forms in SKILL.md §"Briefs"; historical
-   originals in §10), including the release-packaging and test briefs
+3. The briefs (canonical short forms in SKILL.md §"Briefs"), including the
+   release-packaging and test briefs
 4. Permission allowlist configuration
 5. Output-compression skill configuration
 6. Pre-push sweep habit + **CI gate workflow** (analyze + tests, pinned toolchain)
@@ -672,37 +591,20 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0`, `v0.6.1` (GitHub releases with the skill zip and a
-  test-evidence zip); `v0.6.2` tagged at the active-voice reframing;
-  `v0.6.3` the hardening release (webtap dialog + raw HTTP verbs);
-  `v0.6.4` round-3 hardening (fail-closed waivers, semantic preflight,
-  redaction edges, committed live smoke fixture); `v0.6.5` round-4 hardening
-  (waiver negation/multi-target strictness, preflight completion, prompt
-  smoke coverage); `v0.6.6` branding/adoption pass (landing restructure,
-  driver manuals to `docs/`, minimal example trio); `v0.6.7` logo production
-  refinement (cropped viewBox, chevron pitch/stroke, edge notch, true mono,
-  alpha PNGs — spec D48/revision 7); `v0.6.8` context debloat (Scribe
-  protocol and Target bridge extracted from `SKILL.md` to `references/`
-  behind MUST-load stubs, chat-edition prompt sync check, redaction
-  flag-table fix; uitap 0.3.1, webtap 0.2.3); `v0.6.9` final-review
-  hardening (waiver-negation and verifier-traceability fail-opens closed
-  with regression selftests, cookie/`--expect` redaction, preflight
-  parity, pointer retargets, first-run fixes; uitap 0.3.2, webtap 0.2.4);
-  `v0.6.10` proof/on-ramp pass (Round-1 excerpt, chat save guidance,
-  evidence environment identity, repo CI + SECURITY.md; uitap 0.3.3,
-  webtap 0.2.5); `v0.6.11` persona re-test fixes (screenshot existence in
-  receipts, fuller environment identity, CI SHA pins + Python matrix,
-  install-rating guidance order; uitap 0.3.4, webtap 0.2.6).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.11` (no `v0.5.0` tag; skill v0.5.0
+- Releases: `v0.6.0` through `v0.6.12` (GitHub releases with the skill zip
+  and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
+  source; this ledger keeps only the anchors below).
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.12` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.4 and `webtap.py` 0.2.6 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 113, 208, 28, 43 respectively at v0.6.11);
+- Tools: `uitap.py` 0.3.5 and `webtap.py` 0.2.7 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 127, 217, 32, 52 respectively at v0.6.12;
+  prompt-sync 32 checks, verifier selftest 15 cases);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by
   a fix loop and gated commits.
-- Not metered. CI (`.github/workflows/selftest.yml`) runs the full local
-  sweep including the live smoke fixture on every push/PR.
+- Not metered. Repo CI runs the full local sweep including the live smoke
+  fixture on every push/PR (the workflow file is not in the skill zip).
 
 This is self-application: it demonstrates the process on a real artifact. It is
 not independent validation, because the same author builds the method and the

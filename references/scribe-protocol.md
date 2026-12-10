@@ -98,7 +98,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.6.11,
+  counter, decision count, completeness at draft time, skill version 0.6.12,
   author = the Oracle's handle.
 - `spec/open-questions.md`: `OQ-<n> [area] question — why it blocks`, one per
   OPEN item. (In `spec.md` §10 the same items use the template's
@@ -123,7 +123,8 @@ waiver. The canonical waiver is append-only: leave the `[OPEN]` entry
 untouched and append a waiver decision citing every waived number, e.g.
 `- D<new> [DECIDED] Freeze waiver for D<a>, D<b> — waived for v1 because …;
 source: freeze gate, round <r>`. Both tools recognise that form (and the
-legacy in-place `OPEN→WAIVED` status). Waived items are marked waived in the
+legacy in-place `OPEN→WAIVED` / `OPEN→RESOLVED` statuses — those exact
+forms only). Waived items are marked waived in the
 log and the open-question list, never deleted. Set status
 FROZEN with the final revision, then print the handoff: spec path, decisions
 log path, open-questions path, and the rule that implementation MUST conform

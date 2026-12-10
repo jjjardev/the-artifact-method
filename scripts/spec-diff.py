@@ -38,14 +38,13 @@ INDEX_SECTIONS = ("locked decisions", "open questions")
 def _status_waived(status):
     """True only for a clean in-place waived/resolved status.
 
-    Legacy in-place forms are exactly OPEN→WAIVED / OPEN→RESOLVED (or a bare
-    WAIVED/RESOLVED); negated lookalikes ("OPEN - WAIVER DENIED",
-    "OPEN NOT WAIVED") are still OPEN.
+    The ONE canonical legacy form, identical in verify-spec-outputs.sh:
+    exactly `OPEN→WAIVED` or `OPEN→RESOLVED` (unicode arrow, uppercase).
+    Negated lookalikes ("OPEN - WAIVER DENIED", "OPEN NOT WAIVED") and
+    near forms ("OPEN->WAIVED", bare "WAIVED") are still OPEN — an earlier
+    lenient regex here let trios pass spec-diff and fail the verifier.
     """
-    s = status.strip().upper()
-    if re.search(r"\b(DENIED|REJECT\w*|REVOK\w*|WITHDRAW\w*|UNAPPROVED)\b", s):
-        return False
-    return bool(re.match(r"^(?:OPEN\s*(?:→|->)\s*)?(?:WAIVED|RESOLVED)\b", s))
+    return status.strip() in ("OPEN→WAIVED", "OPEN→RESOLVED")
 
 
 def is_open(status):
@@ -57,8 +56,20 @@ def parse_decisions(text):
     decisions = {}
     order = []
     duplicates = []
+    fence = None  # fenced examples are not entries (as in parse_spec/verify)
     for line in text.splitlines():
-        m = DEC_RE.match(line.strip())
+        stripped = line.strip()
+        fm = re.match(r"(`{3,}|~{3,})", stripped)
+        marker = fm.group(1) if fm else None
+        if marker:
+            if fence is None:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = None
+            continue
+        if fence:
+            continue
+        m = DEC_RE.match(stripped)
         if m:
             num = int(m.group(2))
             if num in decisions and num not in duplicates:
@@ -98,6 +109,11 @@ def parse_spec(text):
                 rev = REVISION_RE.search(status)
                 if rev:
                     revision = int(rev.group(1))
+        # Header-table rows are metadata, not normative citations: the
+        # template's Decisions row "(D1 to D<nn>)" must not count as citing
+        # the maximum decision. Genuine preamble prose still counts.
+        if re.match(r"\|\s*(Artifact|Date|Status|Decisions|Completeness at draft|Skill version|Author)\s*\|", stripped):
+            continue
         # Preamble citations count too: a normative statement before the
         # first heading must not escape traceability (section stays None).
         for m in CITE_RE.finditer(line):
@@ -122,8 +138,11 @@ def waiver_map(decisions):
     """
     waived, waivers = set(), set()
     neg_after = re.compile(
-        r"\b(reject\w*|denied|refus\w*|declined|revok\w*|withdraw\w*|"
-        r"rescind\w*|unapproved|not granted|not approved|still open)\b", re.I)
+        r"\b(reject\w*|denied|refus\w*|declin\w*|revok\w*|withdraw\w*|"
+        r"rescind\w*|unapproved|ungranted|cancel\w*|abandon\w*|postpon\w*|"
+        r"invalid|void|expir\w*|laps\w*|supersed\w*|fail\w*|reopen\w*|"
+        r"not granted|not approved|not yet granted|never granted|"
+        r"never approved|still open|remains open)\b", re.I)
     for n, d in decisions.items():
         status = d["status"].upper()
         if status.startswith("OPEN") and _status_waived(d["status"]):
@@ -138,11 +157,12 @@ def waiver_map(decisions):
             # waiver for D1", "No formal waiver for D1") defeats the match.
             # Fail-closed: any negation word in the clause skips the waiver.
             clause_start = max(text.rfind(". ", 0, m.start()),
-                               text.rfind("; ", 0, m.start()),
-                               text.rfind(": ", 0, m.start()))
+                               text.rfind("; ", 0, m.start()))
+            # NOTE: ": " is deliberately NOT a clause boundary — "Denied:
+            # waiver for D1" must keep its negation in the clause.
             clause = text[clause_start + 1:m.start()]
-            if re.search(r"\b(no|not|never|rejected|denied|revok\w*|"
-                         r"withdraw\w*|unapproved|rescind\w*)\b", clause, re.I):
+            if re.search(r"\b(no|not|never|rejected|denied|declin\w*|refus\w*|revok\w*|"
+                         r"withdraw\w*|unapproved|ungranted|rescind\w*)\b", clause, re.I):
                 continue
             # Negation anywhere after the target list (not just before the
             # "— source" cut) defeats it: "…was revoked", "…; denied later".
@@ -231,6 +251,19 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
     fails, warns = [], []
     if not decisions:
         fails.append("decisions.md has no decision entries")
+    # Same whitelist as verify-spec-outputs.sh (the governing Freeze Gate):
+    # anything else — garbage, lowercase, near-miss waivers — is a failure,
+    # never silently treated as decided.
+    _valid_status = {"DECIDED", "DELEGATED", "INFERRED", "INHERITED", "OPEN",
+                     "OPEN→WAIVED", "OPEN→RESOLVED"}
+    for n, d in decisions.items():
+        if d["status"] not in _valid_status:
+            fails.append(f"D{n} invalid STATUS [{d['status']}]")
+    if order and order != list(range(1, len(order) + 1)):
+        fails.append("decision numbers not sequential from D1 "
+                     f"(got D{order[0]}..D{order[-1]}, {len(order)} entries)")
+    if not status:
+        fails.append("spec.md has no Status header row (cannot prove FROZEN state)")
     for n in duplicates:
         fails.append(f"duplicate decision D{n} in decisions.md (append-only log)")
     for n in changed:
@@ -524,6 +557,42 @@ def selftest():
                    set(), set(), False, False)
         expect(rc == 0 and os.path.exists(nested_snap),
                "save-snapshot creates parent dir")
+        # Round-5: ONE canonical status rule with the verifier (exact
+        # OPEN→WAIVED/OPEN→RESOLVED only), whitelist, header citations,
+        # fenced decisions, sequential numbering, broader negations
+        ascii_dec = "# log\n- D1 [OPEN->WAIVED] a - source: Q1\n"
+        expect(quiet(fixture(td, ascii_dec, header + "- G-1. goal. (D1)\n"),
+                       None, None, None, set(), set(), False, False) == 1,
+               "ascii-arrow waiver status is OPEN under FROZEN (canonical rule)")
+        garbage_dec = "# log\n- D1 [GARBAGE] a - source: Q1\n"
+        expect(quiet(fixture(td, garbage_dec, header + "- G-1. goal. (D1)\n"),
+                       None, None, None, set(), set(), False, False) == 1,
+               "garbage status fails (whitelist)")
+        gap_dec = ("# log\n- D1 [DECIDED] a - source: Q1\n"
+                   "- D3 [DECIDED] c - source: Q3\n")
+        gap_spec = header + "- G-1. goal. (D1)\n- G-3. goal. (D3)\n"
+        expect(quiet(fixture(td, gap_dec, gap_spec), None, None, None,
+                       set(), set(), False, False) == 1,
+               "numbering gap fails (sequential from D1)")
+        hdr = ("| Status | FROZEN (revision 1) |\n"
+               "| Decisions | 2 (D1 to D2), 0 OPEN |\n\n## 1. Goals\n")
+        hdr_spec = hdr + "- G-1. goal. (D1)\n\n## 6. Locked Decisions Log\n\n- D2 b\n"
+        expect(quiet(fixture(td, clean_dec, hdr_spec), 1, None, None,
+                       set(), set(), False, False) == 1,
+               "header-row and index citations are not normative")
+        fenced_dec = clean_dec + "```\n- D2 [DECIDED] dup example - source: Q9\n```\n"
+        expect(quiet(fixture(td, fenced_dec, clean_spec), None, None, None,
+                       set(), set(), False, False) == 0,
+               "fenced decision examples ignored")
+        for neg_text in ("Waiver for D1 cancelled",
+                         "Denied: waiver for D1",
+                         "We decline the waiver for D1",
+                         "Freeze waiver for D1 — reopened later"):
+            neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
+                       f"- D2 [DECIDED] {neg_text} - source: Q2\n")
+            expect(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
+                           set(), set(), False, False) == 1,
+                   f"negated waiver does not waive (round-5): {neg_text[:28]}")
     print(f"selftest ok ({checks} checks)")
 
 

@@ -78,6 +78,15 @@ CASES = [
     ("duplicate section fails", trio(DEC1, duplicate=True), 1),
     ("unparseable Decisions count fails",
      trio(DEC1, decisions_row="| Decisions | many |"), 1),
+    ("in-place OPEN→WAIVED passes (canonical)",
+     trio([(1, "OPEN→WAIVED", "a")]), 0),
+    ("ascii-arrow waiver status rejected (canonical rule)",
+     trio([(1, "OPEN->WAIVED", "a")]), 1),
+    ("colon-first denied waiver does not waive",
+     trio([(1, "OPEN", "a"), (2, "DECIDED", "Denied: waiver for D1")],
+          oq="- OQ-1 [scope] q — why it blocks\n"), 1),
+    ("stray open-question at FROZEN fails",
+     trio(DEC1, oq="- OQ-1 [scope] q — why it blocks\n"), 1),
 ]
 
 fails = 0
@@ -119,12 +128,17 @@ spec_p = d / "spec.md"
 oq_p = d / "open-questions.md"
 
 def read(path):
-    # Always UTF-8: the spec uses em dashes and arrows, and the locale may be C.
-    # Unreadable/undecodable inputs degrade to "missing" (a FAIL line),
-    # never a traceback.
+    # Always UTF-8 (BOM-tolerant): the spec uses em dashes and arrows, and
+    # the locale may be C. Missing degrades to "missing"; undecodable is a
+    # distinct FAIL (never silently "absent"), never a traceback.
+    if not path.exists():
+        return None
     try:
-        return path.read_text(encoding="utf-8") if path.exists() else None
-    except (OSError, UnicodeDecodeError):
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        errors.append(f"{path.name} is not valid UTF-8")
+        return None
+    except OSError:
         return None
 
 
@@ -132,12 +146,12 @@ dec_text = read(dec_p)
 spec_text = read(spec_p)
 oq_text = read(oq_p)
 
-def unfenced(text):
-    """Text with fenced code blocks removed: examples are not structure."""
+def unfenced_lines(text):
+    """(lineno, line) pairs with fenced code blocks removed."""
     if text is None:
-        return ""
+        return []
     out, fence = [], None
-    for ln in text.splitlines():
+    for lineno, ln in enumerate(text.splitlines(), 1):
         fm = re.match(r"(`{3,}|~{3,})", ln.strip())
         marker = fm.group(1) if fm else None
         if marker:
@@ -147,8 +161,13 @@ def unfenced(text):
                 fence = None
             continue
         if not fence:
-            out.append(ln)
-    return "\n".join(out)
+            out.append((lineno, ln))
+    return out
+
+
+def unfenced(text):
+    """Text with fenced code blocks removed: examples are not structure."""
+    return "\n".join(ln for _, ln in unfenced_lines(text))
 
 
 print(f"verify-outputs: {d}")
@@ -219,20 +238,7 @@ else:
 
     # Lines inside ``` / ~~~ fences are examples, not structure: exclude them
     # from heading order and normative traceability (as spec-diff.py does).
-    active_lines = []
-    fence = None
-    for lineno, ln in enumerate(spec_text.splitlines(), 1):
-        s = ln.strip()
-        fm = re.match(r"(`{3,}|~{3,})", s)
-        marker = fm.group(1) if fm else None
-        if marker:
-            if fence is None:
-                fence = marker
-            elif marker[0] == fence[0] and len(marker) >= len(fence):
-                fence = None
-            continue
-        if not fence:
-            active_lines.append((lineno, ln))
+    active_lines = unfenced_lines(spec_text)
     active_text = "\n".join(ln for _, ln in active_lines)
     headings = re.findall(r"^## (?:\d+\.\s*)?(.+?)\s*$", active_text, re.M)
     required = [
@@ -304,12 +310,11 @@ if dec_text:
             # Same clause-negation rule as spec-diff.py's waiver_map:
             # negation anywhere in the clause before "waiver", or in the
             # text after it (past the "— source" cut too), defeats it.
-            _cs = max(_rest.rfind(". ", 0, _m.start()), _rest.rfind("; ", 0, _m.start()),
-                      _rest.rfind(": ", 0, _m.start()))
+            _cs = max(_rest.rfind(". ", 0, _m.start()), _rest.rfind("; ", 0, _m.start()))
             _clause = _rest[_cs + 1:_m.start()]
-            if re.search(r"\b(no|not|never|rejected|denied|revok\w*|withdraw\w*|unapproved|rescind\w*)\b", _clause, re.I):
+            if re.search(r"\b(no|not|never|rejected|denied|declin\w*|refus\w*|revok\w*|withdraw\w*|unapproved|ungranted|rescind\w*)\b", _clause, re.I):
                 continue
-            if re.search(r"\b(reject\w*|denied|refus\w*|declined|revok\w*|withdraw\w*|rescind\w*|unapproved|not granted|not approved|still open)\b", _rest[_m.end():], re.I):
+            if re.search(r"\b(reject\w*|denied|refus\w*|declin\w*|revok\w*|withdraw\w*|rescind\w*|unapproved|ungranted|cancel\w*|abandon\w*|postpon\w*|invalid|void|expir\w*|laps\w*|supersed\w*|fail\w*|reopen\w*|not granted|not approved|not yet granted|never granted|never approved|still open|remains open)\b", _rest[_m.end():], re.I):
                 continue
             for _tm in re.finditer(r"D(\d+)", _m.group(1)):
                 _target = int(_tm.group(1))
@@ -336,11 +341,13 @@ else:
         errors.append(f"2.3 duplicate open-question numbers: {dups}")
     if frozen and unwaived:
         errors.append(f"2.3 FROZEN spec has OPEN decisions not waived: {unwaived} (D55)")
+    if frozen and items and not open_nums:
+        errors.append("2.3 FROZEN spec has open-question items but no OPEN decisions (stray OQ)")
     _sec10 = re.search(r"^## (?:10\.\s*)?Open Questions(.*?)(?=^## |\Z)", active_text, re.M | re.S)
     if _sec10:
-        _spec_oq = sorted(int(x) for x in re.findall(r"OQ-(\d+)", _sec10.group(1)))
-        if _spec_oq != sorted(oq_nums):
-            warnings.append(f"2.3 spec §10 OQ numbers {_spec_oq} != open-questions.md {sorted(oq_nums)} (keep in sync)")
+        _spec_oq = sorted({int(x) for x in re.findall(r"OQ-(\d+)", _sec10.group(1))})
+        if _spec_oq != sorted(set(oq_nums)):
+            errors.append(f"2.3 spec §10 OQ numbers {_spec_oq} != open-questions.md {sorted(set(oq_nums))} (keep in sync)")
     if frozen and not items:
         print("  2.3 open-questions.md: PASS (empty at FROZEN)")
     elif len(errors) == err_before_23:

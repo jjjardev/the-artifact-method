@@ -12,9 +12,8 @@ plus the `playwright` package.
 - Framework agnostic: works with any web app that exposes accessible names
   (text, labels, aria-labels, placeholders). CSS via `--id` and raw
   coordinate taps are the fallbacks.
-- Selectors: accessible-name substring by default, plus `--exact`, `--regex`,
-  `--case-sensitive`, `--role`, `--id`, `--within`, `--nth`, and position
-  ordering (`--topmost`, `--bottommost`, `--leftmost`, `--rightmost`).
+- Selectors: accessible-name substring by default, plus flags (`--exact`,
+  `--regex`, `--role`, `--id`, …) — full list in `webtap.py --help`.
 - Strict mode: multiple matches are a miss, not a guess
   (`MISS: 2 matches ...; use --nth`), unlike uitap.py which takes the first.
   Documented exceptions: `wait` passes when any match is visible,

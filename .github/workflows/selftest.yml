@@ -34,6 +34,7 @@ jobs:
           scripts/verify-spec-outputs.sh brand/logo-spec
           scripts/verify-spec-outputs.sh examples/minimal-spec
           python3 scripts/spec-diff.py brand/logo-spec
+          python3 scripts/spec-diff.py examples/minimal-spec
       - name: Live webtap smoke fixture
         if: matrix.python-version == '3.12'
         run: |

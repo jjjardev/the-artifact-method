@@ -41,7 +41,6 @@ ALIASES = {
     "concurrency": "concurrency race",
     "ux drift": "labeling ux drift",
     "labeling drift": "labeling ux drift",
-    "gesture over trigger": "gesture over trigger",
     "stale provider metadata": "stale source metadata",
     "stale metadata": "stale source metadata",
     "oom": "environment oom",
@@ -49,9 +48,21 @@ ALIASES = {
 }
 
 
+def _stem(word):
+    # Light suffix strip so morphology cannot fake independence:
+    # "deterministic tester" must not pass against gate "deterministic test",
+    # and "reviewer" must not pass against "receipts reviewed by ...".
+    # Merging near-identical words only ever fails closed here.
+    if len(word) > 4:
+        for suf in ("ing", "ers", "ed", "er", "s"):
+            if word.endswith(suf) and len(word) - len(suf) >= 3:
+                return word[:-len(suf)]
+    return word
+
+
 def tokens(text):
     words = re.findall(r"[a-z0-9]+", str(text).lower())
-    return {w for w in words if w not in STOPWORDS and not w.isdigit()}
+    return {_stem(w) for w in words if w not in STOPWORDS and not w.isdigit()}
 
 
 def normalize_class(text):
@@ -118,7 +129,7 @@ def parse_matrix_md(text):
 
 
 def parse_matrix_json(path):
-    with open(path, encoding="utf-8") as fh:
+    with open(path, encoding="utf-8-sig") as fh:
         data = json.load(fh)
     if not isinstance(data, dict):
         raise ValueError("matrix JSON must be an object (or contain a 'classes' object)")
@@ -158,7 +169,7 @@ def load_matrix(path):
 
 
 def load_findings(path):
-    text = open(path, encoding="utf-8").read()
+    text = open(path, encoding="utf-8-sig").read()
     if path.lower().endswith(".json"):
         data = json.loads(text)
         items = data.get("findings", data) if isinstance(data, dict) else data
@@ -191,7 +202,7 @@ def check(finding, matrix, default_author):
     author = str(finding.get("author") or default_author or "").strip()
     decision = str(finding.get("decision") or "").strip().lower()
     raw_class = str(finding.get("class") or "").strip()
-    if not str(finding.get("id") or "").strip():
+    if finding.get("id") is None or not str(finding.get("id")).strip():
         raise ValueError("finding has no id; every finding needs one")
     entry = matrix.get(normalize_class(raw_class))
     near = []
@@ -223,8 +234,11 @@ def check(finding, matrix, default_author):
     if decision == "auto-accept":
         if not independent:
             problems.append("auto-accept, but no independent gate covers this class")
-        elif recorded and not any(is_self(recorded, g) or is_self(g, recorded)
+        elif recorded and not any(tokens(recorded) == tokens(g)
                                   for g in independent):
+            # Recorded gate must NAME a covering gate (token equality after
+            # stemming), not a fragment like "Stage" or "use" that merely
+            # subsets one.
             problems.append(f"recorded gate {recorded!r} is not an independent covering gate")
     return {
         "id": finding.get("id", "?"), "class": raw_class, "author": author,
@@ -256,6 +270,10 @@ def run(findings_path, matrix_path, default_author, strict, as_json):
         return fail(f"cannot read findings: {exc}")
     if not findings:
         return fail("no findings found; refusing to pass an empty findings file")
+    _ids = [str(f.get("id")) for f in findings if isinstance(f, dict)
+            and f.get("id") is not None]
+    if len(_ids) != len(set(_ids)):
+        return fail("duplicate finding id(s); every finding needs a unique id")
     results = []
     try:
         for finding in findings:
@@ -335,8 +353,8 @@ def selftest():
     parsed = parse_matrix_md("## 5\n\n**Gate-to-failure-class matrix**\n\n" + sample)
     expect("omission" in parsed and "concurrency race" in parsed, "matrix parses rows")
     expect("audit swarm" in parsed["concurrency race"]["non_gates"], "not-a-gate parsed")
-    import tempfile as _tf
-    with _tf.TemporaryDirectory() as _td:
+    import tempfile
+    with tempfile.TemporaryDirectory() as _td:
         _p = os.path.join(_td, "m.json")
         with open(_p, "w", encoding="utf-8") as _fh:
             json.dump({"classes": {"Omission": [""]}}, _fh)
@@ -369,7 +387,6 @@ def selftest():
     # run() level: --json purity, error envelopes, malformed inputs, strict
     import contextlib
     import io
-    import tempfile
 
     def run_captured(*a):
         out = io.StringIO()
@@ -417,6 +434,28 @@ def selftest():
                   {"omission": {"label": "Omission", "gates": ["Stage 3 use"],
                                 "non_gates": set()}}, None)
         expect(r["verdict"] == "FAIL", "token-less author fails closed")
+        dup = write("dup.json",
+                    '[{"id":"F1","class":"Omission","author":"a","decision":"fix"},'
+                    '{"id":"F1","class":"Omission","author":"b","decision":"fix"}]')
+        rc, _out = run_captured(dup, good_matrix, None, False, False)
+        expect(rc == 2, "duplicate finding ids rejected")
+    # Round-5: recorded gate must name a covering gate (no fragments);
+    # morphology must not fake independence; real Method matrix parses.
+    r = check({"id": "F11", "class": "Omission", "author": "audit-swarm-1",
+               "gate": "Stage", "decision": "auto-accept"}, matrix, None)
+    expect(r["verdict"] == "FAIL", "fragment recorded gate does not pass")
+    r = check({"id": "F12", "class": "Concurrency/race",
+               "author": "deterministic tester", "decision": "auto-accept"},
+              {"concurrency race": {"label": "x",
+                                    "gates": ["A deterministic test"],
+                                    "non_gates": set()}}, None)
+    expect(r["verdict"] == "FAIL", "morphology variant of the gate is still self")
+    _real = load_matrix(None)
+    if _real:
+        expect(len(_real) == 10 and "concurrency race" in _real
+               and "audit swarm" in _real["concurrency race"]["non_gates"],
+               "real The_Artifact_Method.md matrix parses (10 classes)")
+
     # Argparse errors with --json still emit a parseable envelope
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
@@ -426,7 +465,6 @@ def selftest():
 
     # Beside-script matrix search resolves through a file symlink
     import subprocess
-    import sys
     with tempfile.TemporaryDirectory() as td:
         skill_dir = os.path.join(td, "skill")
         os.makedirs(os.path.join(skill_dir, "scripts"))
@@ -436,7 +474,6 @@ def selftest():
                      "| Failure class | Primary gate |\n|---|---|\n"
                      "| Omission | Stage 3 use |\n")
         link = os.path.join(td, "gate-check-link.py")
-        os.symlink(os.path.abspath(__file__), link)
         # The script beside the matrix is a copy in <skill>/scripts so that
         # realpath(<skill>/scripts/../The_Artifact_Method.md) exists.
         import shutil

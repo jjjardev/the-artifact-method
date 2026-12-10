@@ -35,11 +35,7 @@ npx skills add jjjardev/the-artifact-method
 
 The installer may show security ratings for the skill — if it does, review
 the linked report before proceeding (details under Install below).
-
-Install takes about a minute. Run it in your project root (or add `-g` for a
-global install) and answer the scope/agent prompts; if `node --version` is
-below 22.20.0, use `npx skills@1.5.6 add ...` instead, and below 18 upgrade
-Node first. Canonical listing:
+Node-version fallbacks: see Install below. Canonical listing:
 https://www.skills.sh/jjjardev/the-artifact-method — if you found an older
 listing elsewhere, ignore it; it points at a deleted repo.
 
@@ -181,8 +177,9 @@ For the device driver (`scripts/uitap.py`, the Android acceptance step):
 For the web driver (`scripts/webtap.py`, the web acceptance step):
 
 - python3 3.10 or newer
-- the Playwright Python package: `pip install playwright` and
-  `playwright install chromium` (firefox and webkit are also selectable)
+- the Playwright Python package: `pip install playwright` (tested with
+  playwright==1.64.0) and `playwright install chromium` (firefox and webkit
+  are also selectable)
 
 For a no-install Stage 0/1 run in any chat AI:
 `assets/stage-0-1-chat.prompt.md`. It produces the same three artifacts.
@@ -198,7 +195,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.11) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.12) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -207,6 +204,7 @@ locally.
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
 | `docs/` | Human walkthroughs for the two drivers (traps, usage, evidence shape) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
+| `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
 | `tests/prompt_sync_check.py` | Pins the chat edition to the file-based protocol (versions, caps, weights, forms) |
 | `RELEASE.md` | Maintainer release checklist |
@@ -214,6 +212,7 @@ locally.
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
 | `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
+| `SECURITY.md` | Vulnerability reporting and credential-surface scope notes |
 | `ROADMAP.md` | Now / Done / Next / Later toward the best version of TAM |
 | `POSITIONING.md` | What TAM is, who it is for, and how it differs from other tools |
 | `CHANGELOG.md` | Notable changes per version |
@@ -225,14 +224,14 @@ locally.
    the forced-choice rounds until fixpoint, clear the `NOTE:` annotations, and
    freeze. It writes `spec/spec.md`, `spec/decisions.md`, and
    `spec/open-questions.md`. Without an agent, use
-   `assets/stage-0-1-chat.prompt.md`, or run the manual web-chat loop in
-   `The_Artifact_Method.md` §5 and draft against the Stage 1 structure (the
-   built-in protocol caps the loop at 6 rounds / 90 questions).
-2. Keep the spec at `spec/spec.md` (or in the repo root for the manual path).
-   The spec is the asset.
+   `assets/stage-0-1-chat.prompt.md` (the built-in protocol caps the loop at
+   6 rounds / 90 questions).
+2. Keep the spec at `spec/spec.md`. The spec is the asset.
 3. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill
-   the placeholders: spec path, analyze/test/build commands, run/lint/format
-   commands, and the driver commands if this project does device/web testing.
+   the placeholders (`<PROJECT>` name, `<SPEC_FILE>`, `<SKILL_DIR>` — see
+   SKILL.md for the full list): spec path, analyze/test/build commands,
+   run/lint/format commands, and the driver commands if this project does
+   device/web testing.
 4. Load the skill and give the one-line brief: *"create this application from
    the spec; do not push it yet."*
 
@@ -295,7 +294,7 @@ Same verb names, some different semantics (`wait` presence vs visibility,
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.11). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.12). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a

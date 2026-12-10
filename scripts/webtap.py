@@ -103,7 +103,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.6"
+VERSION = "0.2.7"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -158,7 +158,7 @@ FLOW_POSITIONAL = {
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
     r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
-    r"credential|cookie|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
+    r"credential|cookie|signature|hmac|csrf|xsrf|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
 
@@ -184,6 +184,12 @@ NAME_PARTS_JS = """el => {
   push(el.getAttribute && el.getAttribute('title'));
   push(el.getAttribute && el.getAttribute('placeholder'));
   push(el.getAttribute && el.getAttribute('alt'));
+  if (el.labels) for (const lab of el.labels) push(lab.textContent);
+  const lb = el.getAttribute && el.getAttribute('aria-labelledby');
+  if (lb) for (const id of lb.trim().split(/\\s+/)) {
+    const t = document.getElementById(id);
+    if (t) push(t.textContent);
+  }
   return parts;
 }"""
 
@@ -394,13 +400,23 @@ def workdir_of(cfg):
 def _redact_pairs(text):
     # Preserve separators (& and ;) and bare flags (?flag stays ?flag);
     # parse_qsl+urlencode would rewrite both. Keys are matched after
-    # percent-decoding so %74oken= cannot bypass.
+    # percent-decoding so %74oken= cannot bypass, and after '+'/' '
+    # normalization so api+key= cannot bypass either. Nested URL/path
+    # values (e.g. ?redirect=http://y/?token=...) are recursed into.
     out = []
     for seg in re.split(r"([&;])", text):
         if "=" in seg and seg not in ("&", ";"):
-            key, _, _value = seg.partition("=")
-            if SENSITIVE_KEY_RE.search(urllib.parse.unquote_plus(key)):
+            key, _, value = seg.partition("=")
+            decoded = urllib.parse.unquote_plus(key).replace(" ", "_")
+            if SENSITIVE_KEY_RE.search(decoded) or SENSITIVE_KEY_RE.search(key):
                 seg = f"{key}=REDACTED"
+            elif "://" in value:
+                seg = f"{key}={redact_url(value)}"
+            elif "?" in value:
+                head, _, tail = value.partition("?")
+                seg = f"{key}={_redact_path_segments(head)}?{_redact_pairs(tail)}"
+            elif "/" in value:
+                seg = f"{key}={_redact_path_segments(value)}"
         out.append(seg)
     return "".join(out)
 
@@ -418,7 +434,7 @@ def _redact_path_segments(path):
         return path
     segs = path.split("/")
     for idx, seg in enumerate(segs[:-1]):
-        if seg.lower() in _RESET_SEGMENTS and len(segs[idx + 1]) > 8:
+        if seg.lower() in _RESET_SEGMENTS and len(segs[idx + 1]) >= 6:
             segs[idx + 1] = "REDACTED"
     return "/".join(segs)
 
@@ -479,18 +495,22 @@ def redact_text(text):
     text = re.sub(r"(?i)\b(Authorization\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)[^\s&,;\"']+",
                   r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", r"\1REDACTED", text)
-    text = re.sub(r"(?i)(?<![A-Za-z])(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[\"']?[^\s&,;:\"']+",
                   r"\1\2REDACTED", text)
-    # Unquoted password with a multi-word value: scrub to end of line.
-    # (Quoted values were handled by the JSON pattern above; the negative
-    # lookahead keeps this from consuming the rest of a JSON object.)
-    text = re.sub(r"(?i)(?<![A-Za-z])(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
+    # Unquoted credentials with multi-word values: scrub to end of line, so
+    # trailing words ("token: alpha S3CR3T") cannot survive. (Quoted values
+    # were handled by the JSON pattern above; the negative lookahead keeps
+    # this from consuming the rest of a JSON object.)
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
+                  r"\1\2REDACTED", text)
+    # Colon form for other credential keys (see uitap.py): '=' stays token-wise.
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|api[-_]?key|access[-_]?key|auth|sessionid|session[-_]?id|sid|jwt|credential|signature|hmac|cookie|otp|pin|csrf|xsrf)(\s*:\s*)(?![\"'])[^\n]+",
                   r"\1\2REDACTED", text)
     # key=value BEFORE spaced forms, so "token = hunter2" redacts hunter2
     # (the spaced pattern would otherwise eat the "=" as the value).
     # (?<![A-Za-z]) (not \b) so compound keys like client_secret= also match:
     # underscore is a word character and would defeat \b.
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie|csrf|xsrf)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     # Two-word labels first: "pin code 123456" must not eat "code" as the value.
     text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",
@@ -511,6 +531,8 @@ def redact_args(data):
         return [redact_args(v) for v in data]
     if isinstance(data, str) and ("://" in data or "?" in data):
         return redact_url(data)
+    if isinstance(data, str):
+        return redact_text(data)
     return data
 
 
@@ -558,7 +580,7 @@ def _canonical_flag(name, cmd=""):
     return "__unknown__"  # ambiguous abbreviation: fail-safe redaction
 
 
-def _value_is_secret(canonical, sensitive_context):
+def _value_is_secret(canonical):
     return (canonical in ALWAYS_REDACT_FLAGS or canonical == "__unknown__"
             or canonical not in LONG_FLAGS
             or bool(SENSITIVE_KEY_RE.search(canonical))
@@ -586,6 +608,7 @@ def redact_argv(argv):
     cmd = tokens[0] if tokens else ""
     out = []
     sensitive_context = False
+    pending_secret = False
     i = 0
     while i < len(tokens):
         tok = tokens[i]
@@ -595,7 +618,8 @@ def redact_argv(argv):
             continue
         if tok == "--":
             for rest in tokens[i + 1:]:
-                out.append("REDACTED" if (cmd == "text" or sensitive_context)
+                out.append("REDACTED" if (cmd == "text" or sensitive_context
+                                          or pending_secret)
                            else _redact_url_token(rest, cmd))
             break
         if tok.startswith("--") and len(tok) > 2:
@@ -603,7 +627,7 @@ def redact_argv(argv):
             if "=" in body:
                 rawname, _, eqval = body.partition("=")
                 canonical = _canonical_flag(rawname, cmd)
-                if _value_is_secret(canonical, sensitive_context):
+                if _value_is_secret(canonical):
                     out.append(f"--{rawname}=REDACTED")
                 else:
                     out.append(_redact_url_token(tok, cmd))
@@ -620,7 +644,7 @@ def redact_argv(argv):
             for _ in range(arity):
                 if i + 1 < len(tokens) and not tokens[i + 1].startswith("--"):
                     val = tokens[i + 1]
-                    if _value_is_secret(canonical, sensitive_context):
+                    if _value_is_secret(canonical):
                         out.append("REDACTED")
                     else:
                         out.append(_redact_url_token(val, cmd))
@@ -628,6 +652,8 @@ def redact_argv(argv):
                             sensitive_context = True
                     i += 1
                 else:
+                    if _value_is_secret(canonical):
+                        pending_secret = True
                     break
             i += 1
             continue
@@ -915,6 +941,7 @@ class Selector:
             try:
                 parts = loc.evaluate(NAME_PARTS_JS)
             except Exception:
+                kept.append(loc)  # unknown name: never silently drop a candidate
                 continue
             if any(
                 match_name(part or "", self.label, self.exact, self.case_sensitive)
@@ -923,7 +950,7 @@ class Selector:
                 kept.append(loc)
         return kept
 
-    def apply_order(self, locs):
+    def apply_order(self, locs, many=False):
         if not (self.topmost or self.bottommost or self.leftmost or self.rightmost):
             return locs
 
@@ -947,8 +974,8 @@ class Selector:
         # Elements with no box go last in every direction: a 1e9 sentinel
         # would sort them *first* under the negated bottom/right keys.
         locs = [loc for loc, _b in with_box] + without_box
-        if self.nth is None:
-            return locs[:1]
+        if self.nth is None and not many:
+            return locs[:1]  # position flag narrows strict mode to one pick
         return locs
 
     def slice_nth(self, locs):
@@ -1034,6 +1061,10 @@ def resolve(s, selector, many=False):
         roots = resolve(s, Selector(within_ns), many=True)
         if not roots:
             raise SelectionMiss(f"--within {within_value!r} matched nothing")
+        if len(roots) > 1:
+            raise SelectionMiss(
+                f"--within {within_value!r} matched {len(roots)} containers; "
+                f"narrow it (strict mode applies to --within too)")
         root = roots[0]
     loc = selector.candidates(root)
     try:
@@ -1052,7 +1083,7 @@ def resolve(s, selector, many=False):
     locs = selector.filter_locators(locs)
     if len(locs) > 1:
         locs = dedupe_and_flatten(locs, page)
-    locs = selector.apply_order(locs)
+    locs = selector.apply_order(locs, many=many)
     locs = selector.slice_nth(locs)
     if not locs:
         raise SelectionMiss(f"no node matching {selector.describe()}")
@@ -1064,18 +1095,25 @@ def resolve(s, selector, many=False):
     return locs
 
 
-def safe_resolve(s, selector):
-    """Polling helper: transient browser errors become an empty result."""
+def poll_resolve(s, selector):
+    """Polling helper returning (locs, unknown). A transient error is
+    UNKNOWN — neither present nor gone — so wait-gone cannot go green on
+    a poll that never actually looked."""
     try:
-        return resolve(s, selector, many=True)
+        return resolve(s, selector, many=True), False
     except SelectionMiss:
-        return []
+        return [], False
     except WebtapError:
         raise
     except Exception as exc:
         if is_fatal_message(first_line(exc)):
             raise WebtapError(first_line(exc))
-        return []
+        return [], True
+
+
+def safe_resolve(s, selector):
+    """Polling helper: transient browser errors become an empty result."""
+    return poll_resolve(s, selector)[0]
 
 
 def describe_match(loc):
@@ -1115,12 +1153,14 @@ def match_line(info):
 def wait_visible(s, selector, timeout, interval=0.5):
     deadline = time.time() + timeout
     while True:
-        for loc in safe_resolve(s, selector):
-            try:
-                if loc.is_visible():
-                    return True
-            except Exception:
-                continue
+        locs, unknown = poll_resolve(s, selector)
+        if not unknown:
+            for loc in locs:
+                try:
+                    if loc.is_visible():
+                        return True
+                except Exception:
+                    continue
         if time.time() >= deadline:
             return False
         time.sleep(interval)
@@ -1129,16 +1169,18 @@ def wait_visible(s, selector, timeout, interval=0.5):
 def wait_hidden(s, selector, timeout, interval=0.5):
     deadline = time.time() + timeout
     while True:
-        visible = False
-        for loc in safe_resolve(s, selector):
-            try:
-                if loc.is_visible():
-                    visible = True
-                    break
-            except Exception:
-                continue
-        if not visible:
-            return True
+        locs, unknown = poll_resolve(s, selector)
+        if not unknown:
+            visible = False
+            for loc in locs:
+                try:
+                    if loc.is_visible():
+                        visible = True
+                        break
+                except Exception:
+                    continue
+            if not visible:
+                return True
         if time.time() >= deadline:
             return False
         time.sleep(interval)
@@ -1370,13 +1412,22 @@ class Session:
                 os.makedirs(parent, exist_ok=True)
             # Pre-create 0600 so the credential file is never briefly
             # world-readable between Playwright's write and our chmod.
+            # O_CREAT does not tighten a pre-existing loose file, so chmod
+            # explicitly BEFORE the write as well, and never fail silently:
+            # a state file that cannot be restricted must not go unreported.
             fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)
             os.close(fd)
-            self._context.storage_state(path=path)
             try:
                 os.chmod(path, 0o600)  # cookies/localStorage are credentials
-            except OSError:
-                pass
+            except OSError as exc:
+                print(f"warning: cannot restrict state file {path} to 0600: "
+                      f"{first_line(exc)}", file=sys.stderr)
+            self._context.storage_state(path=path)
+            try:
+                os.chmod(path, 0o600)
+            except OSError as exc:
+                print(f"warning: cannot restrict state file {path} to 0600: "
+                      f"{first_line(exc)}", file=sys.stderr)
             self.log.write("state saved")
         except Exception as exc:
             print(
@@ -1581,7 +1632,7 @@ def cmd_dump_labels(args, s):
         for info in infos:
             if isinstance(info, dict) and info.get("name"):
                 info["name"] = redact_text(info["name"])
-    if len(infos) >= args.limit:
+    if args.limit > 0 and len(infos) >= args.limit:
         print(f"warning: dump-labels truncated at --limit {args.limit}", file=sys.stderr)
     if args.json:
         print(json.dumps(infos, ensure_ascii=False))
@@ -1774,24 +1825,7 @@ def cmd_tap(args, s):
         print(f"tapped {match_line(info)}")
         s.log.write(f"tap {sel.describe()} attempt {attempt}")
         if args.expect:
-            esc = selector_namespace(
-                label=args.expect,
-                exact=args.expect_exact,
-                regex=args.expect_regex,
-                case_sensitive=args.case_sensitive,
-            )
-            if wait_visible(s, Selector(esc), args.expect_timeout):
-                print(f"expect ok: {args.expect!r} visible")
-                return 0
-            print(
-                f"EXPECT FAILED: {args.expect!r} not visible after "
-                f"{args.expect_timeout}s",
-                file=sys.stderr,
-            )
-            s.last_error = redact_text(
-                f"expect {args.expect!r} not visible after {args.expect_timeout}s")
-            s.log.write(f"expect {args.expect!r} -> failed")
-            return 1
+            return _expect_visible(s, args)
         return 0
 
 
@@ -2204,6 +2238,7 @@ def cmd_http(args, s):
     s.state_dirty = True
     if getattr(args, "json", False):
         print(json.dumps(s.last_http, ensure_ascii=False))
+        s._json_envelope_emitted = True  # one JSON document: suppress run_command's
     else:
         print(f"{args.method} {redact_url(url)} -> {status}")
         for name, value in resp_headers.items():
@@ -2251,6 +2286,15 @@ def validate_step_semantics(args, cfg=None):
         raise WebtapError(f"{cmd} is not a flow step")
     if getattr(args, "id", None) and getattr(args, "regex", False):
         raise WebtapError("--regex cannot be combined with --id")
+    for _opt in ("id", "role", "within"):
+        if getattr(args, _opt, None) == "":
+            raise WebtapError(f"--{_opt} must not be empty")
+    if cmd == "tap" and getattr(args, "expect", None) == "":
+        raise WebtapError("--expect must not be empty")
+    if cmd == "text" and " ".join(args.value or []) == "":
+        raise WebtapError("text value must not be empty")
+    if cmd == "shot" and getattr(args, "element", None) == "":
+        raise WebtapError("--element must not be empty")
     if cmd in ("find", "wait", "wait-gone", "scroll-to", "dump-labels"):
         sel = Selector(args)
         if sel.label == "":
@@ -2683,6 +2727,18 @@ def run_command(args, s, evidence=True):
     if dialog:
         s.dialog_action = dialog
     try:
+        # Standalone runs get the same semantic checks as flow preflight,
+        # before prime() launches anything: usage errors exit 2.
+        try:
+            validate_step_semantics(args, s.cfg)
+        except WebtapError as exc:
+            msg = redact_text(str(exc))
+            print(f"ERROR: {msg}", file=sys.stderr)
+            s.last_error = msg
+            s.log.write(f"error: {msg}")
+            if getattr(args, "json", False) and args.cmd in ("find", "dump-labels", "http"):
+                print(json.dumps({"error": msg}, ensure_ascii=False))
+            return 2
         if args.cmd in PRIME_VERBS:
             try:
                 s.prime()
@@ -2978,6 +3034,7 @@ def build_parser():
             "ignored. Repeatable flags (header/form) take a list (one flag\n"
             "per item) or, for form/header, a dict. Shot names and --save/\n"
             "--save-body paths are confined (basename) to the step dir.\n"
+            "Treat flow files as executable code: review before running (SECURITY.md).\n"
             "A step may set \"dialog\": \"accept\" for confirm()-gated submits,\n"
             "and {\"cmd\": \"http\", \"method\": \"POST\", \"url\": \"/void\",\n"
             "\"expect_status\": 419} checks a raw CSRF-less POST. An http step\n"
@@ -3601,9 +3658,8 @@ def selftest():
         check(True, "dump-labels negative limit rejected")
 
     # Round-4 redaction edges: compound keys, spaced equals, reset routes
-    check("csvalue" not in redact_text("auth_token=csvalue"
-                                       if False else "client_secret=csvalue"),
-          "client_secret redacted (round-4 battery)")
+    check("csvalue" not in redact_text("auth_token=csvalue"),
+          "auth_token redacted (round-4 battery)")
     for _shape, _secret in (("token = hunter2spaced", "hunter2spaced"),
                             ("otp: 987654", "987654"), ("pin: 1234", "1234"),
                             ("secret_key=shhsecret", "shhsecret"),
@@ -3679,6 +3735,54 @@ def selftest():
     check(redact_argv(["dump-labels", "--limit", "5"]) == ["dump-labels", "--limit", "5"],
           "--limit value not redacted (webtap)")
 
+    # Round-5: nested-URL redaction, trailing-word secrets, poll-unknown,
+    # single-JSON http envelope, standalone validation
+    check("S3CR3TVAL" not in redact_url("http://x/?redirect=http://y/?token=S3CR3TVAL"),
+          "nested redirect URL token redacted")
+    check("S3CR3TVAL" not in redact_url("http://x/?api+key=S3CR3TVAL"),
+          "plus-joined api key redacted")
+    check(redact_url("http://x/reset/123456") == "http://x/reset/REDACTED",
+          "short reset code redacted")
+    check("S3CR3TVAL" not in redact_text("token: alpha S3CR3TVAL"),
+          "trailing word of multi-word secret redacted (webtap)")
+    _orig_resolve = globals()["resolve"]
+    try:
+        globals()["resolve"] = lambda *a, **k: (_ for _ in ()).throw(
+            RuntimeError("transient boom"))
+        _wsel = Selector(selector_namespace(label="X"))
+        check(wait_hidden(None, _wsel, 0.3, 0.05) is False,
+              "wait-gone does not go green on transient poll errors (webtap)")
+        check(wait_visible(None, _wsel, 0.3, 0.05) is False,
+              "wait times out (not green) on transient poll errors (webtap)")
+    finally:
+        globals()["resolve"] = _orig_resolve
+
+    class _FakeLoc:
+        def evaluate(self, _js):
+            raise RuntimeError("no name available")
+
+    check(Selector(selector_namespace(label="Email", exact=True))
+          .filter_locators([_FakeLoc()]) != [],
+          "filter keeps candidate whose name cannot be read")
+    with tempfile.TemporaryDirectory() as td, \
+            contextlib.redirect_stdout(io.StringIO()), \
+            contextlib.redirect_stderr(io.StringIO()):
+        _fs = FakeHTTPSession(FakeResp(200, b"ok"))
+        _ha = build_parser().parse_args(
+            ["http", "http://x/", "--json", "--expect-status", "419"])
+        _out = io.StringIO()
+        with contextlib.redirect_stdout(_out):
+            _hrc = run_command(_ha, _fs, evidence=False)
+        try:
+            json.loads(_out.getvalue())
+            _single = True
+        except ValueError:
+            _single = False
+        check(_hrc == 1 and _single,
+              "http --json failure emits exactly one JSON document")
+        _sargs = build_parser().parse_args(["scroll", "up", "--pixels", "-1"])
+        check(run_command(_sargs, FakeRunSession(), evidence=False) == 2,
+              "standalone negative --pixels is a usage error (webtap)")
     print(f"selftest ok ({checks} checks)")
 
 

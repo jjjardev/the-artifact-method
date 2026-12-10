@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 .DS_Store
 .webtap/
+.webtap.json
 .uitap/
 .agents/
 skills-lock.json
+verify/
+.ruff_cache/

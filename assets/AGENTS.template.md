@@ -56,9 +56,9 @@ are deliberate and attributed, never silent.
 
 ## Target acceptance tools
 
-- Android: `uitap.py` (needs python3 and adb)
-- Web: `webtap.py` (needs `pip install playwright` and
-  `playwright install chromium`)
+- Android: `uitap.py` (needs python3 3.10+ and adb)
+- Web: `webtap.py` (needs `pip install playwright` — tested with
+  playwright==1.64.0 — and `playwright install chromium`)
 - These live in the installed skill folder, not this repo. Resolve the path
   (e.g. `.agents/skills/the-artifact-method/scripts/`) and use it here:
   `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` is that same skill folder.

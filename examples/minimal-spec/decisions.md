@@ -2,7 +2,7 @@
 
 Project: Fixture
 Started: 2026-12-07
-Skill version: 0.6.11
+Skill version: 0.6.12
 Completeness history: R1 100%
 Status: FROZEN
 Decisions: 2 total, 0 OPEN

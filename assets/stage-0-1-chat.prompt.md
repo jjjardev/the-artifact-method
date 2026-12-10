@@ -133,7 +133,7 @@ Triggered by fixpoint, caps, or "draft now".
 1. **Self-audit first, before writing.** Enumerate every normative statement the draft will contain. Verify each traces to a decision number or an OPEN marker. Report one line: `Audit: N statements, k untraceable`. Convert each untraceable statement into an OPEN item or delete it. Contradictions or gaps discovered while drafting become OPEN, never silent choices. Re-run until the audit reports `0 untraceable`; then write. Drafting MAY NOT manufacture decisions.
 2. **Write the spec** with exactly this section order:
 
-   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.11 (note "chat edition" if relevant), author = Oracle handle.
+   - Header table: artifact name and one-liner, date, status DRAFT (revision 1), decision count with k OPEN, completeness at draft, skill version 0.6.12 (note "chat edition" if relevant), author = Oracle handle.
    - Section 0: How to Read This Spec. Written for the AI Builder. Status FROZEN means single source of truth: implementation MUST conform or raise a spec query citing a decision number. `NOTE:` lines are Oracle annotations, enumerated and answered by the Scribe.
    - Section 1: Goals and Non-Goals. Numbered, one sentence each, every one cited. Non-goals are decisions too.
    - Section 2: Data Model. Entities, fields, identity, formats, size limits.
@@ -161,7 +161,8 @@ The Oracle reads the draft and annotates with lines beginning `NOTE:` placed dir
 
 ## Freeze Gate
 
-Freeze only when no OPEN items remain, or with an explicit waiver. The canonical waiver is append-only: leave the `[OPEN]` entry untouched and append a waiver decision citing every waived number, e.g. `- D<new> [DECIDED] Freeze waiver for D<a>, D<b> — waived for v1 because …; source: freeze gate, round <r>` (the file-based tools recognise that form, and the legacy `OPEN→WAIVED` status). Mark waived items as waived in the log and open-question list; never delete them. On freeze:
+Freeze only when no OPEN items remain, or with an explicit waiver. The canonical waiver is append-only: leave the `[OPEN]` entry untouched and append a waiver decision citing every waived number, e.g. `- D<new> [DECIDED] Freeze waiver for D<a>, D<b> — waived for v1 because …; source: freeze gate, round <r>` (the file-based tools recognise that form, and the legacy `OPEN→WAIVED` /
+`OPEN→RESOLVED` statuses — those exact forms only). Mark waived items as waived in the log and open-question list; never delete them. On freeze:
 
 1. Set status FROZEN with the final revision number.
 2. Print the handoff line: spec location (chat or file path), decisions log location, open-questions location, and the rule that implementation MUST conform or raise a spec query citing a decision number.

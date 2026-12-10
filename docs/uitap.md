@@ -12,9 +12,8 @@ OS, not to the app: `uiautomator dump` reads the accessibility tree, and
   accessibility labels: Flutter, Jetpack Compose, native Views, React Native.
   Falls back to raw coordinates for canvas only apps. Setup: see
   Requirements in the README.
-- Selectors: substring by default, plus `--exact`, `--regex`, `--id`,
-  `--package`, `--case-sensitive`, `--nth`, and position ordering
-  (`--topmost`, `--bottommost`, `--leftmost`, `--rightmost`).
+- Selectors: label substring by default, plus flags (`--exact`, `--regex`,
+  `--id`, …) — full list in `uitap.py --help`.
 - Reliability: taps land on the nearest clickable ancestor (the labeled node is
   often not the one that accepts the tap), `--retry` for animated screens,
   `--dry-run` to author safely, `--expect` to assert the next screen, transient

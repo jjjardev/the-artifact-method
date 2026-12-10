@@ -63,10 +63,11 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.4"
+VERSION = "0.3.5"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -118,7 +119,7 @@ class Logger:
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
     r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
-    r"credential|cookie|signature|hmac|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
+    r"credential|cookie|signature|hmac|csrf|xsrf|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
 
@@ -146,7 +147,7 @@ ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body"}
 
 
 _FLAG_PREFERENCE = {
-    ("text", "in"): "into", ("clear", "in"): "into",
+    ("text", "in"): "into",
     ("http", "fo"): "form", ("http", "f"): "form",
     ("shot", "fo"): "format", ("shot", "f"): "format",
 }
@@ -168,14 +169,84 @@ def _canonical_flag(name, cmd=""):
     return "__unknown__"  # ambiguous abbreviation: fail-safe redaction
 
 
+_RESET_SEGMENTS = {
+    "reset", "verify", "confirm", "activate", "invite", "password-reset",
+    "reset-password", "forgot", "forgot-password", "verify-email",
+    "confirm-email", "email-verify", "change-password", "set-password", "token",
+}
+
+
+def _redact_path_segments(path):
+    """Redact the segment after password-reset style path segments."""
+    if not path:
+        return path
+    segs = path.split("/")
+    for idx, seg in enumerate(segs[:-1]):
+        if seg.lower() in _RESET_SEGMENTS and len(segs[idx + 1]) >= 6:
+            segs[idx + 1] = "REDACTED"
+    return "/".join(segs)
+
+
+def _redact_pairs(text):
+    # Preserve separators (& and ;); keys matched after percent-decoding
+    # (%74oken= cannot bypass) and after '+'/' ' normalization (api+key=).
+    out = []
+    for seg in re.split(r"([&;])", text):
+        if "=" in seg and seg not in ("&", ";"):
+            key, _, value = seg.partition("=")
+            decoded = urllib.parse.unquote_plus(key).replace(" ", "_")
+            if SENSITIVE_KEY_RE.search(decoded) or SENSITIVE_KEY_RE.search(key):
+                seg = f"{key}=REDACTED"
+            elif "://" in value:
+                seg = f"{key}={redact_url(value)}"
+            elif "?" in value:
+                head, _, tail = value.partition("?")
+                seg = f"{key}={_redact_path_segments(head)}?{_redact_pairs(tail)}"
+            elif "/" in value:
+                seg = f"{key}={_redact_path_segments(value)}"
+        out.append(seg)
+    return "".join(out)
+
+
+def redact_url(url):
+    """Scrub query/fragment/userinfo/reset-path secrets from a URL.
+    Mirrors webtap.py's helper (WebViews put URLs in accessibility text)."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        return re.sub(r"(?i)(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|csrf|xsrf|code)=[^&\s;]+",
+                      r"\1=REDACTED", str(url))
+    query = _redact_pairs(parts.query) if parts.query else parts.query
+    fragment = parts.fragment
+    if fragment and re.fullmatch(r"[A-Za-z_][\w.-]*=[^&]*(?:&[A-Za-z_][\w.-]*=[^&]*)*",
+                                 urllib.parse.unquote(fragment)):
+        fragment = _redact_pairs(fragment)
+    elif fragment and "?" in fragment:
+        head, _, tail = fragment.partition("?")
+        fragment = _redact_path_segments(head) + "?" + _redact_pairs(tail)
+    elif fragment:
+        fragment = _redact_path_segments(fragment)
+    path = _redact_path_segments(parts.path)
+    netloc = parts.netloc
+    if "@" in netloc:
+        userinfo, _, host = netloc.rpartition("@")
+        if ":" in userinfo:
+            netloc = f"{userinfo.split(':', 1)[0]}:REDACTED@{host}"
+    return urllib.parse.urlunsplit((parts.scheme, netloc, path, query, fragment))
+
+
+_URL_TEXT_RE = re.compile(r"(?i)https?://[^\s'\")<]+")
+
+
 def redact_text(text):
-    """Scrub key=value / JSON / Bearer secrets from free text before it is
-    persisted or printed in an error. Mirrors webtap.py's helper."""
+    """Scrub URLs and key=value / JSON / Bearer secrets from free text before
+    it is persisted or printed in an error. Mirrors webtap.py's helper."""
     if not isinstance(text, str):
         text = str(text)
+    text = _URL_TEXT_RE.sub(lambda m: redact_url(m.group(0)), text)
     # JSON-quoted values: {"token": "abc"} (quote between key and colon)
     text = re.sub(
-        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|cookie)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
+        r"(?i)([\"']?(?:token|secret|password|passwd|pwd|passphrase|api[-_]?key|auth|sessionid|jwt|code|signature|hmac|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie)[\"']?\s*[:=]\s*[\"'])[^\"']*([\"'])",
         r"\1REDACTED\2", text)
     # ARIA snapshots: - textbox "Password": hunter2
     text = re.sub(
@@ -184,13 +255,18 @@ def redact_text(text):
     text = re.sub(r"(?i)\b(Authorization\s*[:=]\s*(?:Bearer|Basic|Token)?\s*)[^\s&,;\"']+",
                   r"\1REDACTED", text)
     text = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+", r"\1REDACTED", text)
-    text = re.sub(r"(?i)(?<![A-Za-z])(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(code|password|passwd|pwd|token|secret|otp|pin|passphrase|passcode)(\s+is\s+)[\"']?[^\s&,;:\"']+",
                   r"\1\2REDACTED", text)
-    text = re.sub(r"(?i)(?<![A-Za-z])(password|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode)(\s*[:=]\s*)(?![\"'])[^\n]+",
+                  r"\1\2REDACTED", text)
+    # Colon form for other credential keys: scrub to end of line so trailing
+    # words cannot survive ("token: alpha S3CR3T"). The '=' form is handled
+    # token-wise by the key=value pattern below, so rest-of-line stays intact.
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|api[-_]?key|access[-_]?key|auth|sessionid|session[-_]?id|sid|jwt|credential|signature|hmac|cookie|otp|pin|csrf|xsrf)(\s*:\s*)(?![\"'])[^\n]+",
                   r"\1\2REDACTED", text)
     # key=value before spaced forms (so "token = hunter2" redacts hunter2);
     # (?<![A-Za-z]) not \b: underscore-joined keys (client_secret=) must match.
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie|csrf|xsrf)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
@@ -199,7 +275,7 @@ def redact_text(text):
     return text
 
 
-def _value_is_secret(canonical, cmd, sensitive_context):
+def _value_is_secret(canonical):
     return (canonical in ALWAYS_REDACT_FLAGS or canonical == "__unknown__"
             or canonical not in LONG_FLAGS
             or bool(SENSITIVE_KEY_RE.search(canonical))
@@ -207,14 +283,10 @@ def _value_is_secret(canonical, cmd, sensitive_context):
 
 
 def _redact_url_token(token):
-    """Redact sensitive key=value pairs in a URL-ish token (query/fragment)."""
-    if "://" not in token:
-        return token
-
-    def _pair(m):
-        return f"{m.group(1)}=REDACTED" if SENSITIVE_KEY_RE.search(m.group(1)) else m.group(0)
-
-    return re.sub(r"([A-Za-z0-9_.\-~%]+)=[^&\s#]*", _pair, token)
+    """Redact a URL-ish token (absolute, relative, or path-bearing)."""
+    if "://" in token or "?" in token or "#" in token or token.startswith("/"):
+        return redact_url(token)
+    return token
 
 
 def redact_argv(argv):
@@ -233,6 +305,7 @@ def redact_argv(argv):
     cmd = tokens[0] if tokens else ""
     out = []
     sensitive_context = False
+    pending_secret = False
     i = 0
     while i < len(tokens):
         tok = tokens[i]
@@ -242,7 +315,8 @@ def redact_argv(argv):
             continue
         if tok == "--":
             for rest in tokens[i + 1:]:
-                out.append("REDACTED" if (cmd == "text" or sensitive_context)
+                out.append("REDACTED" if (cmd == "text" or sensitive_context
+                                          or pending_secret)
                            else _redact_url_token(rest))
             break
         if tok.startswith("--") and len(tok) > 2:
@@ -250,7 +324,7 @@ def redact_argv(argv):
             if "=" in body:
                 rawname, _, eqval = body.partition("=")
                 canonical = _canonical_flag(rawname, cmd)
-                if _value_is_secret(canonical, cmd, sensitive_context):
+                if _value_is_secret(canonical):
                     out.append(f"--{rawname}=REDACTED")
                 else:
                     out.append(_redact_url_token(tok))
@@ -267,7 +341,7 @@ def redact_argv(argv):
             for _ in range(arity):
                 if i + 1 < len(tokens) and not tokens[i + 1].startswith("--"):
                     val = tokens[i + 1]
-                    if _value_is_secret(canonical, cmd, sensitive_context):
+                    if _value_is_secret(canonical):
                         out.append("REDACTED")
                     else:
                         out.append(_redact_url_token(val))
@@ -275,6 +349,8 @@ def redact_argv(argv):
                             sensitive_context = True
                     i += 1
                 else:
+                    if _value_is_secret(canonical):
+                        pending_secret = True
                     break
             i += 1
             continue
@@ -345,7 +421,7 @@ def adb(serial, argv, timeout=30, check=True):
         # an argv element and would leak into stderr/logs (review round 2).
         raise AdbError(f"adb timed out after {timeout}s")
     except OSError:
-        raise AdbError(f"adb not found or not executable (set the ADB env var if it is not on PATH)")
+        raise AdbError("adb not found or not executable (set the ADB env var if it is not on PATH)")
     if check and cp.returncode != 0:
         detail = (cp.stderr or cp.stdout or "").strip().splitlines()
         raise AdbError(redact_text(detail[-1]) if detail else "adb command failed")
@@ -613,6 +689,7 @@ def wait_match(serial, selector, timeout, interval, want_gone=False, verbose=Fal
     deadline = time.time() + timeout
     poll = 0
     while True:
+        unknown = False
         try:
             # Verbose candidates only on the first poll (no per-poll flood).
             _, _, hits = selector_env(
@@ -622,8 +699,9 @@ def wait_match(serial, selector, timeout, interval, want_gone=False, verbose=Fal
             if any(hint in str(exc).lower() for hint in FATAL_ADB_HINTS):
                 raise
             hits = []
+            unknown = True  # unknown state is neither present nor gone: keep polling
         found = bool(hits)
-        if found != want_gone:
+        if not unknown and found != want_gone:
             return True, (hits[0] if found else None)
         if time.time() >= deadline:
             return False, None
@@ -1066,6 +1144,53 @@ def selftest():
     check(_opts - {"help"} <= set(LONG_FLAGS), "LONG_FLAGS covers every parser flag (uitap)")
     check(redact_argv(["scroll-to", "--direction", "down", "Foo"])[2] == "down",
           "--direction value not redacted (uitap)")
+
+    # Round-5: URL secrets in node text, trailing-word secrets, poll-unknown
+    check("S3CR3TVAL" not in redact_text("http://user:S3CR3TVAL@host/p"),
+          "userinfo password redacted in text (uitap)")
+    check("S3CR3TVAL" not in redact_text("http://h/reset/S3CR3TVALxyz/"),
+          "reset-path token redacted in text (uitap)")
+    check("S3CR3TVAL" not in redact_text("http://h/?%74oken=S3CR3TVAL"),
+          "percent-encoded token key redacted in text (uitap)")
+    check("S3CR3TVAL" not in redact_text("token: alpha S3CR3TVAL"),
+          "trailing word of multi-word secret redacted (uitap)")
+    check("S3CR3TVAL" not in redact_text('your password is "S3CR3TVAL"'),
+          "quoted is-secret redacted (uitap)")
+    _orig_env2 = globals()["selector_env"]
+    try:
+        globals()["selector_env"] = lambda *a, **k: (_ for _ in ()).throw(
+            AdbError("transient boom"))
+        _sel = Selector(selector_namespace(label="X"))
+        check(wait_match("s1", _sel, 0.3, 0.05, want_gone=True) == (False, None),
+              "wait-gone does not go green on transient poll errors (uitap)")
+        check(wait_match("s1", _sel, 0.3, 0.05) == (False, None),
+              "wait times out (not green) on transient poll errors (uitap)")
+    finally:
+        globals()["selector_env"] = _orig_env2
+    check(_sem_invalid(["find", "ok", "--id", "[", "--regex"]),
+          "bad --id regex rejected semantically (uitap)")
+    check(not _sem_invalid(["find", "[", "--id", "app:id/ok", "--regex"]),
+          "label regex ignored when --id present (uitap)")
+    check(_sem_invalid(["tap", "Save", "--expect", ""]),
+          "empty --expect rejected semantically (uitap)")
+    check(_sem_invalid(["text", ""]), "empty text value rejected semantically (uitap)")
+    check(_sem_invalid(["find", "--id", ""]), "empty --id rejected semantically (uitap)")
+    _sa = build_parser().parse_args(["wait-stable", "--rounds", "0"])
+    with contextlib.redirect_stdout(io.StringIO()), \
+            contextlib.redirect_stderr(io.StringIO()):
+        check(run_command(_sa, None, Logger(None)) == 2,
+              "standalone rounds-0 is a usage error (uitap)")
+    _orig_env3 = globals()["selector_env"]
+    try:
+        globals()["selector_env"] = lambda *a, **k: ([], {}, [])
+        _sta = build_parser().parse_args(["scroll-to", "X", "--max", "0"])
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            _src = cmd_scroll_to(_sta, "s1", Logger(None))
+        check(_src == 1 and getattr(_sta, "_flow_error", None),
+              "scroll-to miss records _flow_error (uitap)")
+    finally:
+        globals()["selector_env"] = _orig_env3
     print(f"selftest ok ({checks} checks)")
 
 
@@ -1216,6 +1341,7 @@ def build_parser():
             "tap also accepts \"target\" for label. Keys starting with \"_\" and\n"
             "\"note\"/\"comment\" keys are ignored. Shot names and --save paths\n"
             "are confined (basename) to the step's evidence directory.\n"
+            "Treat flow files as executable code: review before running (SECURITY.md).\n"
             "Note wait/scroll-to/--id semantics differ from webtap (SKILL parity table).\n"
             "Raw taps use \"xy\": {\"cmd\": \"tap\", \"xy\": [540, 1200]}.\n\n"
             "example:\n"
@@ -1436,6 +1562,7 @@ def cmd_wait_stable(args, serial, log):
         serial, rounds=args.rounds, interval=args.interval, timeout_s=args.timeout,
     )
     if xml is None:
+        args._flow_error = redact_text(f"UI never stabilized within {args.timeout}s")
         log.write("wait-stable -> timeout")
         return 1
     if args.save:
@@ -1465,6 +1592,8 @@ def cmd_scroll_to(args, serial, log):
         gesture(serial, args.direction, duration_ms=300,
                 hide_ime=not args.no_hide_ime)
         time.sleep(args.interval)
+    args._flow_error = redact_text(
+        f"{sel.describe()} not found after {args.max_swipes} swipe(s)")
     print(f"MISS: {sel.describe()} not found after {args.max_swipes} swipe(s)", file=sys.stderr)
     log.write(f"scroll-to {sel.describe()} -> miss")
     return 1
@@ -1543,6 +1672,7 @@ def cmd_text(args, serial, log):
         esc = selector_namespace(label=args.into)
         _, parent, hits = selector_env(serial, Selector(esc))
         if not hits:
+            args._flow_error = redact_text(f"no node matching --into {args.into!r}")
             print(f"MISS: no node matching --into {args.into!r}", file=sys.stderr)
             log.write("text --into -> miss")
             return 1
@@ -1570,8 +1700,6 @@ def cmd_text(args, serial, log):
 
 
 def cmd_clear(args, serial, log):
-    if getattr(args, "into", None) == "":
-        raise AdbError("--into must not be empty")
     if not _has_focused_field(serial):
         print("ERROR: no focused text field; tap the field first", file=sys.stderr)
         return 2
@@ -1690,8 +1818,17 @@ def validate_step_semantics(args):
         raise AdbError(f"{cmd} label must not start with '-' (it would parse as a flag)")
     if getattr(args, "nth", None) is not None and args.nth < 0:
         raise AdbError("--nth must be >= 0")
+    if getattr(args, "id", None) == "" or getattr(args, "package", None) == "":
+        raise AdbError("selector option must not be empty (--id/--package)")
+    if cmd == "tap" and getattr(args, "expect", None) == "":
+        raise AdbError("--expect must not be empty")
+    if cmd == "text" and " ".join(args.value or []) == "":
+        raise AdbError("text value must not be empty")
     if getattr(args, "regex", False):
-        _pat = getattr(args, "label", None) or getattr(args, "id", None)
+        # Runtime gives --id priority over the label; compile the pattern
+        # that will actually run.
+        _pat = getattr(args, "id", None) if getattr(args, "id", None) is not None \
+            else getattr(args, "label", None)
         if _pat:
             try:
                 re.compile(_pat)
@@ -1713,7 +1850,7 @@ def validate_step_semantics(args):
         raise AdbError("--retry must be >= 1")
     if cmd == "wait-stable" and getattr(args, "rounds", 1) < 1:
         raise AdbError("--rounds must be >= 1")
-    if cmd in ("text", "clear") and getattr(args, "into", None) == "":
+    if cmd == "text" and getattr(args, "into", None) == "":
         raise AdbError("--into must not be empty")
     if cmd == "shot" and not getattr(args, "name", None):
         raise AdbError("shot name must not be empty")
@@ -2093,6 +2230,9 @@ def run_command(args, serial, log):
         print(f"ERROR: unknown command {args.cmd!r}", file=sys.stderr)
         return 2
     try:
+        # Standalone runs get the same semantic checks as flow preflight:
+        # negative numerics etc. are usage errors (exit 2), never rc 0/1.
+        validate_step_semantics(args)
         return fn(args, serial, log)
     except AdbError as exc:
         msg = redact_text(str(exc))

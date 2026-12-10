@@ -1,12 +1,12 @@
 ---
 name: the-artifact-method
 description: Runs a spec-driven development pipeline (The Artifact Method, TAM) - a forced-choice interview that freezes a decision-complete spec, then gated build, audit, package, device/browser acceptance, fix and release stages where the human owns the gates. Use when the user says "interview me for a spec", "spec this idea", "draft the spec" or "freeze the spec", asks to build an app from a specification file, or wants TAM stages run on a TAM project. Also use when creating a project's spec, AGENTS.md, release workflow, or device-test evidence. Do not use for ordinary one-off coding tasks outside a spec-driven pipeline.
-compatibility: opencode, claude-code, codex, cursor
+compatibility: opencode, claude-code, codex, cursor, gemini-cli
 license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.11
+  version: 0.6.12
   author: jjjardev
 ---
 
@@ -32,13 +32,6 @@ This file (SKILL.md) is the operational contract for agents. Consult the
 reference on demand: when planning a project's pipeline, when a gate or
 auto-accept decision is contested, when diagnosing a failure class, or when
 the human asks for the full method. Do not load it for routine stage work.
-
-**Stages 0/1 are built into this skill.** The Scribe interview, the three
-outputs (`spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`), and
-the Freeze Gate are specified in `references/scribe-protocol.md` (load it in
-full before any Stage 0/1 work — this file carries only a stub).
-No second skill is required. The no-install chat equivalent is
-`assets/stage-0-1-chat.prompt.md`.
 
 **Scope today:** the designed and driver-tested path is Android mobile apps built with Flutter.
 Web acceptance is exercised at driver level through the bundled Playwright
@@ -131,10 +124,10 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
    rounds until fixpoint, review the draft with `NOTE:` lines, and freeze. It
    writes `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md`.
    The no-install alternative is `assets/stage-0-1-chat.prompt.md`.
-2. Keep the spec at `spec/spec.md` (or in the repo root for the manual path);
-   it is the asset and every later stage points at it.
+2. Keep the spec at `spec/spec.md`; it is the asset and every later stage
+   points at it.
 3. Copy `assets/AGENTS.template.md` from this skill folder to the repo root as
-   `AGENTS.md`; fill the placeholders (`<SPEC_FILE>`, `<ANALYZE_CMD>`,
+   `AGENTS.md`; fill the placeholders (`<PROJECT>`, `<SPEC_FILE>`, `<ANALYZE_CMD>`,
    `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, and `<UITAP_CMD>` /
    `<WEBTAP_CMD>` — absolute paths to the bundled `scripts/` drivers if this
    project will do device or web acceptance; `<SKILL_DIR>` = the installed
@@ -175,28 +168,19 @@ flags, agents read `<driver> --help`.
 
 ## Bundled references (load on demand)
 
-- `references/scribe-protocol.md` — the full Stage 0/1 protocol (modes,
-  interview loop, drafting, review loop, Freeze Gate). **Read in full before
-  any Stage 0/1 work.**
-- `references/target-bridge.md` — mobile-mcp config, the shared driver
-  contract, and the same-verb parity traps. **Read before Stage 6b/7 work.**
-- `references/question-taxonomy.md` — concern groups, question patterns, fixed
-  meter weights. Read before composing the first batch.
-- `references/expert-defaults.md` — how to construct defaults, when to defer,
-  recommendation policy. Read before Round 1.
-- `references/spec-template.md` — fillable spec structure with per-section
-  guidance and the `NOTE:` convention. Read at drafting time.
-- `assets/stage-0-1-chat.prompt.md` — no-install Stage 0/1 chat edition
-  producing the same three artifacts.
+- `references/scribe-protocol.md` — **read in full before any Stage 0/1 work.**
+- `references/target-bridge.md` — **read before Stage 6b/7 work.**
+- `references/question-taxonomy.md` — read before composing the first batch.
+- `references/expert-defaults.md` — read before Round 1.
+- `references/spec-template.md` — read at drafting time.
+- `assets/stage-0-1-chat.prompt.md` — no-install Stage 0/1 chat edition.
 - `scripts/verify-spec-outputs.sh <spec-dir>` — structural check of the three
-  outputs (headers, decision numbering, section order, traceability of
-  numbered / `G-`/`NG-`/`AC-`/`PT-`/`DC-` statements, freeze). Prose normative
-  statements outside those forms are covered by the Scribe's manual audit,
-  not by this script.
-- `scripts/gate-check.py FINDINGS` — maps each finding's failure class to an
-  independent gate and refuses auto-accept when none covers it.
-- `scripts/spec-diff.py [SPEC_DIR] --since N` — checks an amendment's citations
-  against the decision log before re-freeze (Stage 8).
+  outputs (prose normative statements outside the checked forms are the
+  Scribe's manual audit, not this script's).
+- `scripts/gate-check.py FINDINGS` — refuses auto-accept when no independent
+  gate covers a finding's class.
+- `scripts/spec-diff.py [SPEC_DIR] --since N` — amendment citation check
+  before re-freeze (Stage 8).
 
 ## What NOT to do
 

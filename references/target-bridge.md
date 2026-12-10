@@ -38,7 +38,7 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
 - Android: framework-agnostic via accessibility labels (Flutter, Compose,
   Views, React Native), raw-coordinate fallback. `-s/--serial`,
   `--verbose`, `--log` work on either side of the verb; `--json` exists only
-  on `find` and `dump-labels`. Needs python3 and adb.
+  on `find` and `dump-labels`. Needs python3 3.10+ and adb.
 - Web: accessible-name selectors with strict mode (multiple matches are a
   miss unless `--nth` or a position flag narrows them). Stateless per
   command with a storage-state file (`.webtap/state.json`); use
@@ -49,7 +49,11 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   HTTP-level expectations (e.g. a CSRF-less POST expecting 419) through the
   browser context: redirects unfollowed by default, `--expect-status`/
   `--expect-body` gate the exit code. Needs python3 3.10+ and
-  `pip install playwright && playwright install chromium`.
+  `pip install playwright && playwright install chromium`
+  (tested with playwright==1.64.0).
+- Treat flow JSON files as executable code (they can tap, type, and make
+  raw HTTP requests): review a flow before running it, never run an
+  untrusted one. See `SECURITY.md`.
 - `.webtap/` is credential material (see AGENTS template): gitignore it.
   Evidence receipts are release-gating artifacts, not logs.
 

@@ -5,6 +5,63 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.12] - 2026-12-10
+
+### Changed
+- Debloat round (four read-only subagents + main-context adjudication):
+  removed dead code only — unused `_value_is_secret` parameters in both
+  drivers, a placeholder-free f-string in `uitap.py`, a dead conditional
+  literal in webtap's selftest, `cmd_tap`'s inlined copy of
+  `_expect_visible`, gate-check's identity alias, duplicate selftest
+  imports and a dead symlink line, two subsumed prompt-sync checks
+  (34 → 32), the smoke fixture's unused import and unrequested `/target`
+  route, and a duplicated fence-stripping loop in
+  `verify-spec-outputs.sh`. Docs single-sourced: the Method's manual
+  web-chat loop, §10 originals, §6b paraphrases, and §14 release recap now
+  point at the chat edition, SKILL.md briefs, `references/target-bridge.md`,
+  and CHANGELOG.md respectively; SKILL.md's repeated Scribe stub and
+  bundled-reference glosses trimmed; README/docs selector and install
+  repeats replaced with pointers. Flagged but not taken (need bundling
+  design or Oracle brand calls): shared driver-code generation and
+  zip-exclusion of brand/example/docs assets.
+
+### Fixed
+- Hardening round (four further read-only subagents, every finding
+  re-verified before fixing): `wait`/`wait-gone` no longer go green on
+  transient polling errors in either driver; uitap gained webtap-grade URL
+  redaction (userinfo, reset-path, percent-encoded and `;`-separated
+  secrets no longer survive in node text/argv) and multi-word secret
+  trailing words are scrubbed in both drivers; webtap `http --json`
+  failures emit exactly one JSON document; standalone CLI runs now get the
+  validators flow preflight always had (negative numerics, empty
+  `--expect`/`--id`/`--role`/`--within`/`--element`/text are exit-2 usage
+  errors, never rc 0/1); uitap preflight compiles the pattern that actually
+  runs (`--id` beats label); webtap's exact filter keeps candidates whose
+  name comes from a `<label>`/`aria-labelledby` and never silently drops
+  unreadable ones; `--within` ambiguity is a strict miss; `dump-labels
+  --topmost` lists all matches instead of one.
+- Spec tools: ONE canonical in-place waiver status rule in spec-diff and
+  the verifier (exactly `OPEN→WAIVED`/`OPEN→RESOLVED`; docs updated to
+  name both forms); spec-diff gained the verifier's status whitelist,
+  sequential numbering, required Status row, fence handling in
+  decisions.md, and header-row citation exclusion; waiver-negation lists
+  expanded and mirrored in both tools (colon-first denials included);
+  verifier promotes spec-§10/OQ mismatches and stray OQs at FROZEN to
+  errors, tolerates BOMs, and fails undecodable files distinctly;
+  gate-check recorded gates must name a covering gate (no fragments),
+  morphology no longer fakes independence, duplicate finding ids are
+  rejected, and `id: 0` is valid.
+- Docs/release hygiene: 0.6.11 changelog entry's Python matrix corrected
+  (3.10 + 3.12); Method §12/TL;DR/manual-path statements aligned;
+  `<PROJECT>` added to the AGENTS placeholder lists; `gemini-cli` added
+  to SKILL compatibility; Python 3.10+ stated for the Android driver
+  where agents load it; flow files called out as executable code in
+  target-bridge and both drivers' `flow` help; webtap state file is
+  chmod-restricted before credentials are written; RELEASE sweep gains
+  the verifier selftest + minimal-spec diff, stages before the secret
+  grep, and creates its build dir; `.gitignore` covers `verify/`,
+  `.webtap.json`, `.ruff_cache/`.
+
 ## [0.6.11] - 2026-12-08
 
 ### Fixed
@@ -21,7 +78,7 @@ Keep a Changelog; versioning is semantic.
 ### Changed
 - Environment blocks gained Android release/SDK + app package (uitap) and
   viewport + base host (webtap). CI actions are SHA-pinned, Playwright is
-  version-pinned, and the selftest matrix covers Python 3.9 + 3.12.
+  version-pinned, and the selftest matrix covers Python 3.10 + 3.12.
   README/install notes explain installer security ratings and recommend
   pinned tagged installs; chat edition clarifies Raw view, transcript vs
   saved-notes, and how to create the `spec/` files.

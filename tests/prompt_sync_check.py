@@ -89,9 +89,8 @@ pos = [chat.find(f"Section {n}:") for n in range(11)]
 check(all(p >= 0 for p in pos) and pos == sorted(pos),
       "chat drafting list covers Sections 0..10 in order")
 
-# SKILL stubs must point at the extracted references.
-check("references/scribe-protocol.md" in skill, "SKILL stub loads scribe-protocol.md")
-check("references/target-bridge.md" in skill, "SKILL stub loads target-bridge.md")
+# SKILL stubs must point at the extracted references (the MUST READ forms
+# below subsume the bare-path checks).
 check("MUST READ `references/scribe-protocol.md`" in skill, "scribe stub is a MUST-load")
 check("MUST READ `references/target-bridge.md`" in skill, "target stub is a MUST-load")
 
