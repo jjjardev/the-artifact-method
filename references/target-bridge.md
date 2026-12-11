@@ -48,10 +48,14 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   required for `confirm()`-gated submits. The raw `http` verb checks
   HTTP-level expectations (e.g. a CSRF-less POST expecting 419) through the
   browser context: redirects unfollowed by default, `--expect-status`/
-  `--expect-body` gate the exit code. `upload`, `assert` (text/count/
-  attribute), right-click (`tap --button right`), CDP touch `swipe`, and
-  `doctor` (dependency/browser diagnosis) live in `docs/flow.md`'s step
-  reference. Needs python3 3.10+ and
+  `--expect-body` gate the exit code. `upload`, `select`, `assert`
+  (text/count — `count: 0` passes as an absence check —/attribute),
+  right-click (`tap --button right`), CDP touch `swipe`, and `doctor`
+  (dependency/browser diagnosis) live in `docs/flow.md`'s step reference.
+  Date inputs fill from ISO or `MM/DD/YYYY`; focused `text` replaces by
+  default (`--append` opts out). True mobile emulation is `--mobile`
+  (is_mobile + has_touch) plus `--viewport WxH` — a narrow desktop window
+  keeps a fine pointer and does not exercise coarse-pointer rules. Needs python3 3.10+ and
   `pip install playwright && playwright install chromium`
   (tested with playwright==1.64.0).
 - Treat flow JSON files as executable code (they can tap, type, and make

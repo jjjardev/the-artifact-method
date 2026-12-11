@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.13
+  version: 0.6.14
   author: jjjardev
 ---
 
@@ -127,6 +127,8 @@ working as owned.
   so two agents don't independently file the same finding. Demand findings
   in gate-check-ready shape directly in the brief (see Gates below) —
   reformatting prose findings mid-flow is where the gate gets skipped.
+  If the owner waives the swarm, record the waiver (Oracle override) and
+  name the substitute independent gates — self-review is not one.
 - Design swarm: "review the design/UI/UX for where it can be better overall;
   use subagents" (same schema/deconfliction rules as the audit brief)
 - Target test: "start testing the app" (load `references/target-bridge.md` first)
@@ -164,7 +166,11 @@ that part re-enters at Stage 0/1. On legacy single-file specs (dated
 in-place amendments), that discipline stays manual — the layout scripts
 (`verify-spec-outputs.sh`, `spec-diff.py`) target the three-file `spec/`
 layout and are N/A unless the spec is migrated; say so rather than forcing
-the layout.
+the layout. A compressed amendment (a few forced-choice questions recorded
+as dated, numbered decisions in the existing spec) is the sanctioned
+brownfield form — the full 15–30-per-round interview is for new specs.
+Scale ceremony to stakes: a copy tweak needs fix + target test; payroll/
+money semantics earn the full lane.
 
 ## Gates & evidence rules
 

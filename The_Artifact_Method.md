@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.13
-**Date:** 2026-12-10
-**Tooling:** skill 0.6.13 (uitap.py 0.3.6, webtap.py 0.2.8), Stage 0/1 interview built in
+**Version:** 1.7.14
+**Date:** 2026-12-11
+**Tooling:** skill 0.6.14 (uitap.py 0.3.7, webtap.py 0.2.9), Stage 0/1 interview built in
 **Practice:** used on jjjardev's projects; a public, metered case study is still to be written
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -187,7 +187,10 @@ brownfield fixes cite the finding/repro instead of a decision number. Work
 that grows new behavior re-enters at Stage 0/1. On legacy single-file specs
 (dated in-place amendments), amendment discipline stays manual and the
 layout scripts (`verify-spec-outputs.sh`, `spec-diff.py`) are N/A unless the
-spec migrates to the three-file layout — say so rather than forcing it.
+spec migrates to the three-file layout — say so rather than forcing it. A
+compressed amendment (a few forced-choice questions as dated, numbered
+decisions in the existing spec) is the sanctioned brownfield form; scale
+ceremony to stakes.
 
 The interviewer's job is to surface contradictions in the Oracle's answers
 (e.g., "keep it simple" vs. "full feature matrix", resolved via a
@@ -306,7 +309,7 @@ to be exercised in a future session (§13).
 
 Web targets bind the same stage to `scripts/webtap.py`, a Playwright driver
 with the shared contract (one file, exit codes 0/1/2, browser-free selftest,
-244 checks): storage-state session, `flow` runner, explicit `--dialog
+263 checks): storage-state session, `flow` runner, explicit `--dialog
 accept` for `confirm()`-gated submits, and a raw `http` verb for status-level
 checks (e.g. a CSRF-less POST expecting 419) — full contract in
 `references/target-bridge.md`. Exercised at driver level against a local
@@ -618,13 +621,13 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0` through `v0.6.13` (GitHub releases with the skill zip
+- Releases: `v0.6.0` through `v0.6.14` (GitHub releases with the skill zip
   and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
   source; this ledger keeps only the anchors below).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.13` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.14` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.6 and `webtap.py` 0.2.8 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 139, 244, 32, 52 respectively at v0.6.13;
+- Tools: `uitap.py` 0.3.7 and `webtap.py` 0.2.9 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 139, 263, 32, 52 respectively at v0.6.14;
   prompt-sync 32 checks, verifier selftest 15 cases);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;

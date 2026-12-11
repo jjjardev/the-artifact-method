@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.6"
+VERSION = "0.3.7"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -144,12 +144,13 @@ LONG_FLAGS = [
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle", "button", "text-equals", "text-contains",
     "count", "attr", "equals", "strict", "scale", "list",
+    "viewport", "mobile", "append", "save-to",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
     "rightmost", "json", "tree", "dry-run", "expect-exact", "expect-regex",
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle", "strict", "list",
+    "full-page", "network-idle", "strict", "list", "mobile", "append",
 }
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
                        "text-equals", "text-contains", "equals"}

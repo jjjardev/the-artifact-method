@@ -5,6 +5,29 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.14] - 2026-12-11
+
+### Added
+- Web driver beta round 3 (attendance-system acceptance run; every gap
+  re-verified live first): `select` verb (option by value or label);
+  `--mobile`/`--viewport` globals (true `is_mobile`+`has_touch` emulation,
+  `mobile` config key); `shot --save-to` flat evidence export.
+
+### Fixed
+- Date inputs fill end-to-end (ISO `fill()` for `type=date`, focused or
+  `--into`, incl. unassociated `<label>` resolved to its following control);
+  `assert --count 0` passes as an absence assertion instead of MISS;
+  focused `text` replaces by default (select-all; `--append` restores
+  cursor insert); exact matching ignores emoji/icon prefixes
+  (`💾 Save` matches `Save`); navigation warns on redirect with a
+  stale-storage-state hint.
+
+### Changed
+- Process sanctions from the same feedback: compressed brownfield
+  amendments (few forced-choice questions as dated decisions in the
+  existing spec) are the sanctioned form; ceremony scales to stakes; a
+  waived swarm records the waiver and names substitute independent gates.
+
 ## [0.6.13] - 2026-12-10
 
 ### Added

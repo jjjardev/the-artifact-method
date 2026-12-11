@@ -27,6 +27,18 @@ plus the `playwright` package.
   input; `tap --button right` opens context menus; `key` accepts any
   single character including punctuation (`/`, `?`, `,`); `swipe` sends a
   CDP touch swipe for mobile handlers (`scroll` remains the wheel).
+- Dates and selects: `text --into <label>` fills `<input type=date>` from
+  `yyyy-mm-dd` or `MM/DD/YYYY` (segment entry via ISO `fill()`), resolving
+  unassociated `<label>` elements to their following control; focused
+  typing on a date field takes the same path. `select --into <label>
+  <option>...` chooses by option value, falling back to visible label.
+  Focused `text` replaces by default (select-all first) — `--append`
+  restores cursor-insert; `--into` fills always replaced.
+- Mobile emulation: viewport size alone is not mobile testing — combine
+  `--viewport 390x844` with `--mobile` (`is_mobile` + `has_touch`, so
+  `(pointer: coarse)` rules apply; chromium/webkit). Desktop 390px keeps
+  a fine pointer. Both flags also exist as `.webtap.json` `viewport` /
+  `mobile` keys and `WEBTAP_MOBILE`.
 - Assertions in-flow: `assert <selector> --text-equals/--text-contains/
   --count N/--attr NAME --equals VALUE` exits 1 on mismatch with got/want
   in the receipt — no sidecar probe needed for count/text/attribute checks.
@@ -82,7 +94,11 @@ python3 scripts/webtap.py --headed --browser firefox goto http://localhost:3000/
 python3 scripts/webtap.py console --since 30
 python3 scripts/webtap.py network --filter api/
 python3 scripts/webtap.py upload --into "Import file" ./books.csv
+python3 scripts/webtap.py select --into "Holiday type" holiday
+python3 scripts/webtap.py text --into "Start date" 12/25/2026
+python3 scripts/webtap.py --mobile --viewport 390x844 goto http://localhost:3000/
 python3 scripts/webtap.py assert "2 books" --count 2
+python3 scripts/webtap.py assert "Maria Santos" --count 0   # absence check passes
 python3 scripts/webtap.py doctor   # python/playwright/browser diagnosis
 python3 scripts/webtap.py selftest
 ```

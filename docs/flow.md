@@ -33,6 +33,7 @@ CLI form automatically:
 | `tap` | `label` (alias `target`) | Or `xy: [x, y]`; `button: "right"` for context menus (webtap) |
 | `text` | `value` | `--into` is a flag key on webtap `text`/`clear` |
 | `upload` (webtap) | `files` (list) | Selector via `into` (alias `label`), `--id`, or `--role` |
+| `select` (webtap) | `values` (list) | Each token tried as option value, then visible label; selector via `into` (alias `label`), `--id`, or `--role` |
 | `key` | `name` | Single characters incl. punctuation (`/`, `?`, `,`) work |
 | `shot` | `name` | |
 | `scroll` (webtap) | `direction` | Wheel-scroll the viewport |
@@ -55,6 +56,8 @@ visibility, `--id`, multiple matches), see the parity table in
   {"cmd": "assert", "label": "Progress", "text_contains": "2/"},
   {"cmd": "assert", "label": "Open", "attr": "aria-expanded", "equals": "true"},
   {"cmd": "upload", "into": "Import file", "files": ["./books.csv"]},
+  {"cmd": "select", "into": "Holiday type", "values": ["holiday"]},
+  {"cmd": "text", "into": "Start date", "value": "12/25/2026"},
   {"cmd": "tap", "label": "Book card", "button": "right"},
   {"cmd": "swipe", "direction": "down", "distance": 900},
   {"cmd": "shot", "name": "after-import"}
@@ -63,6 +66,11 @@ visibility, `--id`, multiple matches), see the parity table in
 
 `assert` takes exactly one mode (`text_equals`, `text_contains`, `count`,
 or `attr` + `equals`); a mismatch exits 1 with got/want in the receipt.
+`count: 0` is a passing absence assertion, not a miss. Date fields take
+`yyyy-mm-dd` or `MM/DD/YYYY` in `text` (focused or `--into`, associated or
+not); focused `text` replaces by default (`append: true` keeps the legacy
+cursor-insert). Mobile emulation is a run flag, not a step:
+`webtap.py --mobile --viewport 390x844 flow …`.
 `wait` only proves *at least one* match is visible — it does not narrow
 multiple matches for `find`/`tap`, which stay strict (`--nth` or a
 position flag disambiguates).

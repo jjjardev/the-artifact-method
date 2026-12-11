@@ -46,8 +46,12 @@ Commands:
               [--save FILE]              wait until the DOM signature settles
   scroll-to <selector args>              scroll first match into view
   scroll up|down|left|right [--pixels N] wheel-scroll the viewport
-  text [--into LABEL] [--clear] <value>  fill a field (or the focused one)
+  text [--into LABEL] [--clear] [--append] <value>
+                                         fill a field (focused typing replaces
+                                         by default; date inputs accept
+                                         yyyy-mm-dd or MM/DD/YYYY)
   clear [--into LABEL]                   clear a field (or the focused one)
+  select --into LABEL <option>...        choose select option(s) by value/label
   upload --into LABEL <file>...          set files on a file input
   assert <selector args> (--text-equals TEXT | --text-contains TEXT |
       --count N | --attr NAME --equals VALUE)
@@ -63,6 +67,7 @@ Commands:
                                          status is a successful request unless
                                          an expectation fails (exit 1)
   shot <name> [--full-page] [--element SEL] [--format png|jpeg|webp]
+       [--save-to PATH]                  screenshot (+ flat copy to PATH)
   console [--since S] [--lines N]        recent console messages (rolling log)
   network [--since S] [--filter PAT] [--lines N]
                                          recent requests: METHOD url STATUS ms
@@ -74,7 +79,8 @@ Commands:
 
 Global options go before or after the command: --state FILE, --headed,
 --browser chromium|firefox|webkit, --verbose, --log FILE, --no-evidence,
---evidence-name NAME, --dialog accept|dismiss|auto.
+--evidence-name NAME, --dialog accept|dismiss|auto, --viewport WxH,
+--mobile (is_mobile + has_touch; combine with --viewport 390x844).
 
 Dialogs: native dialogs (alert/confirm/prompt) are auto-dismissed by
 default ("auto" == dismiss), which means a confirm()-gated submit
@@ -105,12 +111,13 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.8"
+VERSION = "0.2.9"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -120,6 +127,7 @@ DEFAULT_CONFIG = {
     "evidence_dir": ".webtap/evidence",
     "timeout_default": 20.0,
     "dialog": "auto",
+    "mobile": False,
 }
 
 DIALOG_ACTIONS = ("accept", "dismiss", "auto")
@@ -137,12 +145,12 @@ FATAL_HINTS = (
     "target page, context or browser has been closed",
 )
 
-EVIDENCE_VERBS = {"goto", "tap", "text", "clear", "key", "scroll", "scroll-to", "http", "upload"}
+EVIDENCE_VERBS = {"goto", "tap", "text", "clear", "key", "scroll", "scroll-to", "http", "upload", "select"}
 
 PRIME_VERBS = {
     "dump-labels", "find", "tap", "wait", "wait-gone", "wait-stable",
     "scroll-to", "scroll", "text", "clear", "key", "shot",
-    "upload", "assert", "swipe",
+    "upload", "assert", "swipe", "select",
 }
 
 FLOW_POSITIONAL = {
@@ -163,6 +171,7 @@ FLOW_POSITIONAL = {
     "flow": "file",
     "assert": "label",
     "upload": ("files",),
+    "select": ("values",),
     "swipe": ("direction", "coords"),
 }
 
@@ -346,6 +355,11 @@ def load_config(cwd=None, env=None):
         cfg["state_file"] = env["WEBTAP_STATE"]
     if env.get("WEBTAP_DIALOG"):
         cfg["dialog"] = env["WEBTAP_DIALOG"]
+    if env.get("WEBTAP_MOBILE"):
+        cfg["mobile"] = env["WEBTAP_MOBILE"].strip().lower() in ("1", "true", "yes")
+    if not isinstance(cfg.get("mobile"), bool):
+        warnings.append(f"bad mobile {cfg.get('mobile')!r}; using False")
+        cfg["mobile"] = False
     if cfg["browser"] not in BROWSERS:
         warnings.append(f"unknown browser {cfg['browser']!r}; using chromium")
         cfg["browser"] = "chromium"
@@ -401,6 +415,10 @@ def apply_cli(cfg, args):
     cfg["headed"] = bool(getattr(args, "headed", False))
     cfg["verbose"] = bool(getattr(args, "verbose", False))
     cfg["evidence_enabled"] = not bool(getattr(args, "no_evidence", False))
+    if getattr(args, "mobile", False):
+        cfg["mobile"] = True
+    if getattr(args, "viewport", None):
+        cfg["viewport"] = list(args.viewport)
     return cfg
 
 
@@ -559,12 +577,13 @@ LONG_FLAGS = [
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle", "button", "text-equals", "text-contains",
     "count", "attr", "equals", "strict", "scale", "list",
+    "viewport", "mobile", "append", "save-to",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
     "rightmost", "json", "tree", "dry-run", "expect-exact", "expect-regex",
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle", "strict", "list",
+    "full-page", "network-idle", "strict", "list", "mobile", "append",
 }
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
                        "text-equals", "text-contains", "equals"}
@@ -731,6 +750,14 @@ def normalize_key(name):
 
 
 def match_name(name, label, exact, case_sensitive):
+    if exact:
+        # Icon/emoji prefixes ("💾 Save") should not defeat an exact match:
+        # normalize by stripping leading non-word characters and collapsing
+        # whitespace on both sides before comparing.
+        def _norm(s):
+            return re.sub(r"\s+", " ", re.sub(r"^[^\w]+", "", s or "")).strip()
+
+        name, label = _norm(name), _norm(label)
     if case_sensitive:
         return name == label if exact else label in name
     low_name, low_label = name.lower(), label.lower()
@@ -756,8 +783,8 @@ def step_argv(step):
     for key, value in step.items():
         if key == "cmd" or key.startswith("_") or key in ("note", "comment"):
             continue
-        if cmd == "upload" and key == "label" and "into" not in step:
-            # friendly alias: upload's selector is the --into label
+        if cmd in ("upload", "select") and key == "label" and "into" not in step:
+            # friendly alias: upload/select selector is the --into label
             if value is not None:
                 argv.extend(["--into", str(value)])
             continue
@@ -1244,6 +1271,11 @@ class Session:
             )
             self._primed = True
             self._prime_error = None
+            if redact_url(self.page.url) != redact_url(target):
+                print(f"warning: redirected {redact_url(target)} -> "
+                      f"{redact_url(self.page.url)} (storage state may already "
+                      f"be logged in — fresh --state gives a clean login pass)",
+                      file=sys.stderr)
         except Exception as exc:
             reason = first_line(exc)
             if is_fatal_message(reason):
@@ -1302,6 +1334,11 @@ class Session:
                     "height": int(self.cfg["viewport"][1]),
                 }
             }
+            if self.cfg.get("mobile"):
+                # True mobile emulation (touch + mobile viewport meta scale),
+                # not just a narrow window: (pointer: coarse) rules apply.
+                context_kwargs["is_mobile"] = True
+                context_kwargs["has_touch"] = True
             state_file = self.cfg["state_file"]
             if os.path.isfile(state_file):
                 context_kwargs["storage_state"] = state_file
@@ -1596,6 +1633,10 @@ def navigate(s, url, timeout):
     s.remember_url(page.url)
     s._primed = True  # already on the page: prime() must not reload it
     s._prime_error = None
+    if redact_url(page.url) != redact_url(url):
+        print(f"warning: redirected {redact_url(url)} -> {redact_url(page.url)} "
+              f"(storage state may already be logged in — fresh --state gives "
+              f"a clean login pass)", file=sys.stderr)
 
 
 def cmd_goto(args, s):
@@ -2041,13 +2082,21 @@ def cmd_upload(args, s):
         _verbose_candidates(s, label=getattr(args, "into", None))
         raise
     loc = locs[0]
+    _found_file = False
     for cand in locs:  # prefer a real file input among label matches
         try:
             if cand.evaluate("el => el.type") == "file":
                 loc = cand
+                _found_file = True
                 break
         except Exception:
             continue
+    if not _found_file:  # unassociated <label>: file input is its sibling
+        for cand in locs:
+            sib = _sibling_control(cand, "input[type='file']")
+            if sib is not None:
+                loc = sib
+                break
     info = describe_match(loc)
     try:
         loc.set_input_files(list(args.files))
@@ -2062,11 +2111,47 @@ def cmd_upload(args, s):
     return 0
 
 
+def cmd_select(args, s):
+    sel = Selector(selector_namespace(
+        label=getattr(args, "into", None), id=getattr(args, "id", None),
+        role=getattr(args, "role", None), within=getattr(args, "within", None),
+        exact=getattr(args, "exact", False), regex=getattr(args, "regex", False),
+        case_sensitive=getattr(args, "case_sensitive", False),
+        nth=getattr(args, "nth", None)))
+    try:
+        locs = resolve(s, sel, many=True)
+    except SelectionMiss:
+        _verbose_candidates(s, label=getattr(args, "into", None))
+        raise
+    loc = pick_field(locs)
+    info = describe_match(loc)
+    timeout_ms = int(s.cfg["timeout_default"] * 1000)
+    for chosen in args.values:
+        try:
+            loc.select_option(value=str(chosen), timeout=timeout_ms)
+        except Exception:
+            try:
+                loc.select_option(label=str(chosen), timeout=timeout_ms)
+            except Exception as exc:
+                _raise_action_failure(
+                    first_line(exc),
+                    f"select failed for {chosen!r}: {first_line(exc)} "
+                    f"(matched {match_line(info)})")
+    s.last_match = info
+    s.state_dirty = True
+    print(f"selected {list(args.values)!r} on {match_line(info)}")
+    s.log.write("select -> ok")
+    return 0
+
+
 def cmd_assert(args, s):
     sel = Selector(args)
     timeout_ms = int(s.cfg["timeout_default"] * 1000)
     if getattr(args, "count", None) is not None:
-        locs = resolve(s, sel, many=True)
+        try:
+            locs = resolve(s, sel, many=True)
+        except SelectionMiss:
+            locs = []  # zero matches is a countable answer, not a miss
         ok = len(locs) == args.count
         detail = f"count for {sel.describe()}: got {len(locs)}, want {args.count}"
     else:
@@ -2108,6 +2193,55 @@ def cmd_assert(args, s):
     return 1
 
 
+def _date_iso(value):
+    """Normalize a date string to yyyy-mm-dd for Playwright fill(), or None.
+    Accepts yyyy-mm-dd, yyyy/m/d, and m/d/yyyy (or m-d-yyyy)."""
+    v = (value or "").strip()
+    m = re.fullmatch(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", v)
+    if m:
+        y, mo, d = (int(g) for g in m.groups())
+    else:
+        m = re.fullmatch(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", v)
+        if not m:
+            return None
+        mo, d, y = (int(g) for g in m.groups())
+    if not (1 <= mo <= 12 and 1 <= d <= 31):
+        return None
+    return f"{y:04d}-{mo:02d}-{d:02d}"
+
+
+def _loc_type(loc):
+    try:
+        return loc.evaluate("el => el.type")
+    except Exception:
+        return None
+
+
+def _sibling_control(loc, css):
+    """Control following the label in document order (unassociated <label>
+    case: no for= and no wrapping — the control is a following sibling or
+    inside one). Falls back to the first match sharing the label's parent
+    only when no following control exists."""
+    try:
+        handle = loc.evaluate_handle(
+            "(el, css) => { let n = el.nextElementSibling;"
+            " while (n) { if (n.matches(css)) return n;"
+            " const q = n.querySelector(css); if (q) return q;"
+            " n = n.nextElementSibling; } return null; }", css)
+        elem = handle.as_element() if handle is not None else None
+    except Exception:
+        elem = None
+    if elem is not None:
+        return elem
+    try:
+        scoped = loc.locator("xpath=..").locator(css)
+        if scoped.count():
+            return scoped.first
+    except Exception:
+        pass
+    return None
+
+
 def pick_field(locs):
     """Prefer a real form control when a label and its control both match."""
     for loc in locs:
@@ -2121,6 +2255,15 @@ def pick_field(locs):
         try:
             if loc.evaluate("el => el.isContentEditable"):
                 return loc
+        except Exception:
+            continue
+    for loc in locs:
+        try:
+            if loc.evaluate("el => el.tagName.toLowerCase()") == "label":
+                sib = _sibling_control(
+                    loc, "input:not([type='hidden']),textarea,select")
+                if sib is not None:
+                    return sib
         except Exception:
             continue
     return locs[0]
@@ -2137,11 +2280,19 @@ def cmd_text(args, s):
             _verbose_candidates(s, label=args.into)
             raise
         loc = pick_field(locs)
+        is_date = _loc_type(loc) == "date"
+        date_value = _date_iso(value) if is_date else None
+        if is_date and date_value is None:
+            raise WebtapError(
+                "date value must look like yyyy-mm-dd or MM/DD/YYYY")
         try:
             loc.click(timeout=int(s.cfg["timeout_default"] * 1000))
-            if args.clear:
-                loc.fill("")
-            loc.fill(value)
+            if is_date:
+                loc.fill(date_value)
+            else:
+                if args.clear:
+                    loc.fill("")
+                loc.fill(value)
         except Exception as exc:
             _raise_action_failure(first_line(exc),
                                   f"cannot fill {args.into!r}: {first_line(exc)}")
@@ -2154,10 +2305,36 @@ def cmd_text(args, s):
         page = s.page
         if not page.evaluate(ACTIVE_JS):
             raise WebtapError("no field focused; pass --into LABEL")
-        if args.clear:
-            page.keyboard.press("Control+A")
-            page.keyboard.press("Delete")
-        page.keyboard.insert_text(value)
+        try:
+            active_type = page.evaluate(
+                "() => { const a = document.activeElement;"
+                " return a ? (a.type || '') : ''; }")
+        except Exception:
+            active_type = None
+        if active_type == "date":
+            # Segment-aware entry is fiddly (focus starts on the year
+            # segment); Playwright fill on the focused date input with an
+            # ISO value sets all segments atomically.
+            date_value = _date_iso(value)
+            if date_value is None:
+                raise WebtapError(
+                    "date value must look like yyyy-mm-dd or MM/DD/YYYY")
+            try:
+                page.locator(":focus").fill(date_value)
+            except Exception as exc:
+                _raise_action_failure(first_line(exc),
+                                      f"cannot fill date: {first_line(exc)}")
+        else:
+            if args.clear:
+                page.keyboard.press("Control+A")
+                page.keyboard.press("Delete")
+            elif not getattr(args, "append", False):
+                # Replace-by-default: select-all first so typing into a
+                # prefilled field replaces instead of appending at cursor
+                # (600 into 590.00 must not become 590.06). --append keeps
+                # the legacy cursor-insert behavior.
+                page.keyboard.press("Control+A")
+            page.keyboard.insert_text(value)
         s.state_dirty = True
         print("typed into the focused field")
     # Do not persist typed text verbatim: it may be a password or token.
@@ -2231,6 +2408,15 @@ def cmd_shot(args, s):
     else:
         s.page.screenshot(path=path, full_page=args.full_page, type=fmt)
     print(f"saved {path}")
+    if getattr(args, "save_to", None):
+        dest_parent = os.path.dirname(args.save_to)
+        try:
+            if dest_parent:
+                os.makedirs(dest_parent, exist_ok=True)
+            shutil.copyfile(path, args.save_to)
+        except OSError as exc:
+            raise WebtapError(f"cannot copy screenshot to {args.save_to!r}: {first_line(exc)}")
+        print(f"copied to {args.save_to}")
     s.log.write(f"shot {path}")
     return 0
 
@@ -2501,6 +2687,16 @@ def validate_step_semantics(args, cfg=None):
         raise WebtapError("text value must not be empty")
     if cmd == "shot" and getattr(args, "element", None) == "":
         raise WebtapError("--element must not be empty")
+    if cmd == "shot" and getattr(args, "save_to", None) == "":
+        raise WebtapError("--save-to must not be empty")
+    if cmd == "select":
+        if not (getattr(args, "into", None) or getattr(args, "id", None)
+                or getattr(args, "role", None)):
+            raise WebtapError("select needs --into LABEL, --id, or --role")
+        if getattr(args, "into", None) == "":
+            raise WebtapError("--into must not be empty")
+        if not getattr(args, "values", None):
+            raise WebtapError("select needs at least one option value/label")
     if cmd == "upload":
         if not (getattr(args, "into", None) or getattr(args, "id", None)
                 or getattr(args, "role", None)):
@@ -2837,6 +3033,9 @@ def cmd_flow(args, s):
         if step_args.cmd == "shot":
             os.makedirs(step_dir, exist_ok=True)
             step_args.name = os.path.join(step_dir, os.path.basename(step_args.name))
+            if getattr(step_args, "save_to", None):
+                step_args.save_to = os.path.join(
+                    step_dir, os.path.basename(step_args.save_to))
         elif step_args.cmd == "wait-stable" and getattr(step_args, "save", None):
             os.makedirs(step_dir, exist_ok=True)
             step_args.save = os.path.join(step_dir, os.path.basename(step_args.save))
@@ -2946,6 +3145,7 @@ DISPATCH = {
     "text": cmd_text,
     "clear": cmd_clear,
     "upload": cmd_upload,
+    "select": cmd_select,
     "assert": cmd_assert,
     "swipe": cmd_swipe,
     "key": cmd_key,
@@ -3094,6 +3294,13 @@ def main(argv=None):
         return 2
 
 
+def _viewport_type(value):
+    m = re.fullmatch(r"(\d+)x(\d+)", value or "") or re.fullmatch(r"(\d+),(\d+)", value or "")
+    if not m or int(m.group(1)) <= 0 or int(m.group(2)) <= 0:
+        raise argparse.ArgumentTypeError(f"bad viewport {value!r}; use WxH like 390x844")
+    return (int(m.group(1)), int(m.group(2)))
+
+
 def build_parser():
     manual = "\n".join(__doc__.splitlines()[1:]).strip()
     p = argparse.ArgumentParser(
@@ -3125,6 +3332,12 @@ def build_parser():
                    help="native dialog handling: accept, dismiss, or auto "
                         "(auto = dismiss, the default). Use accept for "
                         "confirm()-gated submits.")
+    p.add_argument("--viewport", type=_viewport_type, default=None, metavar="WxH",
+                   help="viewport size e.g. 390x844 (default .webtap.json "
+                        "viewport, else 1280x800)")
+    p.add_argument("--mobile", action="store_true",
+                   help="mobile emulation: is_mobile + has_touch (chromium/webkit); "
+                        "combine with --viewport for a phone-sized touch viewport")
     sub = p.add_subparsers(dest="cmd", required=True)
     subs = []
 
@@ -3149,6 +3362,10 @@ def build_parser():
         sp.add_argument("--no-evidence", action="store_true",
                         default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         sp.add_argument("--dialog", choices=DIALOG_ACTIONS,
+                        default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        sp.add_argument("--viewport", type=_viewport_type,
+                        default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        sp.add_argument("--mobile", action="store_true",
                         default=argparse.SUPPRESS, help=argparse.SUPPRESS)
 
     def add_selector(sp, label=True):
@@ -3237,6 +3454,9 @@ def build_parser():
     tx.add_argument("value", nargs="+")
     tx.add_argument("--into", default=None, metavar="LABEL")
     tx.add_argument("--clear", action="store_true")
+    tx.add_argument("--append", action="store_true",
+                    help="focused typing: insert at cursor without select-all "
+                         "(default replaces the current value)")
 
     up = new_sub("upload", help="set files on a file input")
     up.add_argument("files", nargs="+", metavar="FILE")
@@ -3261,6 +3481,12 @@ def build_parser():
     cl = new_sub("clear", help="clear a field (or the focused one)")
     cl.add_argument("--into", default=None, metavar="LABEL")
 
+    se = new_sub("select", help="choose option(s) on a <select> by value or label")
+    se.add_argument("values", nargs="+", metavar="OPTION")
+    se.add_argument("--into", default=None, metavar="LABEL",
+                    help="label of the select (or use --id/--role)")
+    add_selector(se, label=False)
+
     k = new_sub("key", help="press a key")
     k.add_argument("name")
 
@@ -3272,6 +3498,8 @@ def build_parser():
                          "viewport or --element shot to judge chrome")
     sh.add_argument("--element", default=None, metavar="SEL")
     sh.add_argument("--format", choices=["png", "jpeg", "webp"], default=None)
+    sh.add_argument("--save-to", default=None, metavar="PATH",
+                    help="also copy the screenshot to PATH (flat evidence export)")
 
     co = new_sub("console", help="recent console messages from the rolling log")
     co.add_argument("--since", type=float, default=None)
@@ -3340,7 +3568,8 @@ def build_parser():
     )
     fl.add_argument("file", help="JSON file with a list of steps")
 
-    new_sub("screen", help="viewport size, dpr, and browser")
+    new_sub("screen", help="viewport size, dpr, and browser (set size with "
+                           "--viewport 390x844 or .webtap.json viewport)")
     new_sub("doctor", help="diagnose python, playwright, and browser binaries")
     new_sub("selftest", help="internal checks, no browser needed")
     new_sub("version", help="print the tool version")
@@ -4209,6 +4438,171 @@ def selftest():
     check(_swrc == 0 and _cdp.events[0][1] == "touchStart"
           and _cdp.events[-1][1] == "touchEnd",
           "swipe dispatches CDP touchStart..touchEnd")
+
+    # Round-7 (beta #3): date fills, count-0 asserts, emoji-exact, focused
+    # replace-by-default, select verb, shot --save-to, viewport/mobile
+    check(_date_iso("2026-12-25") == "2026-12-25", "ISO date passes through")
+    check(_date_iso("12/25/2026") == "2026-12-25", "US date normalizes to ISO")
+    check(_date_iso("13/40/2026") is None and _date_iso("soon") is None,
+          "bogus dates rejected")
+    check(match_name("💾 Save", "Save", True, False),
+          "emoji-prefix exact match (case-insensitive)")
+    check(not match_name("💾 Save", "save", True, True),
+          "emoji-prefix exact still case-sensitive when asked")
+    check(_viewport_type("390x844") == (390, 844), "viewport WxH parses")
+    try:
+        _viewport_type("390*844")
+        check(False, "bad viewport rejected")
+    except argparse.ArgumentTypeError:
+        check(True, "bad viewport rejected")
+    _margs = build_parser().parse_args(["--mobile", "--viewport", "390x844", "goto", "http://x/"])
+    _mcfg = apply_cli({}, _margs)
+    check(_mcfg.get("mobile") is True and _mcfg.get("viewport") == [390, 844],
+          "mobile/viewport CLI plumbing")
+    check(step_argv({"cmd": "select", "label": "Type", "values": ["hol"]})
+          == ["select", "--into", "Type", "hol"], "flow select argv (label alias)")
+    check(_sem_invalid(["select", "hol"]), "select without selector rejected")
+    check(_sem_invalid(["shot", "x", "--save-to", ""]), "empty --save-to rejected")
+
+    class _R7Loc:
+        def __init__(self):
+            self.filled = []
+            self.selected = []
+            self.type_name = "date"
+
+        def evaluate(self, js):
+            if "el.type" in js:
+                return self.type_name
+            if "tagName" in js:
+                return "input"
+            return "Sample"
+
+        def bounding_box(self):
+            return None
+
+        def click(self, timeout=None):
+            pass
+
+        def fill(self, value):
+            self.filled.append(value)
+
+        def inner_text(self, timeout=None):
+            return "x"
+
+        def select_option(self, value=None, label=None, timeout=None):
+            if value is not None and value == "bylabel":
+                raise Exception("no such value")
+            self.selected.append((value, label))
+
+    class _R7Session(_R3Session):
+        pass
+
+    _orig_resolve3 = globals()["resolve"]
+    try:
+        _dloc = _R7Loc()
+        globals()["resolve"] = lambda *a, **k: [_dloc]
+        _rs7 = _R3Session()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            check(cmd_text(build_parser().parse_args(
+                ["text", "--into", "Holiday date", "12/25/2026"]), _rs7) == 0
+                and _dloc.filled == ["2026-12-25"],
+                "date --into fills ISO via fill() after click")
+            _dloc.type_name = "select"
+            _dloc.selected.clear()
+            check(cmd_select(build_parser().parse_args(
+                ["select", "--into", "Type", "hol"]), _rs7) == 0
+                and _dloc.selected == [("hol", None)],
+                "select chooses by value")
+            check(cmd_select(build_parser().parse_args(
+                ["select", "--into", "Type", "bylabel"]), _rs7) == 0
+                and _dloc.selected[-1] == (None, "bylabel"),
+                "select falls back to label")
+        _orig_resolve4 = globals()["resolve"]
+        try:
+            globals()["resolve"] = lambda *a, **k: (_ for _ in ()).throw(
+                SelectionMiss("no node matching x"))
+            check(cmd_assert(build_parser().parse_args(
+                ["assert", "Maria Santos", "--count", "0"]), _R3Session()) == 0,
+                "assert --count 0 passes on zero matches")
+        finally:
+            globals()["resolve"] = _orig_resolve4
+    finally:
+        globals()["resolve"] = _orig_resolve3
+
+    class _R7Keyboard:
+        def __init__(self):
+            self.presses = []
+            self.inserted = []
+
+        def press(self, key):
+            self.presses.append(key)
+
+        def insert_text(self, value):
+            self.inserted.append(value)
+
+    class _R7Page:
+        def __init__(self):
+            self.keyboard = _R7Keyboard()
+            self.url = "about:blank"
+
+        def evaluate(self, js):
+            if "activeElement" in js and ".type" in js:
+                return ""
+            return True
+
+    class _R7TextSession:
+        def __init__(self, page):
+            self.page = page
+            self.cfg = {"timeout_default": 5.0}
+            self.log = Logger(None)
+            self.state_dirty = False
+            self.last_match = self.last_dialog = self.last_http = self.last_error = None
+
+    _pg = _R7Page()
+    with contextlib.redirect_stdout(io.StringIO()), \
+            contextlib.redirect_stderr(io.StringIO()):
+        check(cmd_text(build_parser().parse_args(["text", "600"]),
+                       _R7TextSession(_pg)) == 0
+              and _pg.keyboard.presses == ["Control+A"]
+              and _pg.keyboard.inserted == ["600"],
+              "focused text replaces by default (select-all first)")
+        _pg.keyboard.presses.clear()
+        _pg.keyboard.inserted.clear()
+        check(cmd_text(build_parser().parse_args(["text", "--append", "0"]),
+                       _R7TextSession(_pg)) == 0
+              and _pg.keyboard.presses == [] and _pg.keyboard.inserted == ["0"],
+              "focused text --append keeps cursor insert")
+
+    class _R7ShotPage:
+        def screenshot(self, path=None, **_k):
+            with open(path, "wb") as _fh:
+                _fh.write(b"\x89PNG-fake")
+
+    class _R7ShotSession:
+        def __init__(self, page):
+            self.page = page
+            self.log = Logger(None)
+
+    with tempfile.TemporaryDirectory() as td:
+        _dest = os.path.join(td, "flat", "shot.png")
+        with contextlib.redirect_stdout(io.StringIO()):
+            _shrc = cmd_shot(build_parser().parse_args(
+                ["shot", os.path.join(td, "step1"), "--save-to", _dest]),
+                _R7ShotSession(_R7ShotPage()))
+        check(_shrc == 0 and open(_dest, "rb").read() == b"\x89PNG-fake",
+              "shot --save-to copies a flat export")
+        _sess = _R3Session()
+        _sess.page = _R7Page()
+        _sess.page.url = "http://x/dashboard"
+        _sess.page.goto = lambda url, **k: setattr(_sess.page, "url", "http://x/dashboard")
+        _sess.page.wait_for_load_state = lambda *a, **k: None
+        _sess.remember_url = lambda url: None
+        _err3 = io.StringIO()
+        with contextlib.redirect_stderr(_err3):
+            navigate(_sess, "http://x/login", 5)
+        check("redirected" in _err3.getvalue() and "fresh --state" in _err3.getvalue(),
+              "navigate warns on redirect with stale-state hint")
     print(f"selftest ok ({checks} checks)")
 
 
