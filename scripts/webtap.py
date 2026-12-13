@@ -117,7 +117,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.9"
+VERSION = "0.2.10"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -577,13 +577,13 @@ LONG_FLAGS = [
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle", "button", "text-equals", "text-contains",
     "count", "attr", "equals", "strict", "scale", "list",
-    "viewport", "mobile", "append", "save-to",
+    "viewport", "mobile", "append", "save-to", "receipt",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
     "rightmost", "json", "tree", "dry-run", "expect-exact", "expect-regex",
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle", "strict", "list", "mobile", "append",
+    "full-page", "network-idle", "strict", "list", "mobile", "append", "receipt",
 }
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
                        "text-equals", "text-contains", "equals"}
@@ -1263,6 +1263,9 @@ class Session:
         target = self.last_url()
         if not target:
             self._primed = True
+            print("warning: no page loaded (no last URL) — standalone commands "
+                  "do not share page memory; run goto first, or use flow for "
+                  "multi-step sequences", file=sys.stderr)
             return
         try:
             self.page.goto(
@@ -3252,11 +3255,21 @@ def run_command(args, s, evidence=True):
         s.dialog_action = prev_dialog
 
 
+def _parity_hint():
+    """Opt-in (TAM_PARITY_HINT=1) parity reminder when switching drivers
+    mid-session: same verb names, different semantics (beta B-02)."""
+    if os.environ.get("TAM_PARITY_HINT", "").strip().lower() in ("1", "true", "yes"):
+        print("parity reminder: wait=presence|visibility, scroll-to loop|one-shot, "
+              "--id resource-id|CSS, multi-match first|strict — see "
+              "references/target-bridge.md", file=sys.stderr)
+
+
 def main(argv=None):
     try:
         sys.stdout.reconfigure(line_buffering=True)
     except (AttributeError, ValueError):
         pass
+    _parity_hint()
     args = build_parser().parse_args(argv)
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
@@ -4603,6 +4616,32 @@ def selftest():
             navigate(_sess, "http://x/login", 5)
         check("redirected" in _err3.getvalue() and "fresh --state" in _err3.getvalue(),
               "navigate warns on redirect with stale-state hint")
+    _old_hint2 = os.environ.get("TAM_PARITY_HINT")
+    try:
+        os.environ["TAM_PARITY_HINT"] = "yes"
+        _herr3 = io.StringIO()
+        with contextlib.redirect_stderr(_herr3):
+            _parity_hint()
+        _on2 = "parity reminder" in _herr3.getvalue()
+        os.environ.pop("TAM_PARITY_HINT", None)
+        _herr4 = io.StringIO()
+        with contextlib.redirect_stderr(_herr4):
+            _parity_hint()
+        check(_on2 and _herr4.getvalue() == "",
+              "parity hint is env-gated (webtap)")
+    finally:
+        if _old_hint2 is None:
+            os.environ.pop("TAM_PARITY_HINT", None)
+        else:
+            os.environ["TAM_PARITY_HINT"] = _old_hint2
+    with tempfile.TemporaryDirectory() as td:
+        _sess2 = Session({"state_file": os.path.join(td, ".webtap", "state.json"),
+                          "timeout_default": 5.0}, Logger(None))
+        _perr = io.StringIO()
+        with contextlib.redirect_stderr(_perr):
+            _sess2.prime()
+        check("no page loaded" in _perr.getvalue() and "flow" in _perr.getvalue(),
+              "prime warns with no last URL (stateless-per-command hint)")
     print(f"selftest ok ({checks} checks)")
 
 

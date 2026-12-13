@@ -1,8 +1,8 @@
 # Android device driver (`scripts/uitap.py`)
 
 The human walkthrough for the Android acceptance driver. For verbs and
-flags agents read `uitap.py --help`; this page collects the traps found
-in field use.
+flags agents read `uitap.py --help` (first run: [docs/quickstart.md](quickstart.md));
+this page collects the traps found in field use.
 
 Black-box UI driver for Android device acceptance (stage 7). It talks to the
 OS, not to the app: `uiautomator dump` reads the accessibility tree, and

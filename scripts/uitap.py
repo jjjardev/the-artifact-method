@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.7"
+VERSION = "0.3.8"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -144,13 +144,13 @@ LONG_FLAGS = [
     "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
     "full-page", "network-idle", "button", "text-equals", "text-contains",
     "count", "attr", "equals", "strict", "scale", "list",
-    "viewport", "mobile", "append", "save-to",
+    "viewport", "mobile", "append", "save-to", "receipt",
 ]
 BOOL_FLAGS = {
     "exact", "regex", "case-sensitive", "topmost", "bottommost", "leftmost",
     "rightmost", "json", "tree", "dry-run", "expect-exact", "expect-regex",
     "clear", "no-settle", "no-hide-ime", "headed", "verbose", "no-evidence",
-    "full-page", "network-idle", "strict", "list", "mobile", "append",
+    "full-page", "network-idle", "strict", "list", "mobile", "append", "receipt",
 }
 ALWAYS_REDACT_FLAGS = {"data", "form", "header", "expect-body",
                        "text-equals", "text-contains", "equals"}
@@ -1318,6 +1318,71 @@ def selftest():
           "shot --scale downscales PNG nearest-neighbour")
     check(_sem_invalid(["shot", "x", "--scale", "2"]), "--scale >1 rejected")
     check(_sem_invalid(["shot", "x", "--scale", "0"]), "--scale 0 rejected")
+
+    # Beta B-01/B-02/B-04: dialog-surface hint, shot receipt, parity env hint
+    _dlg_xml = (
+        "<hierarchy><node index=\"0\" text=\"\" resource-id=\"\" "
+        "class=\"android.app.AlertDialog\" package=\"p\" clickable=\"false\" "
+        "enabled=\"true\" bounds=\"[0,0][100,100]\">"
+        "<node index=\"0\" text=\"Approve\" resource-id=\"\" class=\"android.widget.TextView\" "
+        "package=\"p\" clickable=\"false\" enabled=\"true\" bounds=\"[0,0][50,50]\"/>"
+        "<node index=\"1\" text=\"Deny\" resource-id=\"\" class=\"android.widget.TextView\" "
+        "package=\"p\" clickable=\"false\" enabled=\"true\" bounds=\"[50,0][100,50]\"/>"
+        "</node></hierarchy>")
+    _dlg_nodes, _dlg_parent = parse_tree(_dlg_xml)
+    check(_dialog_surface(_dlg_nodes) is True
+          and _dialog_surface(nodes) is False,
+          "dialog surface detected only on dialog trees")
+    _orig_env5 = globals()["selector_env"]
+    try:
+        globals()["selector_env"] = lambda *a, **k: (_dlg_nodes, _dlg_parent, [])
+        _da = build_parser().parse_args(["dump-labels", "Approve"])
+        _derr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(_derr):
+            _drc = cmd_dump_labels(_da, "s1", Logger(None))
+        check(_drc == 0 and "dialog-like" in _derr.getvalue(),
+              "dump-labels miss warns with dialog hint")
+    finally:
+        globals()["selector_env"] = _orig_env5
+    _orig_cap = globals()["screencap"]
+    try:
+        def _fake_cap(_serial, name, scale=None):
+            _p = name if name.lower().endswith(".png") else name + ".png"
+            with open(_p, "wb") as _fh:
+                _fh.write(b"\x89PNG-fake")
+            return _p
+
+        globals()["screencap"] = _fake_cap
+        with tempfile.TemporaryDirectory() as _td3:
+            _sa = build_parser().parse_args(
+                ["shot", os.path.join(_td3, "07_demo"), "--receipt"])
+            with contextlib.redirect_stdout(io.StringIO()):
+                _src2 = cmd_shot(_sa, "s1", Logger(None))
+            _rp = os.path.join(_td3, "07_demo.receipt.json")
+            check(_src2 == 0 and os.path.isfile(_rp)
+                  and json.load(open(_rp, encoding="utf-8"))["cmd"] == "shot",
+                  "shot --receipt writes a JSON receipt beside the PNG")
+    finally:
+        globals()["screencap"] = _orig_cap
+    _old_hint = os.environ.get("TAM_PARITY_HINT")
+    try:
+        os.environ["TAM_PARITY_HINT"] = "1"
+        _herr = io.StringIO()
+        with contextlib.redirect_stderr(_herr):
+            _parity_hint()
+        _on = "parity reminder" in _herr.getvalue()
+        os.environ.pop("TAM_PARITY_HINT", None)
+        _herr2 = io.StringIO()
+        with contextlib.redirect_stderr(_herr2):
+            _parity_hint()
+        check(_on and _herr2.getvalue() == "",
+              "parity hint is env-gated (TAM_PARITY_HINT)")
+    finally:
+        if _old_hint is None:
+            os.environ.pop("TAM_PARITY_HINT", None)
+        else:
+            os.environ["TAM_PARITY_HINT"] = _old_hint
     print(f"selftest ok ({checks} checks)")
 
 
@@ -1462,6 +1527,8 @@ def build_parser():
     sh.add_argument("name")
     sh.add_argument("--scale", type=float, default=None, metavar="0..1",
                     help="downscale factor for a legible, lighter receipt (e.g. 0.5)")
+    sh.add_argument("--receipt", action="store_true",
+                    help="also write <name>.receipt.json beside the screenshot")
 
     nt = new_sub("notifications", help="count/list notifications by package (read-only)")
     nt.add_argument("--package", default=None, help="restrict to one package")
@@ -1503,10 +1570,15 @@ def build_parser():
 
 def cmd_dump_labels(args, serial, log):
     _warn_id_label(args)
-    _, _, hits = selector_env(serial, Selector(args), verbose=args.verbose)
+    sel = Selector(args)
+    _nodes, _, hits = selector_env(serial, sel, verbose=args.verbose)
     only_labeled = args.label is None and args.id is None and args.package is None
     if only_labeled:
         hits = [(e, n) for e, n in hits if n.text or n.desc or n.rid]
+    elif not hits:
+        print(f"warning: no node matching {sel.describe()}", file=sys.stderr)
+        _print_similar(_nodes, sel.label)
+        _print_dialog_hint(_nodes)
     if args.json:
         print(json.dumps([node_json(n) for _, n in hits]))
     else:
@@ -1514,6 +1586,35 @@ def cmd_dump_labels(args, serial, log):
             print(node_line(n))
     log.write(f"dump-labels -> {len(hits)} nodes")
     return 0
+
+
+_DIALOG_WORDS = {"approve", "deny", "allow", "disallow", "cancel", "ok",
+                 "delete", "remove", "discard", "exit"}
+
+
+def _dialog_surface(nodes):
+    """True when the tree looks like a dialog (class or >=2 dialog words).
+    Flutter semantics merging can hide dialog buttons from selectors even
+    though they are visible on screen (beta B-01) — surface that instead
+    of a bare miss."""
+    words = set()
+    for _, n in nodes:
+        if "dialog" in (n.klass or "").lower():
+            return True
+        for cand in (n.text, n.desc):
+            w = (cand or "").strip().lower()
+            if w in _DIALOG_WORDS:
+                words.add(w)
+    return len(words) >= 2
+
+
+def _print_dialog_hint(nodes):
+    if _dialog_surface(nodes):
+        print("hint: dialog-like surface detected — semantics merging may "
+              "hide its buttons from selectors; try dump-labels (all nodes) "
+              "for bounds, then tap --xy", file=sys.stderr)
+        return True
+    return False
 
 
 def _similar_labels(nodes, label, limit=5):
@@ -1558,6 +1659,7 @@ def cmd_find(args, serial, log):
         args._flow_error = redact_text(f"no node matching {Selector(args).describe()}")
         print(f"MISS: no node matching {Selector(args).describe()}", file=sys.stderr)
         _print_similar(_nodes, getattr(Selector(args), "label", None))
+        _print_dialog_hint(_nodes)
         log.write("find -> miss")
         return 1
     _, n = hits[0]
@@ -1672,6 +1774,7 @@ def cmd_tap(args, serial, log):
     args._flow_error = redact_text(last_reason)
     print(f"MISS: {last_reason}", file=sys.stderr)
     _print_similar(locals().get("_nodes") or [], sel.label)
+    _print_dialog_hint(locals().get("_nodes") or [])
     log.write(f"tap {sel.describe()} -> miss")
     return 1
 
@@ -2076,8 +2179,32 @@ def screencap(serial, name, scale=None):
 def cmd_shot(args, serial, log):
     path = screencap(serial, args.name, scale=getattr(args, "scale", None))
     print(f"saved {path}")
+    if getattr(args, "receipt", False):
+        receipt_path = (path[:-4] if path.lower().endswith(".png") else path) \
+            + ".receipt.json"
+        try:
+            with open(receipt_path, "w", encoding="utf-8") as fh:
+                json.dump({
+                    "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                    "cmd": "shot",
+                    "path": path,
+                    "serial": serial or "default",
+                    "scale": getattr(args, "scale", None),
+                }, fh, ensure_ascii=False, indent=2)
+        except OSError as exc:
+            raise AdbError(f"cannot write receipt {receipt_path!r}: {exc}")
+        print(f"receipt {receipt_path}")
     log.write(f"shot {path}")
     return 0
+
+
+def _parity_hint():
+    """Opt-in (TAM_PARITY_HINT=1) one-line reminder when switching drivers
+    mid-session: same verb names, different semantics (beta B-02)."""
+    if os.environ.get("TAM_PARITY_HINT", "").strip().lower() in ("1", "true", "yes"):
+        print("parity reminder: wait=presence|visibility, scroll-to loop|one-shot, "
+              "--id resource-id|CSS, multi-match first|strict — see "
+              "references/target-bridge.md", file=sys.stderr)
 
 
 def parse_notification_counts(text):
@@ -2612,6 +2739,7 @@ def main():
         sys.stdout.reconfigure(line_buffering=True)
     except (AttributeError, ValueError):
         pass
+    _parity_hint()
     args = build_parser().parse_args()
     log = Logger(args.log)
     if args.cmd == "selftest":

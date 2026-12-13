@@ -5,6 +5,20 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.15] - 2026-12-13
+
+### Added
+- Driver-assessment round (beta B-01…B-06, no P1s; mitigations verified
+  first): `dump-labels`/`find`/`tap` misses now hint when a dialog-like
+  surface is present (Flutter semantics merging can hide dialog buttons
+  from selectors — bounds + `--xy` path named in the hint); `uitap shot
+  --receipt` writes a JSON receipt beside single-command screenshots;
+  both drivers print a parity reminder when `TAM_PARITY_HINT=1` (opt-in
+  for mid-session driver switching); webtap standalone verbs warn when no
+  page is loaded ("no last URL — use goto or flow") instead of missing
+  silently on about:blank; `docs/quickstart.md` collapses the three-file
+  learning path into one first-run page.
+
 ## [0.6.14] - 2026-12-11
 
 ### Added

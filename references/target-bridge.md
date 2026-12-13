@@ -67,7 +67,9 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   the zip to the Stage 9 release, and do not commit screenshots or runtime
   state directories.
 
-Same verb names, different semantics — the parity traps:
+Same verb names, different semantics — the parity traps (set
+`TAM_PARITY_HINT=1` to get a one-line reminder from either driver when
+switching mid-session; first-run path: `docs/quickstart.md`):
 
 | Verb / flag | Android (`uitap.py`) | Web (`webtap.py`) |
 |---|---|---|

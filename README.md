@@ -195,14 +195,14 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.14) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.15) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers plus `docs/flow.md`, the one-page flow-step reference |
+| `docs/` | Human walkthroughs for the two drivers, `docs/flow.md` (step reference), and `docs/quickstart.md` (one-page first-run path) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
@@ -294,7 +294,7 @@ Same verb names, some different semantics (`wait` presence vs visibility,
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.14). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.15). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact; a
