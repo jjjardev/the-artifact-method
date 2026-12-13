@@ -47,7 +47,7 @@ across two evenings.
 | 2026-12-13 10:47 | `1d68ccd` | Rev 9 gap closure (D85): runtime hash verification, policy review, AC-4/11/13 device-verified |
 | 2026-12-13 10:54 | `cbccd3d` | README overhaul with device screenshots |
 | 2026-12-13 11:27–11:46 | `53d1524`…`ea002e3` | Release cut; CI toolchain pins (SDK/JDK/YAML) until green |
-| 2026-12-13 11:34 | — | GitHub Release `v1.0.0` published (assets built from `53d1524`; tag later moved to `ea002e3`, workflow-only diff) |
+| 2026-12-13 11:52 | — | GitHub Release `v1.0.0` published (`createdAt` 03:52Z; assets built from `53d1524`, tag later moved to `ea002e3`, workflow-only diff) |
 | 2026-12-13 12:27 | `cd05c0b` | Post-release comment-only scrub (22nd commit) |
 
 Per-artifact metafile (first → last commit touching the path) tells the
@@ -203,7 +203,11 @@ rules, kept.
 
 - **Contract gates:** `verify-spec-outputs.sh` PASS at every freeze
   (85 decisions, sections in order, 86 normative statements traced);
-  `spec-diff.py` amendment-citation checks before each re-freeze.
+  `spec-diff.py` amendment-citation checks before each re-freeze — with
+  three record/meta decisions (D52 waived trademark gate, D69 attribution
+  correction, D81 spike record) cited in the index/open-questions/spike
+  records rather than normative sections, i.e. the
+  `--allow-uncited` exceptions a full-scope spec-diff run flags by design.
 - **Code gates:** `flutter analyze` zero issues and `flutter test`
   30/30 at release HEAD; CI runs the same two on every push.
 - **Device gates:** numbered `uitap.py` screenshots per flow

@@ -4,7 +4,7 @@
 **Version:** 1.7.15
 **Date:** 2026-12-13
 **Tooling:** skill 0.6.15 (uitap.py 0.3.8, webtap.py 0.2.10), Stage 0/1 interview built in
-**Practice:** used on jjjardev's projects; a public, metered case study is still to be written
+**Practice:** used on jjjardev's projects; the first separate-project public case study (Monofile, `docs/case-study-monofile.md`) is published — an independent, fully metered one is still owed
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
 
@@ -31,7 +31,8 @@
 > used on jjjardev's projects. An independent, metered case study is still to
 > be written; §14 holds the anchors.
 >
-> **Limits:** no published case study yet; no sustained security axis
+> **Limits:** no independent published case study yet (Monofile is
+> same-author, §14); no sustained security axis
 > (checklist only, §13); auto-accept
 > is a judgment call. See §13.
 >
@@ -124,8 +125,8 @@ In a solo run the six roles collapse: Swarm is the Builder's read-only subagents
 ## 4. The Pipeline
 
 The pipeline is **cyclic**: every release that surfaces a defect re-enters at the
-fix stage and exits through release again. A full traversal will be recorded as
-a case study when the new use case ships.
+fix stage and exits through release again. Monofile's full traversal is
+recorded in `docs/case-study-monofile.md`.
 
 ```
 PHASE (one per shipped version)
@@ -446,7 +447,7 @@ process working as owned.
 
 ---
 
-## 7. Failure Taxonomy (classes and mitigations; instances pending a case study)
+## 7. Failure Taxonomy (classes and mitigations; Monofile instances in `docs/case-study-monofile.md`)
 
 ### Application defects
 
@@ -590,11 +591,14 @@ security checklist into a sustained adversarial security axis (see §13).
 
 ## 13. Open Loops (Honesty Clause)
 
-- **No published case study yet.** TAM has been used on jjjardev's projects;
-  the metered public write-up is still to be done, and §14 holds its anchors.
-- **Physical-device acceptance is unrecorded.** The method's rule "only hands
-  prove the behavior" still wants a real-device walk: touch-feel, timing, and
-  real-provider behavior.
+- **No independent published case study yet.** Monofile (separate project,
+  same author) is published in `docs/case-study-monofile.md` with metafile
+  timeframe and evidence anchors; an independently-run, fully metered
+  write-up is still to be done, and §14 holds the anchors.
+- **Physical-device acceptance is single-device so far.** Monofile's
+  acceptance ran on a physical TECNO KL6 (Android 14, System WebView 159);
+  broader device coverage — touch-feel, timing, multi-device behavior —
+  is still open.
 - **Auto-accept remains the weakest load-bearing claim.** The §5
   gate-to-failure-class matrix makes coverage explicit, but applying it remains
   a judgment call, not a rule.
@@ -639,6 +643,15 @@ method, and that is a real case, recorded here as fact:
 This is self-application: it demonstrates the process on a real artifact. It is
 not independent validation, because the same author builds the method and the
 artifact.
+
+**Separate-project case study (same author): Monofile.**
+`github.com/jjjardev/Monofile` — 22 commits 2026-12-12 20:07 → 2026-12-13
+12:27 (+08:00), frozen spec rev 9 (85 decisions, 15 ACs), signed release
+`v1.0.0` (2026-12-13), physical-device acceptance on TECNO KL6 recorded in
+its `VERIFICATION.md`. Full write-up with per-stage metafile and file
+inventory: `docs/case-study-monofile.md`. Same author as TAM — evidence
+the process runs end-to-end on a separate product, not independent
+validation.
 
 **Independent case study:** to be supplied. Record each anchor with its commit
 hash, CI run ID, release URL, or bundled evidence file.
