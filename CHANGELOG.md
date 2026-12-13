@@ -19,6 +19,39 @@ bumps carried consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-13
+
+### Fixed
+- Coherence round (10-subagent audit; claims re-verified in main context):
+  reset-path tokens (`#/reset/…`, relative `reset/…`) no longer leak through
+  `redact_argv` in either driver (unified token rule now also catches
+  reset-style segments anywhere in a token); `describe_match(verbose=)` is
+  wired to `--verbose` at all production call sites (was selftest-only);
+  dead `cmd` parameter removed from `_redact_url_token`; unreachable tail
+  branch in `read_jsonl` removed and display sites routed through `_entry_ts`
+  (corrupt-ts logs no longer crash console/network output); flow
+  `console-tail.txt` is now owner-only and re-redacted at write time;
+  `_private_open` signature simplified (no misleading `mode` that truncated).
+- CLI contracts: `make_release.py` rejects unknown options loudly, accepts
+  `--flag=value`, documents exit 1, and `--verify-published` now also verifies
+  the published `SHA256SUMS` chain (previously only zip bytes);
+  `make_demos.py --help` no longer runs a build, unknown args are errors,
+  IO failures are `ERROR:`/2 not tracebacks; `ac-runner.py` accepts
+  `--flag=value`, `--help` after the verb, and emits `{"error": …}` envelopes
+  on all exit-2 paths under `--json`; `bump-version.py --help` prints its
+  docstring (exit 0). Demo GIFs are actually animated now (frame-save bug),
+  doctor lines are home-path-sanitized and the smoke line is a real run;
+  `make_demos --check` verifies MANIFEST hashes, frame counts, and caps.
+- Docs coherence: ROADMAP/Method §12 no longer list shipped 0.7.0 work as
+  future; security-axis status aligned across TL;DR/§13/§15; ac-runner wired
+  into SKILL gates, Method Stage 7, and the target bridge; RELEASE.md sweep
+  synced to `make_release.py` (single source) and its zip exclusions corrected;
+  README inventory completed; literal `\n\n` rendering bug removed;
+  count pins in `prompt_sync_check.py` extended to README/quickstart/
+  CONTRIBUTING copies and the attested-file set (parity corpus 76 checks,
+  ac-runner attested). `pyrightconfig.json` removed (nothing ran it; typing
+  work remains tracked, not claimed).
+
 ## [0.7.0] - 2026-12-13
 
 ### Added
@@ -671,7 +704,8 @@ First official release of the unified skill under jjjardev.
 - Repo ownership and authorship consolidated under jjjardev; the prior case
   study was removed.
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.18...v0.7.0
 [0.6.18]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.17...v0.6.18
 [0.6.17]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.16...v0.6.17

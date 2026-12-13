@@ -36,7 +36,9 @@ builds take the flat form: `"mcp": {"mobile-mcp": {... "enabled": true,
 
 Two bundled drivers share one contract (single file, argparse, exit codes
 0/1/2, a `selftest` that needs no target): `scripts/uitap.py` (Android, adb +
-uiautomator) and `scripts/webtap.py` (web, Playwright). For verbs and flags,
+uiautomator) and `scripts/webtap.py` (web, Playwright).
+`scripts/ac-runner.py` sits on top for Stage 7: it maps acceptance criteria
+to per-AC flows (or manual/waived) and verifies each flow's evidence. For verbs and flags,
 agents read `<driver> --help`; for evidence layout and traps, that help text
 and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
 

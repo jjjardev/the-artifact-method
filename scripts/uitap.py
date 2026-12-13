@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.10"
+VERSION = "0.3.11"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -126,7 +126,7 @@ class Logger:
             pass
 
 
-def _private_open(path, mode="w", encoding="utf-8"):
+def _private_open(path):
     """Open a receipt/notes/index file owner-only (0600) where possible.
 
     Receipts are release-gating evidence and can carry sensitive context
@@ -137,12 +137,12 @@ def _private_open(path, mode="w", encoding="utf-8"):
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     except OSError:
-        return open(path, mode, encoding=encoding)
+        return open(path, "w", encoding="utf-8")
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
-    return os.fdopen(fd, mode, encoding=encoding)
+    return os.fdopen(fd, "w", encoding="utf-8")
 
 
 SENSITIVE_KEY_RE = re.compile(
@@ -314,14 +314,17 @@ def _value_is_secret(canonical):
             or canonical == "expect")  # expect text is masked like typed text
 
 
-def _redact_url_token(token, cmd=None):
-    """Redact a URL-ish token. Unified with webtap.py (parity corpus):
-    absolute URLs, leading-slash paths (reset-path segments), and
-    query/fragment tokens carrying key=value or sensitive keys go through
-    redact_url. Plain labels containing '?'/'#' without '=' are left alone."""
+def _redact_url_token(token):
+    """Redact a URL-ish token. Unified in both drivers (parity corpus):
+    absolute URLs, leading-slash paths, query/fragment tokens carrying
+    key=value or sensitive keys, and reset-style path tokens anywhere in
+    the token go through redact_url. Plain labels containing '?'/'#'
+    without '=' are left alone."""
     if "://" in token or token.startswith("/"):
         return redact_url(token)
     if ("?" in token or "#" in token) and ("=" in token or SENSITIVE_KEY_RE.search(token)):
+        return redact_url(token)
+    if re.search(r"(?i)(reset|verify|confirm|activate|invite|forgot)[/-][^/\s?#]{6,}", token):
         return redact_url(token)
     return token
 

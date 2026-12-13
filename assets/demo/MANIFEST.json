@@ -2,28 +2,28 @@
   "tool": "make_demos/1",
   "assets": {
     "demo-round1.gif": {
-      "bytes": 22087,
-      "sha256": "e9351d1cf85d0a48e5068920d439cc538ba5e82a64a1939ffee9bf6ee083488a"
+      "bytes": 32185,
+      "sha256": "f7a05eaedff026628e64db036069fc21b3fa865d152692495bd955dfd81dfa65"
     },
     "demo-doctor.gif": {
-      "bytes": 19460,
-      "sha256": "6b35be8d371399790aecb6b322ac3fd8bb25d5b360d2c6c2d4a65e884866216f"
+      "bytes": 33706,
+      "sha256": "6bcbe6542fb918db30233fd904af58da4418ca16bf4830958851baacaf89e4d6"
     },
     "demo-webtap.gif": {
       "bytes": 10319,
       "sha256": "c0a8213e115f58c940e9e6501fc26973a051ac3afcfa9245a3e89ba46c662cd9"
     },
     "demo-evidence.png": {
-      "bytes": 20224,
-      "sha256": "0c739f635afb1b093b9d2c9c71c23bbc78b83f37778790bf4603de0b49895fc4"
+      "bytes": 20637,
+      "sha256": "f8ceb67a61e08dbf8d18edba070e85eae4946af26f711c7257d709170b22b865"
     },
     "monofile-library.png": {
-      "bytes": 128485,
-      "sha256": "7e40925b11aef9256fc855ed30dd0b57fe824092587dd815043746be1a7788db"
+      "bytes": 97402,
+      "sha256": "5a01163121e3c8725d13cb13c76a6f6a7a340db3c2d4d9353233c7c6edaa1e34"
     },
     "monofile-builder.png": {
-      "bytes": 270527,
-      "sha256": "e20a82918411269ca5b80d5f6ee4bba3e98089f0a6ab15bc19ec1edf6954e424"
+      "bytes": 208888,
+      "sha256": "7d53fa8f863130f1d1cf9b6ae51ba2658d3581afce08b20dcd37139fa508bbe7"
     }
   }
 }

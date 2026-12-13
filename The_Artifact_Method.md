@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.8.0
+**Version:** 1.8.1
 **Date:** 2026-12-13
-**Tooling:** skill 0.7.0 (uitap.py 0.3.10, webtap.py 0.2.12), Stage 0/1 interview built in
+**Tooling:** skill 0.7.1 (uitap.py 0.3.11, webtap.py 0.2.13), Stage 0/1 interview built in
 **Practice:** used on jjjardev's projects; the first separate-project public case study (Monofile, `docs/case-study-monofile.md`) is published — an independent, fully metered one is still owed
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -32,8 +32,8 @@
 > be written; §14 holds the anchors.
 >
 > **Limits:** no independent published case study yet (Monofile is
-> same-author, §14); no sustained security axis
-> (checklist only, §13); auto-accept
+> same-author, §14); the security axis is specified
+> (`references/security-axis.md`) but not yet piloted (§13); auto-accept
 > is a judgment call. See §13.
 >
 > **Scope today:** Android mobile apps built with Flutter, the designed and
@@ -323,7 +323,10 @@ smoke app, not yet against a shipped web product; see §13.
   table, and raw outputs the app produced (byte-verified). Record the device or
   browser under test.
 - Coverage is driven by the spec's acceptance criteria; never claim coverage of
-  flows that were not walked.
+  flows that were not walked. `scripts/ac-runner.py` mechanizes this:
+  `manifest` extracts §7 ACs, `coverage` checks every AC has a flow (or a
+  declared manual/waived outcome), `run` executes the flows and verifies
+  each evidence `index.json` before calling an AC passed.
 - Findings: separate app defects from harness artifacts before entering the fix
   loop (§7, Harness hazards).
 
@@ -578,14 +581,14 @@ time, hardware, and infrastructure.
     Stage 2 expects. The former sister skill is archived and no longer
     required; the no-install chat edition ships in `assets/`.
 
-**Method v2.0 candidates** (not yet practiced): an automated acceptance-runner
-that reads the spec's acceptance criteria and drives the uitap.py/webtap.py
-flows (the highest-value addition; the drivers are its first prototypes); a
-small worked example end to end (a filled spec, decision log, build, and
-acceptance bundle) so the method is learnable by example; persistent "model
+**Method v2.0 candidates:** the automated acceptance-runner
+(`scripts/ac-runner.py`: AC manifest/coverage, then flow execution with
+evidence verification) and the worked example (`examples/worked-reference/`)
+shipped in skill 0.7.0. Still not yet practiced: a persistent "model
 failure ledger" per project feeding the audit briefs; folding amendment +
-diff + re-freeze into one step (`spec-diff.py` covers the diff half); and promoting the §5
-security checklist into a sustained adversarial security axis (see §13).
+diff + re-freeze into one step (`spec-diff.py` covers the diff half); and
+piloting the sustained adversarial security axis
+(`references/security-axis.md` specifies it; see §13).
 
 ---
 
@@ -602,9 +605,11 @@ security checklist into a sustained adversarial security axis (see §13).
 - **Auto-accept remains the weakest load-bearing claim.** The §5
   gate-to-failure-class matrix makes coverage explicit, but applying it remains
   a judgment call, not a rule.
-- **Security is a checklist, not an adversarial practice.** Keep the §5
-  checklist in the swarm round and escalate it to a sustained practice before
-  any security-critical build.
+- **Security axis specified, not yet piloted.** `references/security-axis.md`
+  turns the §5 checklist into a sustained practice (threat sketch, two-lens
+  swarm round, abuse-case flows, regression tests); the claim retires only
+  after a pilot run is recorded. Until then: checklist in the swarm round,
+  and no security-critical builds on this method (§15).
 - **Track record is pending.** Generality is asserted from mechanism, not
   repetition; §15 lists reasoned exclusions, not repeatedly exercised ones.
 - **The MCP path is bound but untested in anger.** The bind was verified; the
@@ -625,14 +630,15 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0` through `v0.7.0` (GitHub releases with the skill zip
+- Releases: `v0.6.0` through `v0.7.1` (GitHub releases with the skill zip
   and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
   source; this ledger keeps only the anchors below).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.7.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.7.1` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.10 and `webtap.py` 0.2.12 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 156, 287, 33, 56 respectively at v0.7.0;
-  prompt-sync 54 checks, verifier selftest 19 cases);
+- Tools: `uitap.py` 0.3.11 and `webtap.py` 0.2.13 plus `gate-check.py` and
+  `spec-diff.py` (selftest checks: 156, 287, 33, 56 respectively at v0.7.1;
+  ac-runner 11 checks, parity corpus 76 checks, prompt-sync 60 checks,
+  verifier selftest 19 cases);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by

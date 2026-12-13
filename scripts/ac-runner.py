@@ -193,6 +193,15 @@ def load_mapping(path, spec_dir):
     return mapping, by_ac, errors
 
 
+def _fail2(msg, as_json=False):
+    """Uniform exit-2 surface: ERROR on stderr, {"error": ...} on stdout
+    when --json (parity with gate-check.py/spec-diff.py envelopes)."""
+    print(f"ERROR: {msg}", file=sys.stderr)
+    if as_json:
+        print(json.dumps({"error": msg}, ensure_ascii=False))
+    return 2
+
+
 def _num_list(value):
     return {x.strip() for x in (value or "").split(",") if x.strip()}
 
@@ -210,8 +219,7 @@ def _emit(payload, as_json, human_lines, verdict):
 def coverage(spec_dir, mapping_path, allow_unmapped, strict, as_json, out):
     manifest, errors = parse_manifest(spec_dir)
     if manifest is None:
-        print(f"ERROR: {errors[0]}", file=sys.stderr)
-        return 2
+        return _fail2(errors[0], as_json)
     mapping, by_ac, merrors = load_mapping(mapping_path, spec_dir)
     errors += [f"mapping: {e}" for e in merrors]
     known = {a["id"] for a in manifest["acceptance_criteria"]}
@@ -221,8 +229,7 @@ def coverage(spec_dir, mapping_path, allow_unmapped, strict, as_json, out):
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
         if as_json:
-            print(json.dumps({"tool": "ac-runner/1", "errors": errors},
-                             ensure_ascii=False, indent=2))
+            print(json.dumps({"error": "; ".join(errors)}, ensure_ascii=False))
         return 2
     rows = []
     unmapped = []
@@ -261,8 +268,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
               allow_unmapped, manifest_pin, as_json):
     manifest, errors = parse_manifest(spec_dir)
     if manifest is None:
-        print(f"ERROR: {errors[0]}", file=sys.stderr)
-        return 2
+        return _fail2(errors[0], as_json)
     if manifest_pin:
         try:
             with open(manifest_pin, encoding="utf-8-sig") as fh:
@@ -271,10 +277,9 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
             print(f"ERROR: cannot read --manifest {manifest_pin}: {exc}", file=sys.stderr)
             return 2
         if pinned.get("spec", {}).get("sha256") != manifest["spec"]["sha256"]:
-            print("ERROR: spec.md changed since the pinned manifest "
-                  "(sha256 mismatch); re-run `manifest` and re-check the mapping",
-                  file=sys.stderr)
-            return 2
+            return _fail2("spec.md changed since the pinned manifest "
+                          "(sha256 mismatch); re-run `manifest` and re-check the mapping",
+                          as_json)
     mapping, by_ac, merrors = load_mapping(mapping_path, spec_dir)
     errors += [f"mapping: {e}" for e in merrors]
     known = {a["id"] for a in manifest["acceptance_criteria"]}
@@ -283,6 +288,8 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
+        if as_json:
+            print(json.dumps({"error": "; ".join(errors)}, ensure_ascii=False))
         return 2
     driver = mapping["driver"]
     if driver_path is None:
@@ -513,9 +520,12 @@ def selftest():
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if not argv or argv[0] in ("-h", "--help"):
+    if not argv:
+        print(__doc__, file=sys.stderr)
+        return 2
+    if argv[0] in ("-h", "--help"):
         print(__doc__)
-        return 0 if argv else 2
+        return 0
     mode, rest = argv[0], argv[1:]
     if mode == "selftest":
         if rest:
@@ -528,8 +538,20 @@ def main(argv=None):
             return 2
         return 0
     if mode not in ("manifest", "coverage", "run"):
-        print(__doc__)
+        print(__doc__, file=sys.stderr)
         return 2
+    if "-h" in rest or "--help" in rest:
+        print(__doc__)
+        return 0
+    # Accept --flag=value for value flags (parity with spec-diff.py).
+    _expanded = []
+    for _tok in rest:
+        _eq = _tok.find("=")
+        if _tok.startswith("--") and _eq > 2:
+            _expanded += [_tok[:_eq], _tok[_eq + 1:]]
+        else:
+            _expanded.append(_tok)
+    rest = _expanded
     as_json = "--json" in rest
     strict = "--strict" in rest
     spec_dir = "spec"
@@ -588,8 +610,7 @@ def main(argv=None):
     if mode == "manifest":
         manifest, errors = parse_manifest(spec_dir)
         if manifest is None:
-            print(f"ERROR: {errors[0]}", file=sys.stderr)
-            return 2
+            return _fail2(errors[0], as_json)
         if errors:
             for e in errors:
                 print(f"ERROR: {e}", file=sys.stderr)

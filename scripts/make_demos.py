@@ -10,10 +10,12 @@ Phase 1 (no device needed):
   D04 terminal proof GIF (live doctor/selftest/smoke lines),
   D05 Monofile phone stills copied from the Monofile repo (same author,
       metadata stripped; the anime-grid still is deliberately not reused).
---check re-derives counts from the live selftests, enforces byte caps,
-verifies alt text at every embed site, and greps for leakage (host paths,
-fixture tokens). Raw evidence stays in temp dirs (docs/quickstart.md
-discipline); only curated assets/demo/ outputs are committed.
+--check enforces byte caps, verifies MANIFEST.json hashes/sizes, GIF
+frame counts, embed references, and byte-level leakage (host paths,
+fixture tokens); rendered-text hygiene (no home paths in pixels) is
+enforced at build time by sanitizing every rendered line. Raw evidence
+stays in temp dirs (docs/quickstart.md discipline); only curated
+assets/demo/ outputs are committed.
 
 Exit codes: 0 ok, 1 check failed, 2 usage/prereq error (PIL/ffmpeg).
 """
@@ -100,7 +102,7 @@ def terminal_gif(lines, out_path, width=800, height=450, fps=8):
     frames = []
     shown = []
     for line in lines:
-        shown.append(line)
+        shown.extend(textwrap.wrap(line, 68) or [""])
         for _rep in range(2):  # hold each line ~0.25s at 8fps
             img = Image.new("RGB", (width, height), (24, 24, 28))
             d = ImageDraw.Draw(img)
@@ -109,8 +111,8 @@ def terminal_gif(lines, out_path, width=800, height=450, fps=8):
                 d.text((20, y), ln, font=fnt, fill=(210, 220, 230))
                 y += 30
             frames.append(img.copy())
-    frames[-1].save(out_path, save_all=True, append_images=frames[-1:],
-                    duration=int(1000 / fps), loop=0, optimize=True)
+    frames[0].save(out_path, save_all=True, append_images=frames[1:],
+                   duration=int(1000 / fps), loop=0, optimize=True)
     return out_path
 
 
@@ -234,6 +236,9 @@ def evidence_composite(shot_png, receipt_dir, out_path):
 def strip_copy(src, dst):
     Image, _d, _f = pil()
     img = Image.open(src)
+    if img.width > 400:  # displayed at ~200px; 540px sources are dead weight
+        img = img.resize((400, round(img.height * 400 / img.width)),
+                         Image.LANCZOS)
     img.save(dst, optimize=True)
     return dst
 
@@ -257,17 +262,27 @@ def build(out_dir):
         "Context completeness: 38%",
     ], out_dir / "demo-round1.gif")
     made.append("demo-round1.gif")
-    # D04 terminal proof from live commands.
+    # D04 terminal proof from live commands. Every rendered line is
+    # sanitized (no host home path in pixels) before it reaches a frame.
+    def _sanitize(text):
+        return text.replace(str(Path.home()), "~")
     doctor = run([sys.executable, str(ROOT / "scripts" / "webtap.py"), "doctor"],
                  timeout=120)
     lines = ["$ webtap.py doctor"]
-    lines += [l for l in doctor.stdout.splitlines() if l.strip()]
+    lines += [_sanitize(l) for l in doctor.stdout.splitlines() if l.strip()]
     for drv in ("webtap", "uitap"):
         s = run([sys.executable, str(ROOT / "scripts" / f"{drv}.py"), "selftest"],
                 timeout=120)
         lines.append(f"$ {drv}.py selftest")
         lines += [l for l in s.stdout.splitlines() if "selftest ok" in l]
-    lines.append("$ webtap_smoke.py -> webtap smoke ok")
+    smoke = run([sys.executable, str(ROOT / "tests" / "webtap_smoke.py")],
+                timeout=300)
+    smoke_lines = [l for l in smoke.stdout.splitlines() if "webtap smoke ok" in l]
+    if smoke.returncode != 0 or not smoke_lines:
+        raise RuntimeError(f"webtap_smoke failed during demo build: "
+                           f"{(smoke.stderr or smoke.stdout)[-500:]}")
+    lines.append("$ webtap_smoke.py")
+    lines.append(smoke_lines[-1].strip())
     terminal_gif(lines, out_dir / "demo-doctor.gif", height=400)
     made.append("demo-doctor.gif")
     # D02/D03 from a real headed-equivalent flow capture.
@@ -309,7 +324,32 @@ def check(out_dir):
             problems.append(f"{doc} does not embed/reference {name} (missing {needle!r})")
         if name not in text:
             problems.append(f"{doc} does not reference {name} by filename")
-    leak = [str(ROOT), "tok123", ".webtap/state"]
+    # MANIFEST must match the assets on disk (hashes + sizes).
+    mpath = out_dir / "MANIFEST.json"
+    try:
+        manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        problems.append(f"MANIFEST.json unreadable: {exc}")
+        manifest = {"assets": {}}
+    for name, cap in CAPS.items():
+        p = out_dir / name
+        entry = manifest.get("assets", {}).get(name)
+        if entry is None:
+            problems.append(f"MANIFEST.json missing entry for {name}")
+        elif p.is_file():
+            data = p.read_bytes()
+            if entry.get("bytes") != len(data):
+                problems.append(f"MANIFEST.json bytes stale for {name}")
+            if entry.get("sha256") != hashlib.sha256(data).hexdigest():
+                problems.append(f"MANIFEST.json sha256 stale for {name}")
+        if name.endswith(".gif") and p.is_file() and pil() is not None:
+            Image, _d, _f = pil()
+            try:
+                if getattr(Image.open(p), "n_frames", 1) < 2:
+                    problems.append(f"{name} is a single-frame still, not an animation")
+            except Exception as exc:  # noqa: BLE001 - reported as check problem
+                problems.append(f"{name} unreadable as GIF: {exc}")
+    leak = [str(ROOT), str(Path.home()), "tok123", ".webtap/state"]
     for p in out_dir.iterdir():
         if p.is_file() and p.suffix in (".json", ".gif", ".png"):
             blob = p.read_bytes()
@@ -321,13 +361,27 @@ def check(out_dir):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
     do_check = "--check" in argv
     out_dir = OUT
-    if "--out" in argv:
-        i = argv.index("--out")
-        if i + 1 >= len(argv):
-            return fail("--out needs a directory")
-        out_dir = Path(argv[i + 1])
+    _known = {"--check"}
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("--out", "--out-dir"):
+            if i + 1 >= len(argv):
+                return fail(f"{a} needs a directory")
+            out_dir = Path(argv[i + 1])
+            i += 2
+        elif a in _known:
+            i += 1
+        elif a.startswith("--out=") or a.startswith("--out-dir="):
+            out_dir = Path(a.split("=", 1)[1])
+            i += 1
+        else:
+            return fail(f"unknown argument {a}")
     try:
         if do_check:
             problems = check(out_dir)
@@ -340,6 +394,8 @@ def main(argv=None):
         made = build(out_dir)
     except RuntimeError as exc:
         return fail(str(exc))
+    except OSError as exc:
+        return fail(f"io error: {exc}")
     for name in made:
         print(f"built {name} ({(out_dir / name).stat().st_size} bytes)")
     return 0

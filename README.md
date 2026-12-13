@@ -32,9 +32,10 @@ a fit for security-critical work.
 
 **Names in one line:** the human is the **Oracle** (also called the Artifact
 Author); the agent interviews as **Scribe**, builds as **Builder**, and
-audits as the **Swarm** (SKILL.md §Roles).
+audits as the **Swarm** (SKILL.md, Pipeline roles paragraph).
 
-## Start here (5 minutes to Round 1)\n\n
+## Start here (5 minutes to Round 1)
+
 With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
 
 ```bash
@@ -212,22 +213,25 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.8.0) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.8.1) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
-| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
+| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, the Target bridge (MCP config, driver parity traps), the security axis, and the spec schema |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), and [`docs/case-study-monofile.md`](docs/case-study-monofile.md) (Monofile built end-to-end with TAM) |
+| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](docs/case-study-monofile.md) (Monofile built end-to-end with TAM), and [`docs/independent-case-study.md`](docs/independent-case-study.md) (participant kit for the independent study still owed) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
+| `examples/worked-reference/` | A complete tiny TAM run: frozen trio + single-file app + per-AC flows (walkable end-to-end) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
 | `tests/prompt_sync_check.py` | Pins the chat edition to the file-based protocol (versions, caps, weights, forms) |
 | `RELEASE.md` | Maintainer release checklist |
 | `brand/logo-spec/` | The logo's own frozen TAM spec trio |
-| `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
+| `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files (also `--emit-manifest` for the `tam-spec/1` shape in `references/spec-schema.json`) |
+| `scripts/ac-runner.py` | Stage 7 acceptance runner: AC manifest/coverage/run with evidence verification |
 | `scripts/bump-version.py` | Mechanizes the RELEASE.md §1 version-stamp edits (`--dry-run` first) |
+| `scripts/make_release.py` / `scripts/make_demos.py` | One-command release assets from the tag / regenerates `assets/demo/` |
 | `CONTRIBUTING.md` | Contributor on-ramp: the local sweep CI runs |
 | `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
@@ -334,7 +338,7 @@ them with evidence verification — see
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.7.0). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.7.1). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.
@@ -348,7 +352,8 @@ acceptance, with honest open loops. It is still author-run, not
 independent validation; [§14](The_Artifact_Method.md) of `The_Artifact_Method.md` holds the
 anchors. Ran a separate project end-to-end with TAM and metered it?
 Issues and PRs are welcome — an independent case is the proof this
-method still owes its readers.
+method still owes its readers (participant kit:
+[`docs/independent-case-study.md`](docs/independent-case-study.md)).
 
 ## Support
 

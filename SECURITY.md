@@ -39,3 +39,11 @@ discovered:
 
 Version pinning: install from a tagged release (or `npx skills add` with
 the version you reviewed) rather than tracking `main`.
+
+Default-permission exceptions (receipts/index/notes above are 0600; these
+are not, and `_private_open` restriction itself is best-effort): screenshots
+(disclosed above), flow `console-tail.txt` is now 0600 + re-redacted, but
+raw `http --save-body` response files, standalone `wait-stable --save`
+snapshots, `--log` audit files, and `.webtap/*.log`/`last.json` runtime
+files use default permissions — the first two are user-named exports by
+design; scrub before sharing any of them.

@@ -2,7 +2,7 @@
 
 Project: Offline Notes (worked reference)
 Started: 2026-12-13
-Skill version: 0.7.0
+Skill version: 0.7.1
 Completeness history: R1 100%
 Status: FROZEN
 Decisions: 6 total, 0 OPEN

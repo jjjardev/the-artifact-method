@@ -27,11 +27,11 @@ body:
     id: versions
     attributes:
       label: Versions and healthy-install proof
-      description: Skill version, driver version (`uitap 0.3.9` style), Python version, OS + device/browser. Paste your selftest line — it proves a healthy install (e.g. `selftest ok (144 checks)`).
+      description: Skill version, driver version (`uitap 0.3.10` style), Python version, OS + device/browser. Paste your selftest line — it proves a healthy install (e.g. `selftest ok (287 checks)`).
       placeholder: |
-        skill 0.6.18, webtap 0.2.12, python 3.12.3, linux
+        skill 0.7.0, webtap 0.2.12, python 3.12.3, linux
         $ python3 scripts/webtap.py selftest
-        selftest ok (266 checks)
+        selftest ok (287 checks)
     validations:
       required: true
   - type: textarea

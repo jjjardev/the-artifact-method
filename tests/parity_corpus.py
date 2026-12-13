@@ -52,24 +52,25 @@ def no_secret(out, *secrets):
 
 
 # --- redact_url: identical expectations in both drivers ---
+# Each case: (url, secret_that_must_be_gone, preserved_marker_that_must_remain).
 URL_CASES = [
-    ("https://x.test/?token=abc123&ok=1", ("abc123", "ok=1")),
-    ("https://x.test/?csrf=abc123&ok=1", ("abc123", "ok=1")),
+    ("https://x.test/?token=abc123&ok=1", "abc123", "ok=1"),
+    ("https://x.test/?csrf=abc123&ok=1", "abc123", "ok=1"),
     # Malformed (bad IPv6): textual fallback must scrub the full list.
-    ("http://[::1/bad?csrf=abc123&x=1", ("abc123", "x=1")),
-    ("http://[::1/bad?xsrf=abc123&x=1", ("abc123", "x=1")),
-    ("http://[::1/bad?token=abc123&x=1", ("abc123", "x=1")),
-    ("https://user:hunter2@x.test/p", ("hunter2", "user")),
-    ("https://x.test/reset-password/secret99", ("secret99", "/reset-password/REDACTED")),
-    ("https://x.test/#/reset?token=abc123", ("abc123", "token=REDACTED")),
-    ("https://x.test/path#access_token=abc123", ("abc123", "access_token=REDACTED")),
+    ("http://[::1/bad?csrf=abc123&x=1", "abc123", "x=1"),
+    ("http://[::1/bad?xsrf=abc123&x=1", "abc123", "x=1"),
+    ("http://[::1/bad?token=abc123&x=1", "abc123", "x=1"),
+    ("https://user:hunter2@x.test/p", "hunter2", "user"),
+    ("https://x.test/reset-password/secret99", "secret99", "/reset-password/REDACTED"),
+    ("https://x.test/#/reset?token=abc123", "abc123", "token=REDACTED"),
+    ("https://x.test/path#access_token=abc123", "abc123", "access_token=REDACTED"),
 ]
-for url, secrets in URL_CASES:
+for url, secret, preserved in URL_CASES:
     outs = {}
     for name, mod in DRIVERS:
         outs[name] = mod.redact_url(url)
-        check(no_secret(outs[name], *secrets[:1]),
-              f"{name}.redact_url hides secret in {url!r} -> {outs[name]!r}")
+        check(no_secret(outs[name], secret) and preserved in outs[name],
+              f"{name}.redact_url hides {secret!r} keeps {preserved!r} in {url!r} -> {outs[name]!r}")
     check(outs["uitap"] == outs["webtap"],
           f"redact_url parity for {url!r}: uitap={outs['uitap']!r} webtap={outs['webtap']!r}")
 
@@ -88,13 +89,19 @@ TEXT_CASES = [
     ("csrf=abc123 and token = spaced99", ("abc123", "spaced99")),
 ]
 for text, secrets in TEXT_CASES:
+    outs = {}
     for name, mod in DRIVERS:
-        check(no_secret(mod.redact_text(text), *secrets),
+        outs[name] = mod.redact_text(text)
+        check(no_secret(outs[name], *secrets),
               f"{name}.redact_text hides secret in {text!r}")
+    check(outs["uitap"] == outs["webtap"],
+          f"redact_text parity for {text!r}: uitap={outs['uitap']!r} webtap={outs['webtap']!r}")
 
 # --- redact_argv: reset-path and secret values never survive, either driver ---
 ARGV_CASES = [
     (["find", "/reset-password/secret99"], ("secret99",)),
+    (["find", "#/reset/SECR6abc"], ("SECR6abc",)),
+    (["find", "reset/SECR9abc"], ("SECR9abc",)),
     (["tap", "Reset", "/reset-password/secret99"], ("secret99",)),
     (["goto", "/reset-password/secret99?x=1"], ("secret99",)),
     (["tap", "Save?"], ()),  # harmless label: must not crash; parity of output below
@@ -129,6 +136,32 @@ for step in STEP_CASES:
             outs[name] = f"ERROR {type(exc).__name__}: {exc}"
     check(outs["uitap"] == outs["webtap"],
           f"step_argv parity for {step}: uitap={outs['uitap']} webtap={outs['webtap']}")
+
+# --- EXPECTED_DIVERGENCE: intentional per-driver differences, recorded ---
+# Upload positional masking: webtap masks `upload` file values (paths can
+# carry names); uitap has no upload verb (parity table,
+# references/target-bridge.md). Asserted as documented behavior, not parity.
+EXPECTED_DIVERGENCE = {
+    "upload-positional-masking": (
+        webtap.redact_argv(["upload", "/tmp/secret99.png"]),
+        uitap.redact_argv(["upload", "/tmp/secret99.png"]),
+    ),
+}
+check(EXPECTED_DIVERGENCE["upload-positional-masking"][0] == ["upload", "REDACTED"],
+      "documented divergence: webtap masks upload positional")
+check(EXPECTED_DIVERGENCE["upload-positional-masking"][1] == ["upload", "/tmp/secret99.png"],
+      "documented divergence: uitap (no upload verb) passes token through redact_url only")
+
+# --- _private_open: owner-only in both drivers ---
+import stat as _stat
+import tempfile as _tempfile
+for _name, _mod in DRIVERS:
+    with _tempfile.TemporaryDirectory() as _td:
+        _p = Path(_td) / "receipt.json"
+        with _mod._private_open(_p) as _fh:
+            _fh.write("{}")
+        check(_stat.S_IMODE(_p.stat().st_mode) & 0o077 == 0,
+              f"{_name}._private_open writes 0600")
 
 if failures:
     print("parity corpus FAILED:")

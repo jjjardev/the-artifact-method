@@ -32,6 +32,10 @@ python3 scripts/ac-runner.py run examples/worked-reference/spec --json
 python3 scripts/webtap.py flow examples/worked-reference/flows/ac-1.json
 ```
 
-The committed flows target `http://127.0.0.1:8765/`; serve on that port or edit the URLs. `tests/worked_reference_smoke.py` automates the whole run (ephemeral port, rewrites flow URLs, asserts all-PASS) and runs in CI.
+Run the three flows **in order, from a clean browser state** (`rm -rf .webtap`
+in the serving cwd): AC-2 ("reload keeps the note") and AC-3 precondition on
+AC-1's saved note persisting in webtap's storage state — that shared state is
+the persistence being proven. The committed flows target
+`http://127.0.0.1:8765/`; serve on that port or edit the URLs. `tests/worked_reference_smoke.py` automates the whole run (ephemeral port, rewrites flow URLs, asserts all-PASS) and runs in CI.
 
 What each stage produced is visible in the files: the Scribe interview froze six decisions (D1–D6, none open), the builder implemented exactly §§3–4 of the spec (offline page, localStorage persistence, per-note delete, empty-input and corrupt-storage handling), and Stage 7 walks AC-1..AC-3 black-box through the browser — add, reload-persists, delete — with per-step screenshots and receipts as evidence.

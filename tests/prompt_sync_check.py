@@ -150,12 +150,32 @@ import subprocess as _sp
 _counts = []
 for _drv in ("uitap", "webtap", "gate-check", "spec-diff"):
     _out = _sp.run([sys.executable, str(ROOT / "scripts" / f"{_drv}.py"), "selftest"],
-                   capture_output=True, text=True, check=False)
+                   capture_output=True, text=True, check=False, timeout=120)
     _m = re.search(r"\((\d+) checks\)", _out.stdout)
     _counts.append(_m.group(1) if _m else "?")
     check(_out.returncode == 0 and _m is not None, f"{_drv} selftest runs for count pin")
 check(", ".join(_counts) + " respectively" in method,
       f"Method ledger selftest counts == live ({', '.join(_counts)})")
+# The same count strings printed for humans must not drift in README,
+# quickstart, or CONTRIBUTING (previously unguarded copies).
+for _doc_name, _doc_text in (("README", readme), ("docs/quickstart.md", read("docs/quickstart.md"))):
+    check(f"selftest ok ({_counts[1]} checks)" in _doc_text
+          and f"selftest ok ({_counts[0]} checks)" in _doc_text,
+          f"{_doc_name} driver count lines == live")
+_contrib = read("CONTRIBUTING.md")
+check(all(f"({c} checks)" in _contrib for c in _counts)
+      and "ac-runner.py selftest" in _contrib,
+      "CONTRIBUTING sweep counts present (drivers + ac-runner)")
+check("ac-runner 11 checks" in method and "parity corpus 76 checks" in method,
+      "Method ledger lists ac-runner + parity counts")
+# ATTESTED_FILES in make_release.py: every path exists (the comment there
+# promises this assert) and ac-runner.py is attested.
+_mr = read("scripts/make_release.py")
+_att_block = re.search(r"ATTESTED_FILES = \((.*?)\)\n", _mr, re.DOTALL)
+_attested = re.findall(r'"([^"]+)"', _att_block.group(1)) if _att_block else []
+check(bool(_attested) and all((ROOT / f).is_file() for f in _attested),
+      "make_release ATTESTED_FILES all exist")
+check("scripts/ac-runner.py" in _attested, "ac-runner.py is attested")
 
 # CHANGELOG: every version heading carries a compare/release link def, and
 # no def exists without a heading (bump-version.py maintains both).

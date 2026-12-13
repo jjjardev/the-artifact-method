@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.7.0
+  version: 0.7.1
   author: jjjardev
 ---
 
@@ -128,8 +128,10 @@ working as owned.
   so two agents don't independently file the same finding. Demand findings
   in gate-check-ready shape directly in the brief (see Gates below) —
   reformatting prose findings mid-flow is where the gate gets skipped.
-  For projects touching privacy, files, or credentials, dedicate one lens
-  to the security checklist (Method §5 Gates). If the owner waives the
+  For projects touching privacy, files, credentials, network/auth, signing,
+  or supply chain, dedicate one lens to the security axis
+  (`references/security-axis.md`, loaded on demand; Method §5 Gates is its
+  checklist floor). If the owner waives the
   swarm, record the waiver (Oracle override) and name the substitute
   independent gates — self-review is not one.
 - Design swarm: "review the design/UI/UX for where it can be better overall;
@@ -210,7 +212,9 @@ money semantics earn the full lane.
   rerun on the same target, recorded as evidence) is a first-class gate
   receipt in its own right — stronger than a class lookup; gate-check
   remains the required check when auto-accept rests on class coverage
-  rather than execution.
+  rather than execution. Stage 7 coverage is likewise mechanical where
+  flows exist: `scripts/ac-runner.py coverage` (every AC mapped to a flow,
+  manual, or waiver) and `run` (executes flows, verifies evidence).
 - Gate-check-ready finding shape (demand it verbatim in swarm briefs;
   markdown tables with these headers are accepted directly, no JSON
   reformatting needed): columns `id | class | author | gate | evidence |

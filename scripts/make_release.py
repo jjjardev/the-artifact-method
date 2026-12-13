@@ -19,6 +19,8 @@ files present in the tag. The release *commit* itself is still manual
 (bump-version.py handles the stamps; see RELEASE.md).
 
 Exit codes: 0 ok, 1 sweep/verification failed, 2 usage/preflight error.
+Unknown options are errors (never silently ignored); value flags accept
+both `--flag value` and `--flag=value`.
 """
 import re
 import subprocess
@@ -37,6 +39,7 @@ ATTESTED_FILES = (
     "SKILL.md", "The_Artifact_Method.md", "README.md", "CHANGELOG.md",
     "ROADMAP.md", "POSITIONING.md",
     "scripts/uitap.py", "scripts/webtap.py", "scripts/gate-check.py",
+    "scripts/ac-runner.py",
     "scripts/spec-diff.py", "scripts/verify-spec-outputs.sh",
     "scripts/bump-version.py",
     "references/scribe-protocol.md", "references/target-bridge.md",
@@ -63,6 +66,9 @@ SWEEP = [
     ("verify examples/minimal-spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/minimal-spec"]),
     ("spec-diff brand/logo-spec", [sys.executable, "scripts/spec-diff.py", "brand/logo-spec"]),
     ("spec-diff examples/minimal-spec", [sys.executable, "scripts/spec-diff.py", "examples/minimal-spec"]),
+    ("verify examples/worked-reference/spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/worked-reference/spec"]),
+    ("spec-diff examples/worked-reference/spec", [sys.executable, "scripts/spec-diff.py", "examples/worked-reference/spec"]),
+    ("demo assets check", [sys.executable, "scripts/make_demos.py", "--check"]),
 ]
 
 RESULT_PATTERNS = [
@@ -80,6 +86,9 @@ RESULT_PATTERNS = [
     ("verify examples/minimal-spec", r"result: PASS"),
     ("spec-diff brand/logo-spec", r"result: PASS .*"),
     ("spec-diff examples/minimal-spec", r"result: PASS .*"),
+    ("verify examples/worked-reference/spec", r"result: PASS"),
+    ("spec-diff examples/worked-reference/spec", r"result: PASS .*"),
+    ("demo assets check", r"demo check ok .*"),
 ]
 
 
@@ -104,12 +113,32 @@ def main(argv=None):
     j = 0
     while j < len(args):
         a = args[j]
-        if a == "--from-sweep-log" and j + 1 < len(args):
-            sweep_log = args[j + 1]; j += 2
-        elif a == "--out-dir" and j + 1 < len(args):
-            out_dir = args[j + 1]; j += 2
+        if a in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        key, eq, val = a.partition("=")
+        if key in ("--from-sweep-log", "--out-dir"):
+            if eq:
+                if key == "--from-sweep-log":
+                    sweep_log = val
+                else:
+                    out_dir = val
+                j += 1
+            elif j + 1 < len(args):
+                if key == "--from-sweep-log":
+                    sweep_log = args[j + 1]
+                else:
+                    out_dir = args[j + 1]
+                j += 2
+            else:
+                print(f"ERROR: {a} needs a value", file=sys.stderr)
+                return 2
         elif a.startswith("--"):
-            j += 1
+            print(f"ERROR: unknown option {a}", file=sys.stderr)
+            return 2
+        elif version is not None:
+            print(f"ERROR: unexpected extra argument {a!r}", file=sys.stderr)
+            return 2
         else:
             version = a; j += 1
     if version is None or not re.match(r"^\d+\.\d+\.\d+$", version):
@@ -294,7 +323,24 @@ def main(argv=None):
         if local != remote:
             print("ERROR: published skill zip differs from local build", file=sys.stderr)
             return 1
-        print(f"verify: published zip byte-identical ({local[:12]}…); dir {vdir}")
+        # Full chain (RELEASE.md §5): unpublished SHA256SUMS must verify
+        # against the published tree, not just zip bytes.
+        skill_dir = vdir / "skill"
+        with zipfile.ZipFile(vdir / "the-artifact-method.zip") as z:
+            z.extractall(skill_dir)
+        with zipfile.ZipFile(vdir / f"tam-{tag}-test-evidence.zip") as z:
+            z.extractall(vdir / "evidence")
+        sums = (vdir / "evidence" / "SHA256SUMS").read_text(encoding="utf-8")
+        for line in sums.splitlines():
+            if not line.strip():
+                continue
+            digest, rel = line.split(None, 1)
+            data = (skill_dir / "the-artifact-method" / rel.strip()).read_bytes()
+            if _h.sha256(data).hexdigest() != digest.strip():
+                print(f"ERROR: SHA256SUMS mismatch for {rel}", file=sys.stderr)
+                return 1
+        print(f"verify: published zip byte-identical ({local[:12]}…); "
+              f"SHA256SUMS chain ok; dir {vdir}")
     return 0
 
 

@@ -13,3 +13,6 @@ verify/
 !.env.example
 .venv/
 *.log
+
+tests/.fakeadb-state/
+assets/demo/_stitch/

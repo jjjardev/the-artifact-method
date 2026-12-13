@@ -135,10 +135,7 @@ def main(argv):
     if rest and "uiautomator dump" in rest[0]:
         # Folded single-shell form: "rm -f /sdcard/ui.xml; uiautomator dump ..."
         return done(0, "UI hierchary dumped to: /sdcard/ui.xml")
-    if rest and rest[0] == "rm":
-        return done(0)
-    if rest and rest[0] == "uiautomator":
-        return done(0, "UI hierchary dumped to: /sdcard/ui.xml")
+
     if rest and rest[0] == "cat":
         return done(0, screen_xml(scenario, state))
     if rest[:2] == ["dumpsys", "input_method"]:

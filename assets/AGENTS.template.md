@@ -74,7 +74,9 @@ are deliberate and attributed, never silent.
 - Load the skill's references before the matching stage:
   `<SKILL_DIR>/references/scribe-protocol.md` before Stage 0/1 work,
   `<SKILL_DIR>/references/target-bridge.md` before Stage 6b/7
-  (device/browser) work. Paths in them are relative to `<SKILL_DIR>`.
+  (device/browser) work, and `<SKILL_DIR>/references/security-axis.md`
+  before Stage 4 when the project touches credentials, files, network/auth,
+  signing, or supply chain. Paths in them are relative to `<SKILL_DIR>`.
 - Confirm()-gated submits need `webtap.py --dialog accept` (or a flow
   step's `"dialog": "accept"`, that step only); dialogs are auto-dismissed
   otherwise. Never commit `"dialog": "accept"` in `.webtap.json`.

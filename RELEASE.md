@@ -25,26 +25,38 @@ the sweep instead of shipping.
   and ledger Tools line), the "at vX.Y.Z" tag, and selftest counts
 - `CHANGELOG.md`: rename `[Unreleased]` to `[X.Y.Z] - <date>`; open a fresh
   `[Unreleased]` stub above it
+- `examples/worked-reference/spec/spec.md` + `decisions.md`: `Skill version`
 - Driver versions only if a driver changed: `grep -n VERSION scripts/*.py`
-  (`tests/prompt_sync_check.py` pins the scribe/chat/template/example/brand
-  skill-version stamps plus caps, weights, and entry/waiver forms; the
-  Method/README stamps are manual — grep them)
+  (`tests/prompt_sync_check.py` pins every stamp above plus the Method/README
+  stamps, driver mirrors, and live selftest counts — a missed stamp fails
+  the sweep; the list here remains the human-readable spec of the script)
 
 ## 2. Pre-push sweep
 
+The sweep's single source of truth is `SWEEP` in `scripts/make_release.py`
+(run it with `--dry-run` to print the list; CI mirrors it). In full:
+
 ```sh
 python3 -m py_compile scripts/*.py tests/*.py
+ruff check scripts tests
 python3 scripts/uitap.py selftest
 python3 scripts/webtap.py selftest
 python3 scripts/gate-check.py selftest
 python3 scripts/spec-diff.py selftest
+python3 scripts/ac-runner.py selftest
 python3 tests/prompt_sync_check.py
+python3 tests/parity_corpus.py
+python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
 python3 tests/webtap_smoke.py            # needs Playwright + Chromium
+python3 tests/worked_reference_smoke.py  # needs Playwright + Chromium
 scripts/verify-spec-outputs.sh selftest
 scripts/verify-spec-outputs.sh brand/logo-spec
 scripts/verify-spec-outputs.sh examples/minimal-spec
+scripts/verify-spec-outputs.sh examples/worked-reference/spec
 python3 scripts/spec-diff.py brand/logo-spec
 python3 scripts/spec-diff.py examples/minimal-spec
+python3 scripts/spec-diff.py examples/worked-reference/spec
+python3 scripts/make_demos.py --check
 git add -A                               # stage first: the sweep must see untracked files too
 git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}"  # expect nothing
 ```
@@ -77,13 +89,17 @@ mkdir -p /tmp/opencode/release-vX.Y.Z/evidence
   `python3 scripts/make_release.py X.Y.Z [--publish] [--verify-published]`)
   (core subset by design — the attested set, not a full zip manifest)
 - Evidence zip: `(cd evidence && zip ../tam-vX.Y.Z-test-evidence.zip SELFTEST.txt TEST_NOTES.md SHA256SUMS)`
-- Skill zip — **PNG exports and `.github/` excluded** (logo spec D49 for the
-  PNGs; both stay in the repo; `SECURITY.md` ships in the zip):
+- Skill zip — **PNG exports, `.github/`, `assets/demo/`, and
+  `assets/social-preview.png` excluded** (logo spec D49 for the PNGs; demo
+  assets and the social preview are repo/marketing surfaces, not skill
+  payload; `SECURITY.md` ships in the zip). `make_release.py` builds it and
+  asserts zero PNGs; the manual equivalent:
 
 ```sh
 git archive --format=zip --prefix=the-artifact-method/ \
   -o /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip vX.Y.Z \
-  -- . ':(exclude)assets/png/**' ':(exclude).github/**'
+  -- . ':(exclude)assets/png/**' ':(exclude).github/**' \
+     ':(exclude)assets/demo/**' ':(exclude)assets/social-preview.png'
 unzip -l /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip | grep -c png   # expect 0
 ```
 

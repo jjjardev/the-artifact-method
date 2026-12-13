@@ -118,7 +118,7 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.2.12"
+VERSION = "0.2.13"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -176,7 +176,7 @@ FLOW_POSITIONAL = {
     "swipe": ("direction", "coords"),
 }
 
-def _private_open(path, mode="w", encoding="utf-8"):
+def _private_open(path):
     """Open a receipt/notes/index file owner-only (0600) where possible.
 
     Receipts are release-gating evidence and can carry sensitive context
@@ -187,12 +187,12 @@ def _private_open(path, mode="w", encoding="utf-8"):
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     except OSError:
-        return open(path, mode, encoding=encoding)
+        return open(path, "w", encoding="utf-8")
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
-    return os.fdopen(fd, mode, encoding=encoding)
+    return os.fdopen(fd, "w", encoding="utf-8")
 
 
 SENSITIVE_KEY_RE = re.compile(
@@ -639,14 +639,17 @@ def _value_is_secret(canonical):
             or canonical == "expect")  # expect text is masked like typed text
 
 
-def _redact_url_token(token, cmd=None):
-    # Unified with uitap.py (parity corpus): absolute URLs, leading-slash
-    # paths (reset-path segments), and query/fragment tokens carrying
-    # key=value or sensitive keys go through redact_url. Plain labels
-    # containing '?'/'#' without '=' are left alone.
+def _redact_url_token(token):
+    """Redact a URL-ish token. Unified in both drivers (parity corpus):
+    absolute URLs, leading-slash paths, query/fragment tokens carrying
+    key=value or sensitive keys, and reset-style path tokens anywhere in
+    the token go through redact_url. Plain labels containing '?'/'#'
+    without '=' are left alone."""
     if "://" in token or token.startswith("/"):
         return redact_url(token)
     if ("?" in token or "#" in token) and ("=" in token or SENSITIVE_KEY_RE.search(token)):
+        return redact_url(token)
+    if re.search(r"(?i)(reset|verify|confirm|activate|invite|forgot)[/-][^/\s?#]{6,}", token):
         return redact_url(token)
     return token
 
@@ -677,7 +680,7 @@ def redact_argv(argv):
             for rest in tokens[i + 1:]:
                 out.append("REDACTED" if (cmd in ("text", "upload") or sensitive_context
                                           or pending_secret)
-                           else _redact_url_token(rest, cmd))
+                           else _redact_url_token(rest))
             break
         if tok.startswith("--") and len(tok) > 2:
             body = tok[2:]
@@ -687,7 +690,7 @@ def redact_argv(argv):
                 if _value_is_secret(canonical):
                     out.append(f"--{rawname}=REDACTED")
                 else:
-                    out.append(_redact_url_token(tok, cmd))
+                    out.append(_redact_url_token(tok))
                     if canonical == "into" and SENSITIVE_KEY_RE.search(eqval):
                         sensitive_context = True
                 i += 1
@@ -704,7 +707,7 @@ def redact_argv(argv):
                     if _value_is_secret(canonical):
                         out.append("REDACTED")
                     else:
-                        out.append(_redact_url_token(val, cmd))
+                        out.append(_redact_url_token(val))
                         if canonical == "into" and SENSITIVE_KEY_RE.search(val):
                             sensitive_context = True
                     i += 1
@@ -724,7 +727,7 @@ def redact_argv(argv):
         if cmd in ("text", "upload") or sensitive_context:
             out.append("REDACTED")
         else:
-            out.append(_redact_url_token(tok, cmd))
+            out.append(_redact_url_token(tok))
         i += 1
     return out
 
@@ -948,10 +951,6 @@ def read_jsonl(path, limit=None, since_ts=None, predicate=None):
                         collected.append(entry)
                         if limit is not None and len(collected) >= limit:
                             break
-            if pos == 0 and buf:
-                entry = _parse_jsonl_line(buf)
-                if entry is not None and _matches(entry):
-                    collected.append(entry)
     except OSError:
         return []
     collected.reverse()
@@ -1792,7 +1791,7 @@ def cmd_dump_labels(args, s):
         return 0
     if sel_given:
         locs = resolve(s, Selector(args), many=True)
-        infos = [describe_match(loc) for loc in locs[: args.limit]]
+        infos = [describe_match(loc, verbose=bool(s.cfg.get("verbose"))) for loc in locs[: args.limit]]
     else:
         if s.page.url in ("", "about:blank"):
             print("warning: no page loaded (about:blank); run goto first", file=sys.stderr)
@@ -1854,7 +1853,7 @@ def cmd_find(args, s):
             s._json_envelope_emitted = True
         _verbose_candidates(s, label=getattr(args, "label", None))
         raise
-    info = describe_match(locs[0])
+    info = describe_match(locs[0], verbose=bool(s.cfg.get("verbose")))
     if args.json:
         print(json.dumps(info, ensure_ascii=False))
     else:
@@ -1970,7 +1969,7 @@ def cmd_tap(args, s):
                 continue
             _verbose_candidates(s, label=sel.label)
             raise
-        info = describe_match(loc)
+        info = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
         if args.dry_run:
             if args.expect:
                 print("warning: --expect is skipped with --dry-run", file=sys.stderr)
@@ -2080,7 +2079,7 @@ def cmd_scroll_to(args, s):
         _verbose_candidates(s, label=sel.label)
         raise
     loc = locs[0]
-    info = describe_match(loc)
+    info = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
     try:
         loc.scroll_into_view_if_needed(timeout=int(s.cfg["timeout_default"] * 1000))
     except Exception as exc:
@@ -2201,7 +2200,7 @@ def cmd_upload(args, s):
             if sib is not None:
                 loc = sib
                 break
-    info = describe_match(loc)
+    info = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
     try:
         loc.set_input_files(list(args.files))
     except Exception as exc:
@@ -2228,7 +2227,7 @@ def cmd_select(args, s):
         _verbose_candidates(s, label=getattr(args, "into", None))
         raise
     loc = pick_field(locs)
-    info = describe_match(loc)
+    info = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
     timeout_ms = int(s.cfg["timeout_default"] * 1000)
     for chosen in args.values:
         try:
@@ -2260,7 +2259,7 @@ def cmd_assert(args, s):
         detail = f"count for {sel.describe()}: got {len(locs)}, want {args.count}"
     else:
         loc = resolve(s, sel)[0]
-        info = describe_match(loc)
+        info = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
         s.last_match = info
         if getattr(args, "attr", None):
             try:
@@ -2400,7 +2399,7 @@ def cmd_text(args, s):
         except Exception as exc:
             _raise_action_failure(first_line(exc),
                                   f"cannot fill {args.into!r}: {first_line(exc)}")
-        s.last_match = describe_match(loc)
+        s.last_match = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
         s.state_dirty = True
         # Do not echo the typed value: stdout lands in transcripts/logs and
         # the value may be a password or token.
@@ -2461,7 +2460,7 @@ def cmd_clear(args, s):
         except Exception as exc:
             _raise_action_failure(first_line(exc),
                                   f"cannot clear {args.into!r}: {first_line(exc)}")
-        s.last_match = describe_match(loc)
+        s.last_match = describe_match(loc, verbose=bool(s.cfg.get("verbose")))
         print(f"cleared {args.into!r}")
     else:
         page = s.page
@@ -2610,7 +2609,7 @@ def cmd_console(args, s):
         return 0
     for entry in entries:
         print(
-            f"[{format_ts(float(entry.get('ts', 0)))}] "
+            f"[{format_ts(_entry_ts(entry))}] "
             f"{entry.get('level', '?')}: {redact_text(entry.get('text', ''))}"
         )
     s.log.write(f"console -> {len(entries)} messages")
@@ -2638,7 +2637,7 @@ def cmd_network(args, s):
         print("no network requests recorded")
         return 0
     for entry in entries:
-        print(f"[{format_ts(float(entry.get('ts', 0)))}] {redact_text(request_line(entry))}")
+        print(f"[{format_ts(_entry_ts(entry))}] {redact_text(request_line(entry))}")
     s.log.write(f"network -> {len(entries)} requests")
     return 0
 
@@ -3197,13 +3196,11 @@ def cmd_flow(args, s):
                     json.dump(receipt, fh, ensure_ascii=False, indent=2)
                 tail = read_jsonl(s.log_path("console.log"), limit=20,
                                   since_ts=console_start)
-                with open(
-                    os.path.join(step_dir, "console-tail.txt"), "w", encoding="utf-8"
-                ) as fh:
+                with _private_open(os.path.join(step_dir, "console-tail.txt")) as fh:
                     for entry in tail:
                         fh.write(
-                            f"[{format_ts(float(entry.get('ts', 0)))}] "
-                            f"{entry.get('level', '?')}: {entry.get('text', '')}\n"
+                            f"[{format_ts(_entry_ts(entry))}] "
+                            f"{entry.get('level', '?')}: {redact_text(str(entry.get('text', '')))}\n"
                         )
             except OSError as exc:
                 print(f"warning: step evidence failed: {first_line(exc)}", file=sys.stderr)

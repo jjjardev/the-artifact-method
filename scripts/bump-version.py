@@ -50,6 +50,13 @@ def main(argv=None):
     dry_run = "--dry-run" in argv
     argv = [a for a in argv if a != "--dry-run"]
     date_str = date.today().isoformat()
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
+    _eq = [a for a in argv if a.startswith("--date=")]
+    if _eq:
+        date_str = _eq[0].split("=", 1)[1]
+        argv = [a for a in argv if not a.startswith("--date=")]
     if "--date" in argv:
         i = argv.index("--date")
         if i + 1 >= len(argv):
@@ -57,6 +64,10 @@ def main(argv=None):
             return 2
         date_str = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
+    _unknown = [a for a in argv if a.startswith("--") and a != "--dry-run"]
+    if _unknown:
+        print(f"ERROR: unknown option {_unknown[0]}", file=sys.stderr)
+        return 2
     if len(argv) != 1 or not SEMVER.match(argv[0]):
         print("usage: bump-version.py <X.Y.Z> [--date YYYY-MM-DD] [--dry-run]",
               file=sys.stderr)

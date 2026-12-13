@@ -15,6 +15,7 @@ case "${1:-}" in
     echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
     echo "against the Stage 0/1 output structure (see references/scribe-protocol.md)."
     echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL, 2 = usage error."
+    echo "Optional --emit-manifest FILE writes the parsed trio as tam-spec/1 JSON."
     echo "'selftest' as spec-dir runs structural regression cases in a temp dir."
     exit 0
     ;;

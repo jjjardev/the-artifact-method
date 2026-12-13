@@ -8,6 +8,8 @@ from repetition (`The_Artifact_Method.md` §13).
 ## Now
 
 - **One independent end-to-end case study with an evidence chain.**
+  Participant kit (protocol, metering, outreach) landed in
+  `docs/independent-case-study.md` (0.7.0); recruitment is the remaining step.
   Why: Monofile (same author) is published, but no independently-run,
   fully-metered write-up exists yet and §14 has no independent numbers.
   Done when: a shipped app by another author has commit hashes, a CI run,
@@ -15,6 +17,13 @@ from repetition (`The_Artifact_Method.md` §13).
   recorded in §14, in public.
 
 ## Done
+
+- **AC acceptance runner, worked reference project, spec manifest** (0.7.0).
+  `scripts/ac-runner.py` manifests §7 ACs, checks flow/manual/waived mapping
+  coverage, and runs flows with evidence verification; `examples/worked-reference/`
+  walks a complete tiny run (trio + app + flows) green in CI; the verifier emits
+  a `tam-spec/1` manifest (`references/spec-schema.json` describes the shape —
+  verifier-consumes-schema validation itself remains open).
 
 - **First separate-project public case study: Monofile** (2026-12-13).
   End-to-end TAM run on a real Flutter/Android product — frozen spec rev 9
@@ -34,22 +43,6 @@ from repetition (`The_Artifact_Method.md` §13).
   and flags dangling or uncited amendments.
 
 ## Next
-
-- **AC acceptance runner.**
-  Why: named the highest-value addition in §12; the drivers are its prototypes,
-  but a human still walks each criterion.
-  Done when: it reads the numbered acceptance criteria, drives uitap/webtap
-  flows, and emits a pass/fail table tied to AC ids and the evidence bundle.
-  Stage 1 (an AC manifest — AC ids extracted from the spec — plus a coverage
-  table mapping each AC to a flow) is the first step; execution follows.
-- **Worked reference project.**
-  Why: the method is learnable by prose, not by example.
-  Done when: a small complete project ships with its spec, decisions.md, build
-  output and acceptance evidence, walkable end to end.
-- **Spec schema.**
-  Why: `verify-spec-outputs.sh` checks structure by string matching.
-  Done when: a machine-readable schema validates the three outputs and the
-  verifier uses it.
 
 ## Later
 
