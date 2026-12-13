@@ -32,6 +32,12 @@ are deliberate and attributed, never silent.
 
 ## Workflow expectations
 
+- Before announcing a freeze, run the skill's structural verifier
+  (`<SKILL_DIR>/scripts/verify-spec-outputs.sh spec`) and do not announce
+  until it PASSes; likewise run `gate-check.py`/`spec-diff.py` from
+  `<SKILL_DIR>/scripts/` for swarm findings and amendments (SKILL.md
+  "Gates & evidence rules").
+
 - Follow the stage order: correctness before design, design before deploy,
   deploy before device test, device test before release.
 - Topology: parallel read-only subagents for audits; single context for

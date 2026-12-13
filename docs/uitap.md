@@ -4,6 +4,9 @@ The human walkthrough for the Android acceptance driver. For verbs and
 flags agents read `uitap.py --help` (first run: [docs/quickstart.md](quickstart.md));
 this page collects the traps found in field use.
 
+Paths below use `scripts/` from a repo clone; with the skill installed,
+substitute `<skill-dir>/scripts/` (see [docs/quickstart.md](quickstart.md)).
+
 Black-box UI driver for Android device acceptance (stage 7). It talks to the
 OS, not to the app: `uiautomator dump` reads the accessibility tree, and
 `input tap` sends taps. One file, python3 plus adb only.

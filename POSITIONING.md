@@ -3,7 +3,7 @@
 The Artifact Method is a spec-to-release pipeline for a solo developer shipping real mobile or
 web software with an AI agent. The human owns intent, the frozen contract,
 sequencing and gates; agents do implementation, audits, packaging and device
-testing. Tier 1 is for someone who can judge the result hands-on but need not write
+testing. Tier 1 (Stage 0/1 only: interview \u2192 frozen spec, no driver needed) is for someone who can judge the result hands-on but need not write
 code; the full pipeline is for someone who can already build and ship (or an
 agent they trust to run the terminal steps while they gate them) and wants
 repeatable spec-first discipline plus evidence-based acceptance — not a

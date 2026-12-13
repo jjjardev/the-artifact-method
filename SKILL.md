@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.17
+  version: 0.6.18
   author: jjjardev
 ---
 
@@ -128,8 +128,10 @@ working as owned.
   so two agents don't independently file the same finding. Demand findings
   in gate-check-ready shape directly in the brief (see Gates below) —
   reformatting prose findings mid-flow is where the gate gets skipped.
-  If the owner waives the swarm, record the waiver (Oracle override) and
-  name the substitute independent gates — self-review is not one.
+  For projects touching privacy, files, or credentials, dedicate one lens
+  to the security checklist (Method §5 Gates). If the owner waives the
+  swarm, record the waiver (Oracle override) and name the substitute
+  independent gates — self-review is not one.
 - Design swarm: "review the design/UI/UX for where it can be better overall;
   use subagents" (same schema/deconfliction rules as the audit brief)
 - Target test: "start testing the app" (load `references/target-bridge.md` first)

@@ -20,8 +20,20 @@ checks = 0
 failures = []
 
 
+if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
+    print("usage: prompt_sync_check.py  (no arguments; run from anywhere)")
+    sys.exit(0)
+if sys.argv[1:]:
+    print(f"ERROR: unexpected argument(s): {' '.join(sys.argv[1:])}", file=sys.stderr)
+    sys.exit(2)
+
+
 def read(rel):
-    return (ROOT / rel).read_text(encoding="utf-8")
+    try:
+        return (ROOT / rel).read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        print(f"ERROR: cannot read {rel}: {exc}", file=sys.stderr)
+        sys.exit(2)
 
 
 def check(cond, label):
@@ -62,7 +74,8 @@ for label, pat, text in [
 
 # Interview caps.
 for label, text in [("scribe-protocol", scribe), ("chat edition", chat)]:
-    check("6 rounds" in text and "90" in text, f"{label}: caps 6 rounds / 90 questions present")
+    check(re.search(r"6 rounds[^\n]{0,40}90", text) is not None,
+          f"{label}: caps 6 rounds / 90 questions present (same clause)")
 
 # Concern weights: chat table numbers must equal the taxonomy numbers
 # (group names are paraphrased in the chat copy; the weights are the meter).
@@ -109,6 +122,36 @@ check("<SKILL_DIR>/references/scribe-protocol.md" in agents,
       "AGENTS.template loads scribe-protocol by SKILL_DIR")
 check("<SKILL_DIR>/references/target-bridge.md" in agents,
       "AGENTS.template loads target-bridge by SKILL_DIR")
+
+# Method/README stamps + selftest counts (T-01/RH-09): previously manual
+# grep at release time; now pinned here so a bump or count drift fails CI.
+method = read("The_Artifact_Method.md")
+readme = read("README.md")
+_vparts = version.split(".")
+_ref_expected = f"1.{int(_vparts[1]) + 1}.{_vparts[2]}"
+check(rx(r"(?m)^\*\*Version:\*\* (\d+\.\d+\.\d+)$", method, "Method version")
+      == _ref_expected, f"Method version == {_ref_expected}")
+check(rx(r"skill (\d+\.\d+\.\d+) \(uitap\.py", method, "Method tooling skill")
+      == version, "Method tooling skill == SKILL version")
+check(f"through `v{version}`" in method, "Method ledger releases range ends at skill version")
+check(f"v0.6.0`\u2013`v{version}`" in method or f"v0.6.0`-`v{version}`" in method,
+      "Method ledger tags range ends at skill version")
+check(f"(v{_ref_expected})" in readme, "README reference version matches Method")
+check(f"through v{version}" in readme, "README self-hosted range ends at skill version")
+for _drv in ("uitap", "webtap"):
+    _dv = rx(rf'(?m)^{"VERSION"} = "(\d+\.\d+\.\d+)"$',
+             read(f"scripts/{_drv}.py"), f"{_drv} VERSION")
+    check(f"{_drv}.py {_dv}" in method, f"Method mirrors {_drv} {_dv}")
+import subprocess as _sp
+_counts = []
+for _drv in ("uitap", "webtap", "gate-check", "spec-diff"):
+    _out = _sp.run([sys.executable, str(ROOT / "scripts" / f"{_drv}.py"), "selftest"],
+                   capture_output=True, text=True, check=False)
+    _m = re.search(r"\((\d+) checks\)", _out.stdout)
+    _counts.append(_m.group(1) if _m else "?")
+    check(_out.returncode == 0 and _m is not None, f"{_drv} selftest runs for count pin")
+check(", ".join(_counts) + " respectively" in method,
+      f"Method ledger selftest counts == live ({', '.join(_counts)})")
 
 # Extracted files must still carry their load-bearing sections.
 check("### Freeze Gate" in scribe, "scribe-protocol keeps the Freeze Gate section")

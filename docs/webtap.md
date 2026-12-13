@@ -4,6 +4,9 @@ The human walkthrough for the web acceptance driver. For verbs and
 flags agents read `webtap.py --help` (first run: [docs/quickstart.md](quickstart.md));
 this page collects the traps found in smoke testing.
 
+Paths below use `scripts/` from a repo clone; with the skill installed,
+substitute `<skill-dir>/scripts/` (see [docs/quickstart.md](quickstart.md)).
+
 Black-box UI driver for web targets (stage 7). It talks to the browser, not
 to the app: Playwright's accessibility-first locators read roles and
 accessible names, and real input events act on the page. One file, python3

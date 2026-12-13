@@ -10,12 +10,15 @@ evidence.
 
 ## minimal-spec/ — a tiny filled Stage 0/1 trio
 
+[`minimal-spec/`](minimal-spec/spec.md) \u00b7 first-minutes walkthrough:
+[`round1-excerpt.md`](round1-excerpt.md)
+
 A deliberately minimal, **synthetic** example of the three Stage 0/1 outputs
 (`spec.md`, `decisions.md`, `open-questions.md`) so you can see the shape of
 the payoff before running an interview. It is illustrative only — not a real
 project spec and not evidence for the method.
 
-Check it structurally yourself:
+Check it structurally yourself (from the repo root):
 
 ```bash
 scripts/verify-spec-outputs.sh examples/minimal-spec

@@ -7,14 +7,14 @@ with AI agents while a human owns the decisions that matter. The human defines
 intent, freezes a written specification, decides what happens next, and guards
 the gates. Agents do the implementation, the audits, the deployment mechanics,
 and the device testing. It has been used to build and upgrade projects for
-jjjardev. The push is the payment; the sweep is the price (publish only after
-the full pre-push sweep passes).
+jjjardev. The push is the payment; the sweep is the price (you publish only after
+the full pre-push sweep \u2014 analyze + tests + secret audit \u2014 passes).
 
 **Who it is for:** a solo developer (or solo founder) working with an agent,
 who doesn't write most of the code but can judge the result hands-on and
 answer forced-choice spec questions — and who wants the agent's output checked
 against a frozen spec and real evidence before it ships. Tier 1 needs no
-coding fluency — spec judgment and hands-on testing are (§8 of the reference);
+coding fluency \u2014 spec judgment and hands-on testing are ([\u00a78](The_Artifact_Method.md) of the reference);
 tiers 3–4 (device/browser acceptance) need terminal/git comfort, or an agent
 you trust to run those steps while you gate them. It is not a team process or
 a fit for security-critical work.
@@ -25,8 +25,11 @@ a fit for security-critical work.
 > **Cost:** one evening of your time plus your agent host's subscription/API
 > (the skill itself is MIT).
 
-## Quickstart
+**Names in one line:** the human is the **Oracle** (also called the Artifact
+Author); the agent interviews as **Scribe**, builds as **Builder**, and
+audits as the **Swarm** (SKILL.md \u00a7Roles).
 
+## Start here (5 minutes to Round 1)\n\n
 With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
 
 ```bash
@@ -39,14 +42,19 @@ Node-version fallbacks: see Install below. Canonical listing:
 https://www.skills.sh/jjjardev/the-artifact-method — if you found an older
 listing elsewhere, ignore it; it points at a deleted repo.
 
-then say: **`interview me for a spec: <your idea>`**. Answer the forced-choice
-rounds, clear the `NOTE:` lines, freeze, and give the one-shot brief. Budget
-an evening for your first frozen spec (rounds of 15–30 quick questions; later
-specs are faster). What the first minutes look like:
-[`examples/round1-excerpt.md`](examples/round1-excerpt.md). Start a **fresh agent session** after installing — hosts
-discover skills at session start — and if Round 1 shows no
-`Context completeness: <nn>%` meter, the skill didn't load: invoke it
-explicitly (e.g. `/the-artifact-method` in opencode) or reinstall. For a feel:
+1. **Install** (above), then **start a fresh agent session** \u2014 hosts
+   discover skills at session start; in the same session the trigger phrase
+   silently does nothing.
+2. Say: **`interview me for a spec: <your idea>`**. Check Round 1 shows a
+   `Context completeness: <nn>%` meter \u2014 no meter means the skill didn't
+   load: invoke it explicitly (e.g. `/the-artifact-method` in opencode) or
+   reinstall.
+3. Answer the forced-choice rounds and clear the `NOTE:` lines, then freeze
+   and give the one-shot brief. Try just Round 1 first \u2014 stopping there is
+   a valid outcome (see the excerpt); a full first frozen spec is an
+   evening's work (rounds of 15\u201330 quick questions; later specs are
+   faster). What the first minutes look like:
+   [`examples/round1-excerpt.md`](examples/round1-excerpt.md). For a feel:
 seed `a local-first expense tracker that exports CSV` and Round 1 opens with
 e.g. *Where does the data live — (a) local only [expert default], (b) local +
 cloud sync, (c) cloud only?* A minimal filled example trio is in
@@ -69,7 +77,7 @@ You do not have to run the whole pipeline. Each tier buys a failure class:
 | 4 | + package, device/browser test, fix, release | Release day | Gesture, layout, and field defects; shipped evidence |
 
 Most projects should live in tiers 1–2; go to 3–4 only when you will ship and
-can gate it. (Times are rough first-run estimates, not metered — §11 of the
+can gate it. (Times are rough first-run estimates, not metered \u2014 [\u00a711](The_Artifact_Method.md) of the
 reference has the capture template.)
 
 How it compares (full version in [POSITIONING.md](POSITIONING.md)):
@@ -158,7 +166,7 @@ installs include the PNGs.)
 |---|---|
 | Saying "interview me for a spec" does nothing | Start a fresh agent session after installing, or invoke the skill explicitly (e.g. `/the-artifact-method` in opencode); check Round 1 for the `Context completeness:` meter |
 | `skills` CLI fails with an engine/Node error | `node --version`: ≥22.20.0 for the latest CLI, otherwise `npx skills@1.5.6 add …`; below 18, upgrade Node first |
-| Web driver says Playwright/browser missing | `pip install playwright && playwright install chromium` |
+| Web driver says Playwright/browser missing | `python3 -m pip install playwright==1.64.0 && python3 -m playwright install chromium` |
 | Android driver finds no device | `adb devices` should list your emulator/device (USB debugging on); start the emulator first |
 | On Windows | Run the shell verifier under WSL or Git Bash; the drivers need `python3` (the `py` launcher works if aliased) |
 | Updating or removing | `npx skills update the-artifact-method -g -y` to update; delete the skill folder to remove |
@@ -180,9 +188,10 @@ For the device driver (`scripts/uitap.py`, the Android acceptance step):
 For the web driver (`scripts/webtap.py`, the web acceptance step):
 
 - python3 3.10 or newer
-- the Playwright Python package: `pip install playwright` (tested with
-  playwright==1.64.0) and `playwright install chromium` (firefox and webkit
-  are also selectable)
+- the Playwright Python package: `python3 -m pip install playwright==1.64.0`
+  (the version CI and the smoke fixture are tested with) and
+  `python3 -m playwright install chromium` (firefox and webkit are also
+  selectable)
 
 For a no-install Stage 0/1 run in any chat AI:
 `assets/stage-0-1-chat.prompt.md`. It produces the same three artifacts.
@@ -198,14 +207,14 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.17) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.18) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers, `docs/flow.md` (step reference), `docs/quickstart.md` (one-page first-run path), and `docs/case-study-monofile.md` (Monofile built end-to-end with TAM) |
+| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), and [`docs/case-study-monofile.md`](docs/case-study-monofile.md) (Monofile built end-to-end with TAM) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
@@ -213,6 +222,8 @@ locally.
 | `RELEASE.md` | Maintainer release checklist |
 | `brand/logo-spec/` | The logo's own frozen TAM spec trio |
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files |
+| `scripts/bump-version.py` | Mechanizes the RELEASE.md §1 version-stamp edits (`--dry-run` first) |
+| `CONTRIBUTING.md` | Contributor on-ramp: the local sweep CI runs |
 | `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
 | `SECURITY.md` | Vulnerability reporting and credential-surface scope notes |
@@ -292,12 +303,17 @@ Black-box acceptance drivers share one contract (single file, exit codes
 
 Same verb names, some different semantics (`wait` presence vs visibility,
 `scroll-to`, `--id`): see the parity table in `references/target-bridge.md`.
+A healthy driver install proves itself target-free: `python3 scripts/webtap.py
+selftest` prints `selftest ok (266 checks)` and `scripts/uitap.py selftest`
+prints `selftest ok (144 checks)` (counts at skill v0.6.18; exact numbers are
+pinned in `The_Artifact_Method.md` \u00a714 and enforced by
+`tests/prompt_sync_check.py`).
 
 ## Evidence
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.17). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.18). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.
@@ -306,9 +322,9 @@ The first separate-project public case study is now written up in
 [docs/case-study-monofile.md](docs/case-study-monofile.md): Monofile
 (Flutter/Android; frozen spec rev 9, 85 decisions) taken from interview
 to a signed GitHub release (`v1.0.0`) — spike-gated Python runtime,
-four recorded amendments, swarm findings, and device-evidence
+five recorded amendment rows, swarm findings, and device-evidence
 acceptance, with honest open loops. It is still author-run, not
-independent validation; §14 of `The_Artifact_Method.md` holds the
+independent validation; [\u00a714](The_Artifact_Method.md) of `The_Artifact_Method.md` holds the
 anchors. Ran a separate project end-to-end with TAM and metered it?
 Issues and PRs are welcome — an independent case is the proof this
 method still owes its readers.

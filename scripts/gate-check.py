@@ -93,7 +93,7 @@ def parse_matrix_md(text):
     lines = text.splitlines()
     start = None
     for i, line in enumerate(lines):
-        if re.search(r"gate-to-failure-class matrix", line, re.I):
+        if re.search(r"gate-to-failure-class matrix", line, re.IGNORECASE):
             start = i
             break
     if start is None:
@@ -111,13 +111,13 @@ def parse_matrix_md(text):
             raw_gates = cells[1]
             non_gates = set()
             for note in re.findall(r"\(([^)]*)\)", raw_gates):
-                m = re.search(r"(.+?)\s+is not a gate", note, re.I)
+                m = re.search(r"(.+?)\s+is not a gate", note, re.IGNORECASE)
                 if m:
-                    name = re.sub(r"^(the|a|an)\s+", "", m.group(1).strip(), flags=re.I)
+                    name = re.sub(r"^(the|a|an)\s+", "", m.group(1).strip(), flags=re.IGNORECASE)
                     non_gates.add(normalize_class(name))
             gates = []
             for part in re.split(r"[;,]", re.sub(r"\([^)]*\)", " ", raw_gates)):
-                part = re.sub(r"^\s*(or|and|plus)\s+", "", part.strip(), flags=re.I)
+                part = re.sub(r"^\s*(or|and|plus)\s+", "", part.strip(), flags=re.IGNORECASE)
                 if part:
                     gates.append(part)
             rows[normalize_class(cells[0])] = {"label": cells[0], "gates": gates,
@@ -148,7 +148,7 @@ def load_matrix(path):
     if path:
         if path.lower().endswith(".json"):
             return parse_matrix_json(path)
-        with open(path, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8-sig") as fh:
             return parse_matrix_md(fh.read())
     candidates = []
     env = os.environ.get("TAM_REFERENCE")
@@ -161,7 +161,7 @@ def load_matrix(path):
                                    "..", "The_Artifact_Method.md"))
     for cand in candidates:
         if os.path.isfile(cand):
-            with open(cand, encoding="utf-8") as fh:
+            with open(cand, encoding="utf-8-sig") as fh:
                 matrix = parse_matrix_md(fh.read())
             if matrix:
                 return matrix
@@ -169,7 +169,8 @@ def load_matrix(path):
 
 
 def load_findings(path):
-    text = open(path, encoding="utf-8-sig").read()
+    with open(path, encoding="utf-8-sig") as fh:
+        text = fh.read()
     if path.lower().endswith(".json"):
         data = json.loads(text)
         items = data.get("findings", data) if isinstance(data, dict) else data
@@ -262,6 +263,9 @@ def run(findings_path, matrix_path, default_author, strict, as_json):
     except (OSError, ValueError, TypeError, AttributeError) as exc:
         return fail(f"cannot read matrix: {exc}")
     if not matrix:
+        if matrix_path:
+            return fail(f"no gate-to-failure-class table found in --matrix {matrix_path!r} "
+                        "(expected the §5 matrix heading from The_Artifact_Method.md)")
         return fail("no gate matrix found (searched $TAM_REFERENCE, ./, ../, and beside "
                     "this script; pass --matrix <path/to/The_Artifact_Method.md>)")
     try:
@@ -451,6 +455,8 @@ def selftest():
                                     "non_gates": set()}}, None)
     expect(r["verdict"] == "FAIL", "morphology variant of the gate is still self")
     _real = load_matrix(None)
+    expect(_real is not None,
+           "real The_Artifact_Method.md matrix loads beside the script (required)")
     if _real:
         expect(len(_real) == 10 and "concurrency race" in _real
                and "audit swarm" in _real["concurrency race"]["non_gates"],
@@ -487,7 +493,7 @@ def selftest():
         elsewhere = os.path.join(td, "elsewhere")
         os.makedirs(elsewhere)
         proc = subprocess.run([sys.executable, link + ".2", findings],
-                              cwd=elsewhere, capture_output=True, text=True)
+                              cwd=elsewhere, capture_output=True, text=True, check=False)
         expect(proc.returncode == 0,
                "beside-script matrix found through file symlink")
     print(f"selftest ok ({checks} checks)")
@@ -496,7 +502,14 @@ def selftest():
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "selftest":
-        selftest()
+        if len(argv) > 1:
+            print("ERROR: selftest takes no arguments", file=sys.stderr)
+            return 2
+        try:
+            selftest()
+        except AssertionError as exc:
+            print(f"ERROR: selftest failed: {exc}", file=sys.stderr)
+            return 2
         return 0
     if "-h" in argv or "--help" in argv:
         print(__doc__)

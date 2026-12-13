@@ -31,7 +31,7 @@ import sys
 DEC_RE = re.compile(r"^- (D(\d+)) \[([^\]]+)\] (.*)$")
 CITE_RE = re.compile(r"\bD(\d+)\b")
 STATUS_HEADER_RE = re.compile(r"^\|\s*Status\s*\|\s*(.+?)\s*\|")
-REVISION_RE = re.compile(r"revision\s+(\d+)", re.I)
+REVISION_RE = re.compile(r"revision\s+(\d+)", re.IGNORECASE)
 INDEX_SECTIONS = ("locked decisions", "open questions")
 
 
@@ -142,7 +142,7 @@ def waiver_map(decisions):
         r"rescind\w*|unapproved|ungranted|cancel\w*|abandon\w*|postpon\w*|"
         r"invalid|void|expir\w*|laps\w*|supersed\w*|fail\w*|reopen\w*|"
         r"not granted|not approved|not yet granted|never granted|"
-        r"never approved|still open|remains open)\b", re.I)
+        r"never approved|still open|remains open)\b", re.IGNORECASE)
     for n, d in decisions.items():
         status = d["status"].upper()
         if status.startswith("OPEN") and _status_waived(d["status"]):
@@ -152,7 +152,7 @@ def waiver_map(decisions):
             continue  # an OPEN decision never waives itself or others
         text = d["text"]
         # Canonical multi-target form: "waiver for D<a>, D<b> and D<c>"
-        for m in re.finditer(r"waiv\w*\s+for\s+((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", text, re.I):
+        for m in re.finditer(r"waiv\w*\s+for\s+((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", text, re.IGNORECASE):
             # Negation in the same clause before "waiver" ("This is not a
             # waiver for D1", "No formal waiver for D1") defeats the match.
             # Fail-closed: any negation word in the clause skips the waiver.
@@ -162,7 +162,7 @@ def waiver_map(decisions):
             # waiver for D1" must keep its negation in the clause.
             clause = text[clause_start + 1:m.start()]
             if re.search(r"\b(no|not|never|rejected|denied|declin\w*|refus\w*|revok\w*|"
-                         r"withdraw\w*|unapproved|ungranted|rescind\w*)\b", clause, re.I):
+                         r"withdraw\w*|unapproved|ungranted|rescind\w*)\b", clause, re.IGNORECASE):
                 continue
             # Negation anywhere after the target list (not just before the
             # "— source" cut) defeats it: "…was revoked", "…; denied later".
@@ -178,7 +178,7 @@ def waiver_map(decisions):
 
 
 def load_snapshot(path):
-    with open(path, encoding="utf-8") as fh:
+    with open(path, encoding="utf-8-sig") as fh:
         return json.load(fh)
 
 
@@ -208,9 +208,9 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
         if as_json:
             print(json.dumps({"error": msg}, indent=2))
         return 2
-    with open(dec_path, encoding="utf-8") as fh:
+    with open(dec_path, encoding="utf-8-sig") as fh:
         decisions, order, duplicates = parse_decisions(fh.read())
-    with open(spec_path, encoding="utf-8") as fh:
+    with open(spec_path, encoding="utf-8-sig") as fh:
         status, revision, citations = parse_spec(fh.read())
 
     snapshot = load_snapshot(snapshot_path) if snapshot_path else None
@@ -449,6 +449,13 @@ def selftest():
         with contextlib.redirect_stderr(io.StringIO()):
             expect(main(["--since"]) == 2, "missing --since value exits 2")
             expect(main(["--allow-open", "x"]) == 2, "bad --allow-open exits 2")
+            expect(main(["--since=5", fixture(td, clean_dec, clean_spec)]) == 0,
+                   "--since=N form accepted")
+            expect(main([fixture(td, clean_dec, clean_spec), "extra-dir"]) == 2,
+                   "second positional directory exits 2")
+            expect(main(["--since", "--json"]) == 2,
+                   "flag-like --since value exits 2")
+            expect(main(["selftest", "extra"]) == 2, "selftest extra arg exits 2")
         # Append-only waiver: OPEN entry untouched, later DECIDED waiver cites it
         waiver_dec = ("# log\n"
                       "- D1 [OPEN] a - source: Q1\n"
@@ -598,32 +605,52 @@ def selftest():
 
 def _num_list(value):
     """Parse 'N,N' lists; each item may carry a D prefix ('D66' or '66')."""
-    return {int(re.sub(r"^D", "", x.strip(), flags=re.I))
+    return {int(re.sub(r"^D", "", x.strip(), flags=re.IGNORECASE))
             for x in value.split(",") if x.strip()}
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "selftest":
-        selftest()
+        if len(argv) > 1:
+            print("ERROR: selftest takes no arguments", file=sys.stderr)
+            return 2
+        try:
+            selftest()
+        except AssertionError as exc:
+            print(f"ERROR: selftest failed: {exc}", file=sys.stderr)
+            return 2
         return 0
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
+    # Accept --flag=value for value flags (argparse parity with gate-check.py).
+    _expanded = []
+    for _tok in argv:
+        _eq = _tok.find("=")
+        if _tok.startswith("--") and _eq > 2:
+            _expanded += [_tok[:_eq], _tok[_eq + 1:]]
+        else:
+            _expanded.append(_tok)
+    argv = _expanded
     spec_dir, since, snapshot, save = "spec", None, None, None
+    seen_positional = False
     allow_open, allow_uncited, strict, as_json = set(), set(), False, False
     it = iter(argv)
 
     def flag_value(flag):
         try:
-            return next(it)
+            value = next(it)
         except StopIteration:
             raise ValueError(f"{flag} needs a value")
+        if value.startswith("--"):
+            raise ValueError(f"{flag} needs a value, got {value!r}")
+        return value
 
     try:
         for arg in it:
             if arg == "--since":
-                since = int(re.sub(r"^D", "", flag_value(arg), flags=re.I))
+                since = int(re.sub(r"^D", "", flag_value(arg), flags=re.IGNORECASE))
             elif arg == "--snapshot":
                 snapshot = flag_value(arg)
             elif arg == "--save-snapshot":
@@ -642,8 +669,15 @@ def main(argv=None):
                 if as_json or "--json" in argv:
                     print(json.dumps({"error": msg}, indent=2))
                 return 2
+            elif seen_positional:
+                msg = f"unexpected extra argument {arg!r}"
+                print(f"ERROR: {msg}", file=sys.stderr)
+                if as_json or "--json" in argv:
+                    print(json.dumps({"error": msg}, indent=2))
+                return 2
             else:
                 spec_dir = arg
+                seen_positional = True
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         if as_json or "--json" in argv:

@@ -8,3 +8,8 @@ __pycache__/
 skills-lock.json
 verify/
 .ruff_cache/
+.env
+.env.*
+!.env.example
+.venv/
+*.log

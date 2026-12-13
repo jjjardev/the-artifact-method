@@ -1,0 +1,13 @@
+# Ruff gate (CI: `ruff check scripts tests`).
+# Selected: pyflakes (F) + syntax errors (E9) + explicit subprocess check=
+# (PLW1510) + capture_output (UP022) + regex flag aliases (FURB167).
+# Deliberately NOT selected: BLE001/S110/S112 (blind except / try-except-pass
+# / try-except-continue). Both drivers treat unknown page/device state as
+# "not yet" by design (poll loops in uitap.wait_match / webtap.poll_resolve);
+# narrowing those swallows is tracked hardening work, not silent lint debt.
+# SIM115/RUF012 one-shot reads and selftest fakes are likewise left to the
+# selftests that exercise them.
+target-version = "py310"
+
+[lint]
+select = ["F", "E9", "PLW1510", "UP022", "FURB167"]

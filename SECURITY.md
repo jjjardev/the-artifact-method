@@ -8,6 +8,11 @@ instead of opening a public issue. Include the affected file/verb, a
 minimal reproduction (redact any real secrets — use placeholder values),
 and the impact you expect. Response is best-effort from a solo maintainer.
 
+## Supported versions
+
+Only the latest tagged release is supported with fixes; `main` is
+best-effort. Pin installs to a tagged release (see README Install).
+
 ## Scope notes for reviewers
 
 TAM is markdown plus local Python drivers; nothing phones home except the

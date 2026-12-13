@@ -18,7 +18,7 @@ from repetition (`The_Artifact_Method.md` §13).
 
 - **First separate-project public case study: Monofile** (2026-12-13).
   End-to-end TAM run on a real Flutter/Android product — frozen spec rev 9
-  (85 decisions), spike gate, four amendments, device acceptance, signed
+  (85 decisions), spike gate, five amendment rows, device acceptance, signed
   `v1.0.0` release — written up in `docs/case-study-monofile.md` with a
   git-metafile timeframe (22 commits, 15h 39m wall clock). Same author:
   proof of portability to a second product, not independent validation.

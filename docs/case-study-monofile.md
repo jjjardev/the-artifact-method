@@ -15,10 +15,10 @@ preserved as artifacts in the project repository.
 |---|---|
 | Project | [Monofile](https://github.com/jjjardev/Monofile) — run single-file AI-generated apps offline on Android |
 | Stack | Flutter/Android (minSdk 26), sandboxed WebView, Pyodide 314.0.8 (pinned, hash-verified), per-app SQLite |
-| Contract | [`spec/spec.md`](https://github.com/jjjardev/Monofile/blob/main/spec/spec.md) — FROZEN revision 9, 85 decisions (D1–D85), 15 acceptance criteria |
+| Contract | [`spec/spec.md`](https://github.com/jjjardev/Monofile/blob/cd05c0b/spec/spec.md) — FROZEN revision 9, 85 decisions (D1–D85), 15 acceptance criteria |
 | Device | TECNO KL6, Android 14, System WebView 159 — the named spike/acceptance device |
 | Release | GitHub `v1.0.0`: universal APK (60.0 MB) + AAB (50.9 MB), signed (cert SHA-256 `429af197…747473`), SHA-256 checksums published |
-| Verification record | [`VERIFICATION.md`](https://github.com/jjjardev/Monofile/blob/main/VERIFICATION.md) |
+| Verification record | [`VERIFICATION.md`](https://github.com/jjjardev/Monofile/blob/cd05c0b/VERIFICATION.md) |
 
 ## Actual timeframe (from repository metafile)
 
@@ -160,7 +160,7 @@ screenshot, or database read-back), none on assertion.
 
 ### Stage 8 — Fix loops and amendments (the contract evolves, on record)
 
-Four post-freeze amendments, each decision + diff + re-freeze:
+Five post-freeze amendments (rev 9 is the packaging-deviation + policy record, counted here as an amendment row), each decision + diff + re-freeze:
 
 | Rev | Decision | Change | Why |
 |---|---|---|---|
@@ -202,7 +202,7 @@ rules, kept.
 ## Gates and evidence (the receipts)
 
 - **Contract gates:** `verify-spec-outputs.sh` PASS at every freeze
-  (85 decisions, sections in order, 86 normative statements traced);
+  (85 decisions, sections in order, 88 normative statements traced (the pre-fix verifier missed 2 indented \u00a73.43/\u00a73.44 lines; counted after the verifier fix));
   `spec-diff.py` amendment-citation checks before each re-freeze — with
   three record/meta decisions (D52 waived trademark gate, D69 attribution
   correction, D81 spike record) cited in the index/open-questions/spike
@@ -257,13 +257,13 @@ the method's own evidence rule.
 
 ## Reading the artifacts
 
-- Contract: [Monofile `spec/spec.md`](https://github.com/jjjardev/Monofile/blob/main/spec/spec.md) ·
-  [decisions](https://github.com/jjjardev/Monofile/blob/main/spec/decisions.md) ·
-  [open questions](https://github.com/jjjardev/Monofile/blob/main/spec/open-questions.md)
-- Spike record: [Monofile `spec/spike-python.md`](https://github.com/jjjardev/Monofile/blob/main/spec/spike-python.md)
+- Contract: [Monofile `spec/spec.md`](https://github.com/jjjardev/Monofile/blob/cd05c0b/spec/spec.md) ·
+  [decisions](https://github.com/jjjardev/Monofile/blob/cd05c0b/spec/decisions.md) ·
+  [open questions](https://github.com/jjjardev/Monofile/blob/cd05c0b/spec/open-questions.md)
+- Spike record: [Monofile `spec/spike-python.md`](https://github.com/jjjardev/Monofile/blob/cd05c0b/spec/spike-python.md)
 - Swarm findings: `spec/stage45-findings.md`, `spec/stage5-findings.md` in the Monofile repo
-- Acceptance ledger: [Monofile `VERIFICATION.md`](https://github.com/jjjardev/Monofile/blob/main/VERIFICATION.md)
-- Policy review: [Monofile `PLAY_POLICY_REVIEW.md`](https://github.com/jjjardev/Monofile/blob/main/PLAY_POLICY_REVIEW.md)
+- Acceptance ledger: [Monofile `VERIFICATION.md`](https://github.com/jjjardev/Monofile/blob/cd05c0b/VERIFICATION.md)
+- Policy review: [Monofile `PLAY_POLICY_REVIEW.md`](https://github.com/jjjardev/Monofile/blob/cd05c0b/PLAY_POLICY_REVIEW.md)
 - Screenshots: `docs/screenshots/` in the Monofile repo (library, sample grid, Builder)
 - Release: [Monofile v1.0.0](https://github.com/jjjardev/Monofile/releases/tag/v1.0.0)
 

@@ -36,7 +36,10 @@ PAGE = b"""<!doctype html><html><body>
 }">Delete all</button>
 <button onclick="const v = prompt('Enter name', 'bob');
   document.body.insertAdjacentHTML('beforeend', '<p>PROMPT:' + v + '</p>');">Prompt name</button>
+<div style="height:3000px"></div><p>ATBOTTOM</p>
 </body></html>"""
+
+SEEN_POSTS = []
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -58,13 +61,17 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, PAGE, "text/html")
         elif self.path == "/redir":
             self._send(302, b"", extra={"Location": "/target"})
+        elif self.path == "/setcookie":
+            self._send(200, b"set", extra={"Set-Cookie": "smoke=abc123; Path=/"})
+        elif self.path == "/whoami":
+            self._send(200, ("COOKIE:" + (self.headers.get("Cookie") or "")).encode())
         else:
             self._send(404, b"nope")
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        if length:
-            self.rfile.read(length)
+        body = self.rfile.read(length) if length else b""
+        SEEN_POSTS.append((self.path, dict(self.headers), body))
         if self.path == "/void":
             if self.headers.get("x-csrf-token") == "tok123":
                 self._send(200, b"VOIDED")
@@ -97,15 +104,21 @@ def main():
              "form": ["a=1", "b=2"],
              "expect_status": 200, "expect_body": "VOIDED"},
             {"cmd": "http", "url": base + "/redir", "expect_status": 302},
-            {"cmd": "swipe", "direction": "down", "distance": 300},
-            {"cmd": "assert", "label": "Void payslip", "text_contains": "Void"},
+            {"cmd": "goto", "url": base + "/setcookie"},
+            {"cmd": "http", "url": base + "/whoami", "expect_status": 200,
+             "expect_body": "smoke=abc123"},
+            {"cmd": "goto", "url": base + "/"},
+            {"cmd": "scroll", "direction": "down", "pixels": 2000},
+            {"cmd": "wait", "label": "ATBOTTOM"},
+            {"cmd": "swipe", "direction": "up", "distance": 300},
+            {"cmd": "assert", "label": "ATBOTTOM", "text_contains": "ATBOTTOM"},
         ]
         with tempfile.TemporaryDirectory() as td:
             flow_path = Path(td) / "flow.json"
             flow_path.write_text(json.dumps(flow), encoding="utf-8")
             proc = subprocess.run(
                 [sys.executable, str(WEBTAP), "flow", str(flow_path)],
-                cwd=td, capture_output=True, text=True, timeout=300)
+                cwd=td, capture_output=True, text=True, timeout=300, check=False)
             if proc.returncode != 0:
                 failures.append(f"flow exit {proc.returncode}:\n"
                                 f"{proc.stdout}\n{proc.stderr}")
@@ -137,17 +150,47 @@ def main():
                         failures.append("step 10 receipt leaked a stale dialog record")
                     if (receipt(9).get("http") or {}).get("status") != 419:
                         failures.append("step 9 http status was not recorded as 419")
-                    index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+                    if (receipt(11).get("http") or {}).get("status") != 302:
+                        failures.append("step 11 http status was not recorded as 302")
+                    _void_posts = [p for p in SEEN_POSTS if p[0] == "/void"]
+                    if not any({k.lower(): v for k, v in p[1].items()}.get("x-trace") == "t1"
+                               for p in _void_posts):
+                        failures.append("server never saw x-trace header on /void POST")
+                    if not any(p[2] == b"a=1&b=2" for p in _void_posts):
+                        failures.append(f"server never saw form a=1&b=2 (got {[p[2] for p in _void_posts]})")
+                    _evidence_text = ""
+                    for _f in root.rglob("*"):
+                        if _f.is_file() and _f.suffix in (".json", ".md"):
+                            _evidence_text += _f.read_text(encoding="utf-8", errors="ignore")
+                    if "tok123" in _evidence_text:
+                        failures.append("csrf token leaked into evidence receipts/notes")
+                    try:
+                        index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError) as exc:
+                        failures.append(f"index.json unreadable: {exc}")
+                        index = {}
                     if index.get("passed") != len(flow) or index.get("failed") != 0:
                         failures.append(f"index.json verdict wrong: passed="
                                         f"{index.get('passed')} failed={index.get('failed')}")
-                    notes = (root / "TEST_NOTES.md").read_text(encoding="utf-8")
-                    if "passed 13/13 steps" not in notes:
+                    try:
+                        notes = (root / "TEST_NOTES.md").read_text(encoding="utf-8")
+                    except OSError as exc:
+                        failures.append(f"TEST_NOTES.md unreadable: {exc}")
+                        notes = ""
+                    if f"passed {len(flow)}/{len(flow)} steps" not in notes:
                         failures.append("TEST_NOTES.md does not record the passing verdict")
-                    last = json.loads(
-                        (Path(td) / ".webtap" / "last.json").read_text(encoding="utf-8"))
-                    if "#/dashboard?tab=1" not in last.get("url", ""):
-                        failures.append(f"hash route mangled in last.json: {last}")
+                    try:
+                        last = json.loads(
+                            (Path(td) / ".webtap" / "last.json").read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError) as exc:
+                        failures.append(f"last.json unreadable: {exc}")
+                        last = {}
+                    # Later gotos overwrite last.json, so the hash-route proof
+                    # is step 1's receipt (the goto step), not the final URL.
+                    if "#/dashboard?tab=1" not in json.dumps(receipt(1)):
+                        failures.append("hash route mangled in step 1 receipt")
+                    if not last.get("url"):
+                        failures.append(f"last.json has no url: {last}")
             print(proc.stdout, end="")
             if proc.stderr:
                 print(proc.stderr, end="", file=sys.stderr)
@@ -158,7 +201,8 @@ def main():
         for f in failures:
             print(f"SMOKE FAIL: {f}", file=sys.stderr)
         return 1
-    print("webtap smoke ok (dialog scoping, http 419/200/302, hash route)")
+    print("webtap smoke ok (dialog scoping, http 419/200/302, hash route, "
+          "server-side form/header, cookie round-trip, token redaction in evidence)")
     return 0
 
 

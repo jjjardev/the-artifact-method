@@ -8,14 +8,20 @@ stays exhaustive, `docs/uitap.md` / `docs/webtap.md` hold the field traps,
 
 ## First run (2 minutes each)
 
+Installed the skill instead of cloning? Run the same commands with
+`<skill-dir>/scripts/` in place of `scripts/` (e.g.
+`.agents/skills/the-artifact-method/scripts/webtap.py`).
+
 ```bash
-# Web: diagnose the whole stack before blaming a flow
+# Web: install, then diagnose the stack before blaming a flow
+python3 -m pip install playwright==1.64.0 && python3 -m playwright install chromium
 python3 scripts/webtap.py doctor        # python + playwright + browser launch
 python3 scripts/webtap.py selftest      # logic checks, no browser needed
-pip install playwright && python3 -m playwright install chromium
+# expect: selftest ok (266 checks)
 
 # Android: python3 3.10+ and adb only
 python3 scripts/uitap.py selftest
+# expect: selftest ok (144 checks)
 adb devices                              # must list your device as "device"
 ```
 

@@ -19,7 +19,7 @@ case "${1:-}" in
   selftest)
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     exec python3 - "$0" <<'PY'
-import subprocess, sys, tempfile
+import re, subprocess, sys, tempfile
 from pathlib import Path
 
 script = sys.argv[1]
@@ -49,6 +49,16 @@ def trio(entries, normative="3.1. Must work offline. (D1)\n", oq="",
         spec += f"## {i}. {name}\n\n"
         if name == "Normative Behavior":
             spec += normative + "\n"
+        if name == "Open Questions":
+            # §10 mirrors the open-questions FILE items (not OPEN entries),
+            # so waiver cases trip only on waiver logic, not §10 mismatch.
+            _open_ns = [n for n, s, _t in entries if s == "OPEN"]
+            for _ln in oq.splitlines():
+                _m = re.search(r"OQ-(\d+)", _ln)
+                if _m:
+                    _k = int(_m.group(1))
+                    _dn = _open_ns[_k - 1] if 0 < _k <= len(_open_ns) else 1
+                    spec += f"- OQ-{_k} (D{_dn}): q \u2014 why it blocks\n"
         if duplicate and name == "Data Model":
             spec += "## 2. Data Model\n\nDuplicate.\n\n"
     return dec, spec, ("# Open Questions\n" + oq)
@@ -87,6 +97,12 @@ CASES = [
           oq="- OQ-1 [scope] q — why it blocks\n"), 1),
     ("stray open-question at FROZEN fails",
      trio(DEC1, oq="- OQ-1 [scope] q — why it blocks\n"), 1),
+    ("indented dangling normative fails",
+     trio(DEC1, normative="  3.1. Must work offline. (D99)\n"), 1),
+    ("indented traced normative passes",
+     trio(DEC1, normative="  3.1. Must work offline. (D1)\n"), 0),
+    ("in-place OPEN→RESOLVED passes (canonical)",
+     trio([(1, "OPEN→RESOLVED", "a")]), 0),
 ]
 
 fails = 0
@@ -97,9 +113,12 @@ with tempfile.TemporaryDirectory() as td:
         (case_dir / "decisions.md").write_text(dec, encoding="utf-8")
         (case_dir / "spec.md").write_text(spec, encoding="utf-8")
         (case_dir / "open-questions.md").write_text(oq, encoding="utf-8")
-        rc = subprocess.run(["bash", script, str(case_dir)],
-                            capture_output=True, text=True).returncode
-        ok = rc == want
+        proc = subprocess.run(["bash", script, str(case_dir)],
+                              capture_output=True, text=True)
+        rc = proc.returncode
+        # A want=1 case must fail for a stated reason, not a traceback:
+        # otherwise a crashed verifier "passes" every negative case.
+        ok = rc == want and (want == 0 or "FAIL:" in proc.stdout)
         print(f"{'ok' if ok else 'FAIL'}: {name} (exit {rc}, want {want})")
         fails += 0 if ok else 1
 print(f"verify selftest: {len(CASES) - fails}/{len(CASES)} cases pass")
@@ -120,6 +139,9 @@ import sys
 from pathlib import Path
 
 d = Path(sys.argv[1])
+if not d.is_dir():
+    print(f"ERROR: no such spec directory: {d}", file=sys.stderr)
+    sys.exit(2)
 errors = []
 warnings = []
 
@@ -145,6 +167,19 @@ def read(path):
 dec_text = read(dec_p)
 spec_text = read(spec_p)
 oq_text = read(oq_p)
+
+if dec_text is None or spec_text is None:
+    # Missing/undecodable core files: report just those errors (read()
+    # already recorded undecodability) instead of cascading section noise.
+    print(f"verify-outputs: {d}")
+    if dec_text is None and not any("decisions.md" in e for e in errors):
+        errors.append("2.1 decisions.md missing")
+    if spec_text is None and not any("spec.md" in e for e in errors):
+        errors.append("2.2 spec.md missing")
+    for e in errors:
+        print(f"FAIL: {e}")
+    print("result: FAIL")
+    sys.exit(1)
 
 def unfenced_lines(text):
     """(lineno, line) pairs with fenced code blocks removed."""
@@ -275,7 +310,7 @@ else:
     valid_dec = {int(n) for _, n, _, _ in entries}
     norm = 0
     for i, line in active_lines:
-        if re.match(r"^\d+\.\d+\.", line) or re.match(r"^(?:- )?(?:G|NG|AC|PT|DC)-\d+\.", line):
+        if re.match(r"^\s*\d+\.\d+\.", line) or re.match(r"^\s*(?:- )?(?:G|NG|AC|PT|DC)-\d+\.", line):
             norm += 1
             cites = [int(c) for c in re.findall(r"\(D(\d+)\)", line)]
             dangling = [c for c in cites if c not in valid_dec]

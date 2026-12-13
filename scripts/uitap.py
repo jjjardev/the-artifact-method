@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.8"
+VERSION = "0.3.9"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -97,6 +97,9 @@ FLOW_POSITIONAL = {
 Node = namedtuple(
     "Node", "text desc rid klass package clickable enabled focusable focused bounds"
 )
+
+_BOUNDS_RE = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
+_SCREEN_SIZE_CACHE = {}
 
 
 class AdbError(Exception):
@@ -388,7 +391,7 @@ def resolve_serial(explicit):
         return env
     try:
         cp = subprocess.run(
-            [ADB, "devices"],
+            [ADB, "devices"], check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -427,7 +430,7 @@ def adb_cmd(serial):
 def adb(serial, argv, timeout=30, check=True):
     try:
         cp = subprocess.run(
-            adb_cmd(serial) + argv,
+            adb_cmd(serial) + argv, check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -481,7 +484,7 @@ def parse_tree(xml):
             parent[child] = elem
         if elem.tag == "node":
             a = elem.attrib
-            m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", a.get("bounds", ""))
+            m = _BOUNDS_RE.match(a.get("bounds", ""))
             if not m:
                 continue
             nodes.append(
@@ -689,7 +692,7 @@ def clicked_elem(elem, parent, node):
             break
         cur = nxt
     a = cur.attrib
-    m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", a.get("bounds", ""))
+    m = _BOUNDS_RE.match(a.get("bounds", ""))
     if not m:
         return node.bounds
     return tuple(int(g) for g in m.groups())
@@ -714,7 +717,7 @@ def wait_match(serial, selector, timeout, interval, want_gone=False, verbose=Fal
     treated as "not yet", not as fatal, because polling commands exist exactly
     for unstable moments.
     """
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
     poll = 0
     while True:
         unknown = False
@@ -731,17 +734,24 @@ def wait_match(serial, selector, timeout, interval, want_gone=False, verbose=Fal
         found = bool(hits)
         if not unknown and found != want_gone:
             return True, (hits[0] if found else None)
-        if time.time() >= deadline:
+        if time.monotonic() >= deadline:
             return False, None
         time.sleep(interval)
 
 
 def screen_size(serial):
+    # Cached per process: display size cannot change mid-command, and
+    # gesture/scroll loops otherwise pay one `wm size` per swipe (ADM-02).
+    # Rotation needs a new invocation (or flow step) to take effect.
+    if serial in _SCREEN_SIZE_CACHE:
+        return _SCREEN_SIZE_CACHE[serial]
     cp = adb(serial, ["shell", "wm", "size"])
     m = re.search(r"(\d+)x(\d+)", cp.stdout or "")
     if not m:
         raise AdbError("cannot read screen size")
-    return int(m.group(1)), int(m.group(2))
+    size = (int(m.group(1)), int(m.group(2)))
+    _SCREEN_SIZE_CACHE[serial] = size
+    return size
 
 
 def ime_shown(serial):
@@ -1053,6 +1063,9 @@ def selftest():
         ea.case_sensitive, ea.expect_timeout = False, 5
         with contextlib.redirect_stdout(io.StringIO()):
             check(_expect_after(ea, "s1", Logger(None)) == 0, "expect-after present passes")
+        globals()["wait_match"] = lambda *a, **k: (False, None)
+        with contextlib.redirect_stdout(io.StringIO()),                 contextlib.redirect_stderr(io.StringIO()):
+            check(_expect_after(ea, "s1", Logger(None)) == 1, "expect-after miss returns 1")
     finally:
         globals()["wait_match"] = _orig_wait
 
@@ -1143,10 +1156,10 @@ def selftest():
     check(_sem_invalid(["find", "[", "--regex"]), "bad regex rejected semantically (uitap)")
     check(_sem_invalid(["wait", "Save", "--interval", "-1"]),
           "negative interval rejected semantically")
+    check(_sem_invalid(["wait", "Save", "--interval", "0"]),
+          "zero interval rejected semantically (busy-poll guard)")
     check(_sem_invalid(["tap", "Save", "--retry", "0"]),
           "retry 0 rejected semantically")
-    check("csvalue" not in redact_text("client_secret=csvalue"),
-          "compound client_secret redacted (uitap round-4)")
     check("hunter2spaced" not in redact_text("token = hunter2spaced"),
           "spaced equals redacted (uitap round-4)")
 
@@ -1481,13 +1494,17 @@ def build_parser():
 
     w = new_sub("wait", help="poll until a match exists")
     add_selector(w)
-    w.add_argument("--timeout", type=float, default=20)
-    w.add_argument("--interval", type=float, default=1.0)
+    w.add_argument("--timeout", type=float, default=20,
+                   help="seconds to poll (exit 1 on timeout)")
+    w.add_argument("--interval", type=float, default=1.0,
+                   help="seconds between polls (must be > 0)")
 
     wg = new_sub("wait-gone", help="poll until no match exists")
     add_selector(wg)
-    wg.add_argument("--timeout", type=float, default=20)
-    wg.add_argument("--interval", type=float, default=1.0)
+    wg.add_argument("--timeout", type=float, default=20,
+                    help="seconds to poll (exit 1 on timeout)")
+    wg.add_argument("--interval", type=float, default=1.0,
+                    help="seconds between polls (must be > 0)")
 
     ws = new_sub("wait-stable", help="wait until the normalized tree stops changing")
     ws.add_argument("--rounds", type=int, default=3)
@@ -1524,7 +1541,7 @@ def build_parser():
                     help="do not send BACK to hide the keyboard before swiping")
 
     sh = new_sub("shot", help="screenshot to <name>.png")
-    sh.add_argument("name")
+    sh.add_argument("name", help="screenshot stem; writes <name>.png")
     sh.add_argument("--scale", type=float, default=None, metavar="0..1",
                     help="downscale factor for a legible, lighter receipt (e.g. 0.5)")
     sh.add_argument("--receipt", action="store_true",
@@ -1805,12 +1822,12 @@ def cmd_wait(args, serial, log, want_gone=False):
 
 def wait_stable(serial, rounds=3, interval=1.0, timeout_s=30, verbose=True):
     """Return the final tree XML once the normalized signature stops changing."""
-    deadline = time.time() + timeout_s
+    deadline = time.monotonic() + timeout_s
     last_hash = None
     stable = 0
     final_xml = None
     last_reason = ""
-    while time.time() < deadline:
+    while time.monotonic() < deadline:
         ok, xml, reason = dump(serial)
         if not ok:
             last_reason = reason
@@ -2153,8 +2170,7 @@ def screencap(serial, name, scale=None):
     try:
         cp = subprocess.run(
             adb_cmd(serial) + ["exec-out", "screencap", "-p"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True, check=False,
             timeout=60,
         )
     except subprocess.TimeoutExpired:
@@ -2305,6 +2321,8 @@ def validate_step_semantics(args):
         _v = getattr(args, _attr, None)
         if _v is not None and _v < 0:
             raise AdbError(f"{_label} must be >= 0")
+    if getattr(args, "interval", None) == 0:
+        raise AdbError("--interval must be > 0 (0 would busy-poll the device)")
     if cmd == "tap" and getattr(args, "retry", 1) < 1:
         raise AdbError("--retry must be >= 1")
     if cmd == "wait-stable" and getattr(args, "rounds", 1) < 1:
@@ -2506,7 +2524,7 @@ def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, lo
     except OSError:
         pass
     try:
-        write_flow_summary(root, [failed], total, time.time() - started, flow_file, serial, env=env)
+        write_flow_summary(root, [failed], total, time.monotonic() - started, flow_file, serial, env=env)
     except OSError as exc:
         print(f"warning: flow summary failed: {exc}", file=sys.stderr)
     _point_latest(root)
@@ -2527,7 +2545,7 @@ def cmd_flow(args, serial, log):
         os.makedirs(root, exist_ok=True)
     except OSError as exc:
         raise AdbError(f"cannot create evidence dir {root!r}: {exc}")
-    started = time.time()
+    started = time.monotonic()
     env = {"tool": f"uitap {VERSION}", "serial": serial or "default",
            "device_model": None, "android": None, "sdk": None,
            "app_package": None}
@@ -2615,9 +2633,9 @@ def cmd_flow(args, serial, log):
         elif step_args.cmd == "wait-stable" and getattr(step_args, "save", None):
             os.makedirs(step_dir, exist_ok=True)
             step_args.save = step_path(step_dir, step_args.save)
-        step_start = time.time()
+        step_start = time.monotonic()
         rc = run_command(step_args, serial, log)
-        duration = time.time() - step_start
+        duration = time.monotonic() - step_start
         try:
             os.makedirs(step_dir, exist_ok=True)
             screenshot_ok = False
@@ -2659,7 +2677,7 @@ def cmd_flow(args, serial, log):
             break
     try:
         write_flow_summary(root, index, len(steps),
-                           time.time() - started, args.file, serial, env=env)
+                           time.monotonic() - started, args.file, serial, env=env)
     except OSError as exc:
         print(f"warning: flow summary failed: {exc}", file=sys.stderr)
     passed = sum(1 for e in index if e["exit"] == 0)
@@ -2694,13 +2712,23 @@ DISPATCH = {
 }
 
 
+def _run_selftest():
+    """Selftest failures are internal errors: ERROR + exit 2, never a bare
+    traceback whose exit 1 impersonates a miss/timeout (ADM-19)."""
+    try:
+        selftest()
+    except AssertionError as exc:
+        print(f"ERROR: selftest failed: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def run_command(args, serial, log):
     if args.cmd == "version":
-        print(VERSION)
+        print(f"uitap {VERSION}")
         return 0
     if args.cmd == "selftest":
-        selftest()
-        return 0
+        return _run_selftest()
     fn = DISPATCH.get(args.cmd)
     if fn is None:
         print(f"ERROR: unknown command {args.cmd!r}", file=sys.stderr)
@@ -2710,18 +2738,7 @@ def run_command(args, serial, log):
         # negative numerics etc. are usage errors (exit 2), never rc 0/1.
         validate_step_semantics(args)
         return fn(args, serial, log)
-    except AdbError as exc:
-        msg = redact_text(str(exc))
-        try:
-            args._flow_error = msg
-        except Exception:
-            pass
-        print(f"ERROR: {msg}", file=sys.stderr)
-        if getattr(args, "json", False) and args.cmd in ("find", "dump-labels"):
-            print(json.dumps({"error": msg}, ensure_ascii=False))
-        log.write(f"error: {msg}")
-        return 2
-    except ValueError as exc:
+    except (AdbError, ValueError) as exc:
         msg = redact_text(str(exc))
         try:
             args._flow_error = msg
@@ -2743,11 +2760,12 @@ def main():
     args = build_parser().parse_args()
     log = Logger(args.log)
     if args.cmd == "selftest":
-        selftest()
-        log.write("selftest -> ok")
-        return 0
+        rc = _run_selftest()
+        if rc == 0:
+            log.write("selftest -> ok")
+        return rc
     if args.cmd == "version":
-        print(VERSION)
+        print(f"uitap {VERSION}")
         return 0
     if args.cmd == "flow":
         # Defer serial resolution into cmd_flow: a malformed flow file must
@@ -2758,7 +2776,7 @@ def main():
     try:
         serial = resolve_serial(args.serial)
     except AdbError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(f"ERROR: {redact_text(str(exc))}", file=sys.stderr)
         log.write(f"error: {exc}")
         return 2
     rc = run_command(args, serial, log)

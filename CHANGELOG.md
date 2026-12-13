@@ -5,6 +5,73 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.18] - 2026-12-13
+
+### Added
+- Production-polish pass (6-axis TAM swarm audit, every finding re-verified
+  in main context and gate-checked; nothing auto-accepted on class coverage):
+  `scripts/bump-version.py` mechanizes the RELEASE.md §1 stamp list
+  (dry-run default-safe, aborts on any missing stamp);
+  `tests/prompt_sync_check.py` now also pins the Method/README version
+  stamps, driver-version mirrors, and live selftest counts (was manual
+  grep); committed `ruff.toml` + CI lint gate (F/E9/PLW1510/UP022/FURB167,
+  blind-except rules deliberately unselected with rationale);
+  `.github/dependabot.yml` (weekly github-actions); `CONTRIBUTING.md`
+  contributor sweep on-ramp; `SECURITY.md` supported-versions statement.
+- Drivers: webtap `wait`/`wait-gone` gained `--interval`; both drivers
+  reject `--interval 0` (busy-poll guard), use monotonic deadlines/flow
+  durations (clock-step-proof), print labeled versions (`uitap 0.3.9`,
+  `webtap 0.2.11`), wrap selftest failures as `ERROR:` + exit 2, and fill
+  blank per-verb `--help` text. uitap caches screen size per process and
+  precompiles the bounds regex; webtap `dump-labels --tree` now respects
+  `--limit` with a truncation warning; Playwright timeout classification
+  uses `isinstance` against the real error type when importable.
+- Spec tools: verifier exits 2 on a missing spec dir (was rc 1 FAIL),
+  stops at one clear error for missing/undecodable core files instead of
+  cascading, traces indented normative statements (leading whitespace),
+  and its selftest now requires a `FAIL:` line for negative cases (18
+  cases; §10 mirrors test files so waiver cases can't pass for the wrong
+  reason). gate-check/spec-diff reject extra `selftest` args; spec-diff
+  accepts `--flag=value`, rejects a second positional and flag-like
+  values; BOM-tolerant reads (`utf-8-sig`) everywhere; gate-check
+  selftest requires the real §5 matrix instead of silently skipping it.
+- Docs/UX: README quickstart is now a numbered 5-minute path (fresh
+  session + meter check before the trigger phrase, "Round 1 only" as a
+  valid stop), roles glossed in one line, section refs linkified, driver
+  docs teach `<skill-dir>/scripts/` for installed-skill users, expected
+  selftest output lines shown, Playwright pinned (`==1.64.0`) in install
+  instructions. CI matrix widened to Python 3.10–3.13 with the live smoke
+  fixture on the 3.10 floor and 3.12, least-privilege `permissions:`,
+  job timeout, and concurrency cancellation.
+- Smoke fixture hardened: server-side POST header/form assertions,
+  cookie round-trip through the `http` verb, CSRF-token-absent-from-
+  evidence assertion, scroll-to-bottom + swipe steps, guarded evidence
+  reads (18 steps).
+- Case study accuracy: amendment count corrected to five rows (rev 9
+  counted explicitly), normative count 86 → 88 after the verifier
+  indented-line fix, Monofile links pinned to `cd05c0b` instead of
+  tracking a moved `main`.
+
+### Fixed
+- uitap `run_command` duplicated AdbError/ValueError handlers merged;
+  resolve-serial errors now redacted before printing.
+- `.gitignore` covers `.env*`, `.venv/`, `*.log` (the release ceremony's
+  `git add -A` could previously sweep a stray secret file into a commit).
+- SKILL audit-swarm brief now carries the security-lens instruction the
+  Method §5 requires; AGENTS template names the verifier/gate-check
+  scripts; Method MCP/driver "equivalence" claim softened to match the
+  §13 untested-in-anger open loop; chat-edition "go deeper" mode aligned
+  with the scribe protocol.
+
+### Deferred (explicit, with reasons)
+- webtap per-poll CDP batching (ADM-03/04) and cross-driver generated
+  parity (ADM-12/13): need a live-browser verification round; the
+  single-file contract forbids a shared module.
+- Release-workflow automation (RH-10), CI shellcheck, demo GIF (D03),
+  and the tap-branch refactor (ADM-14): larger changes, next round.
+- Doctor-report selftest tautology (T-07), PNG-scale loop (ADM-07),
+  tail-only JSONL parsing (ADM-08): noted, no behavior risk today.
+
 ## [0.6.17] - 2026-12-13
 
 ### Fixed

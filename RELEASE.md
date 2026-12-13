@@ -3,6 +3,14 @@
 The established ceremony, codified. One pass per release; do not improvise
 steps. `X.Y.Z` is the new skill version.
 
+§1 is scripted: `python3 scripts/bump-version.py X.Y.Z --dry-run` first,
+then without `--dry-run` (it aborts if any expected stamp is missing and
+writes nothing; driver `VERSION`s are read live, so bump those first if a
+driver changed). The list below remains the spec the script implements —
+keep them in sync. `tests/prompt_sync_check.py` pins the Method/README
+stamps, driver mirrors, and live selftest counts, so a missed stamp fails
+the sweep instead of shipping.
+
 ## 1. Version bump (all of these, then grep to confirm)
 
 - `SKILL.md`: frontmatter `version:` and every body `skill version X.Y.Z`

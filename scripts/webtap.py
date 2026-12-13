@@ -117,7 +117,7 @@ import tempfile
 import time
 import urllib.parse
 
-VERSION = "0.2.10"
+VERSION = "0.2.11"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -891,6 +891,12 @@ def is_fatal_message(text):
 
 
 def classify_exception(exc):
+    try:
+        from playwright.sync_api import TimeoutError as _PwTimeout
+    except Exception:
+        _PwTimeout = None
+    if _PwTimeout is not None and isinstance(exc, _PwTimeout):
+        return 1
     if type(exc).__name__ == "TimeoutError":
         return 1
     return 2
@@ -1159,11 +1165,6 @@ def poll_resolve(s, selector):
         return [], True
 
 
-def safe_resolve(s, selector):
-    """Polling helper: transient browser errors become an empty result."""
-    return poll_resolve(s, selector)[0]
-
-
 def describe_match(loc):
     info = {"role": "", "name": "", "tag": "", "bounds": None}
     try:
@@ -1199,7 +1200,7 @@ def match_line(info):
 
 
 def wait_visible(s, selector, timeout, interval=0.5):
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
     while True:
         locs, unknown = poll_resolve(s, selector)
         if not unknown:
@@ -1215,7 +1216,7 @@ def wait_visible(s, selector, timeout, interval=0.5):
 
 
 def wait_hidden(s, selector, timeout, interval=0.5):
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
     while True:
         locs, unknown = poll_resolve(s, selector)
         if not unknown:
@@ -1685,7 +1686,13 @@ def cmd_dump_labels(args, s):
     sel_given = args.label is not None or args.id is not None or args.role is not None
     if getattr(args, "tree", False):
         # ARIA snapshots include input VALUES (- textbox "Password": hunter2)
-        print(redact_text(aria_snapshot(s.page)))
+        text = redact_text(aria_snapshot(s.page))
+        lines = text.splitlines()
+        if args.limit > 0 and len(lines) > args.limit:
+            print(f"warning: dump-labels --tree truncated at --limit {args.limit} "
+                  f"of {len(lines)} lines", file=sys.stderr)
+            text = "\n".join(lines[: args.limit])
+        print(text)
         return 0
     if sel_given:
         locs = resolve(s, Selector(args), many=True)
@@ -1900,7 +1907,7 @@ def cmd_wait(args, s):
     timeout = args.timeout if args.timeout is not None else s.cfg["timeout_default"]
     if timeout < 0:
         raise WebtapError("--timeout must be >= 0")
-    if wait_visible(s, sel, timeout):
+    if wait_visible(s, sel, timeout, interval=getattr(args, "interval", 0.5)):
         print(f"wait ok: {sel.describe()} visible")
         s.log.write(f"wait {sel.describe()} -> ok")
         return 0
@@ -1917,7 +1924,7 @@ def cmd_wait_gone(args, s):
     timeout = args.timeout if args.timeout is not None else s.cfg["timeout_default"]
     if timeout < 0:
         raise WebtapError("--timeout must be >= 0")
-    if wait_hidden(s, sel, timeout):
+    if wait_hidden(s, sel, timeout, interval=getattr(args, "interval", 0.5)):
         print(f"wait-gone ok: {sel.describe()} no longer visible")
         s.log.write(f"wait-gone {sel.describe()} -> ok")
         return 0
@@ -1935,10 +1942,10 @@ def cmd_wait_stable(args, s):
             page.wait_for_load_state("networkidle", timeout=int(args.timeout * 1000))
         except Exception:
             print("warning: networkidle not reached; continuing to DOM stability", file=sys.stderr)
-    deadline = time.time() + args.timeout
+    deadline = time.monotonic() + args.timeout
     last_sig = None
     stable = 0
-    while time.time() < deadline:
+    while time.monotonic() < deadline:
         try:
             sig = page.evaluate(SIG_JS)
         except Exception as exc:
@@ -2764,6 +2771,8 @@ def validate_step_semantics(args, cfg=None):
         _v = getattr(args, _attr, None)
         if _v is not None and _v < 0:
             raise WebtapError(f"{_label} must be >= 0")
+    if getattr(args, "interval", None) == 0:
+        raise WebtapError("--interval must be > 0 (0 would busy-poll the page)")
     if cmd == "tap" and getattr(args, "retry", 1) < 1:
         raise WebtapError("--retry must be >= 1")
     if cmd == "scroll" and getattr(args, "pixels", None) is not None and args.pixels < 0:
@@ -2919,7 +2928,7 @@ def _flow_fail(s, root, failed, total, started, flow_file, verdict, env=None):
         pass
     if s.cfg.get("evidence_enabled", True):
         try:
-            write_flow_summary(root, [failed], total, time.time() - started, flow_file, env=env)
+            write_flow_summary(root, [failed], total, time.monotonic() - started, flow_file, env=env)
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
     _point_latest(root)
@@ -2939,7 +2948,7 @@ def cmd_flow(args, s):
         os.makedirs(root, exist_ok=True)
     except OSError as exc:
         raise WebtapError(f"cannot create evidence dir {root!r}: {exc}")
-    started = time.time()
+    started = time.monotonic()
 
     def _env():
         _vp = getattr(getattr(s, "_page", None), "viewport_size", None)
@@ -3047,9 +3056,9 @@ def cmd_flow(args, s):
             step_args.save_body = os.path.join(
                 step_dir, os.path.basename(step_args.save_body))
         console_start = time.time()
-        step_start = time.time()
+        step_start = time.monotonic()
         rc = run_command(step_args, s, evidence=False)
-        duration = time.time() - step_start
+        duration = time.monotonic() - step_start
         if s.cfg.get("evidence_enabled", True):
             try:
                 os.makedirs(step_dir, exist_ok=True)
@@ -3113,7 +3122,7 @@ def cmd_flow(args, s):
             break
     if s.cfg.get("evidence_enabled", True):
         try:
-            write_flow_summary(root, index, len(steps), time.time() - started, args.file, env=_env())
+            write_flow_summary(root, index, len(steps), time.monotonic() - started, args.file, env=_env())
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
     passed = sum(1 for e in index if e["exit"] == 0)
@@ -3273,10 +3282,14 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
-        print(VERSION)
+        print(f"webtap {VERSION}")
         return 0
     if args.cmd == "selftest":
-        selftest()
+        try:
+            selftest()
+        except AssertionError as exc:
+            print(f"ERROR: selftest failed: {exc}", file=sys.stderr)
+            return 2
         return 0
     try:
         cfg, warnings = load_config()
@@ -3432,21 +3445,30 @@ def build_parser():
     t.add_argument("--button", choices=["left", "right", "middle"], default="left",
                    help="mouse button (right opens a context menu)")
     t.add_argument("--retry", type=int, default=1, help="attempts, default 1")
-    t.add_argument("--retry-delay", type=float, default=0.4)
-    t.add_argument("--dry-run", action="store_true")
+    t.add_argument("--retry-delay", type=float, default=0.4,
+                   help="seconds between --retry attempts")
+    t.add_argument("--dry-run", action="store_true",
+                   help="resolve and report the target without acting")
     t.add_argument("--expect", default=None, help="verify this is visible after tapping")
     e_mode = t.add_mutually_exclusive_group()
     e_mode.add_argument("--expect-exact", action="store_true")
     e_mode.add_argument("--expect-regex", action="store_true")
-    t.add_argument("--expect-timeout", type=float, default=5)
+    t.add_argument("--expect-timeout", type=float, default=5,
+                   help="seconds to wait for --expect")
 
     w = new_sub("wait", help="poll until visible")
     add_selector(w)
-    w.add_argument("--timeout", type=float, default=None)
+    w.add_argument("--timeout", type=float, default=None,
+                   help="seconds to poll (default: config timeout_default)")
+    w.add_argument("--interval", type=float, default=0.5,
+                   help="seconds between polls (must be > 0)")
 
     wg = new_sub("wait-gone", help="poll until hidden or detached")
     add_selector(wg)
-    wg.add_argument("--timeout", type=float, default=None)
+    wg.add_argument("--timeout", type=float, default=None,
+                    help="seconds to poll (default: config timeout_default)")
+    wg.add_argument("--interval", type=float, default=0.5,
+                    help="seconds between polls (must be > 0)")
 
     ws = new_sub("wait-stable", help="wait until the DOM signature settles")
     ws.add_argument("--network-idle", action="store_true")
@@ -3515,8 +3537,10 @@ def build_parser():
                     help="also copy the screenshot to PATH (flat evidence export)")
 
     co = new_sub("console", help="recent console messages from the rolling log")
-    co.add_argument("--since", type=float, default=None)
-    co.add_argument("--lines", type=int, default=100)
+    co.add_argument("--since", type=float, default=None,
+                    help="only entries from the last N seconds")
+    co.add_argument("--lines", type=int, default=100,
+                    help="maximum entries to print (newest last)")
 
     ne = new_sub("network", help="recent requests from the rolling log")
     ne.add_argument("--since", type=float, default=None)
@@ -4206,6 +4230,8 @@ def selftest():
           "http://x/#/reset/REDACTED", "hash-route reset segment redacted")
     check(_sem_invalid(["find", "[", "--regex"]), "bad regex rejected semantically")
     check(_sem_invalid(["find", "Save", "--nth", "-1"]), "negative nth rejected semantically")
+    check(_sem_invalid(["wait", "Save", "--interval", "0"]),
+          "zero wait interval rejected semantically (busy-poll guard)")
     check(_sem_invalid(["dump-labels", "--limit", "-1"]), "negative limit rejected semantically")
     check(_sem_invalid(["http", "http://x/", "--max-redirects", "-1"]),
           "negative max-redirects rejected semantically")

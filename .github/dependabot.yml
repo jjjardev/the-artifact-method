@@ -1,0 +1,8 @@
+version: 2
+updates:
+  # Actions are SHA-pinned in workflows; this keeps the pins (and their
+  # version comments' targets) current instead of silently stale.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
