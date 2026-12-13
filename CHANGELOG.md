@@ -5,6 +5,13 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+### Added
+- `docs/case-study-monofile.md`: first separate-project public case study —
+  how Monofile was built with TAM from frozen spec (rev 9, 85 decisions) to
+  signed GitHub release v1.0.0, with stage-by-stage artifacts, amendments,
+  gates, defects caught, and honest open loops. Linked from README
+  (Proof/Evidence), POSITIONING, and examples.
+
 ## [0.6.15] - 2026-12-13
 
 ### Added

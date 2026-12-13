@@ -1,5 +1,13 @@
 # Examples
 
+## Real project: Monofile
+
+For a complete, real run of the pipeline — frozen spec (rev 9, 85 decisions),
+spike gate, swarm findings, amendments, device acceptance, and signed
+GitHub release — see [`docs/case-study-monofile.md`](../docs/case-study-monofile.md).
+The entries below are illustrative teaching examples; Monofile is the
+evidence.
+
 ## minimal-spec/ — a tiny filled Stage 0/1 trio
 
 A deliberately minimal, **synthetic** example of the three Stage 0/1 outputs

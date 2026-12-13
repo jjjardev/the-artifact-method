@@ -21,7 +21,7 @@ a fit for security-critical work.
 
 > **Not for:** teams, security-critical work, or discovery-first products.
 > **Today:** Android is driver-tested; web is driver-level only; iOS untested.
-> **Proof:** self-hosted case only — no independent metered study yet.
+> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](docs/case-study-monofile.md)); no independent metered study yet.
 > **Cost:** one evening of your time plus your agent host's subscription/API
 > (the skill itself is MIT).
 
@@ -202,7 +202,7 @@ locally.
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers, `docs/flow.md` (step reference), and `docs/quickstart.md` (one-page first-run path) |
+| `docs/` | Human walkthroughs for the two drivers, `docs/flow.md` (step reference), `docs/quickstart.md` (one-page first-run path), and `docs/case-study-monofile.md` (Monofile built end-to-end with TAM) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
@@ -297,11 +297,18 @@ method: the Stage 0/1 interview and freeze, read-only audit and design swarm
 rounds, fix loops, and gated releases (v0.6.0 through v0.6.15). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
-validation, because the same author builds the method and the artifact; a
-public, metered write-up of a separate project is still to be written. §14 of
-`The_Artifact_Method.md` holds the anchors. Ran a separate project
-end-to-end with TAM and metered it? Issues and PRs are welcome — an
-independent case is the proof this method still owes its readers.
+validation, because the same author builds the method and the artifact.
+
+The first separate-project public case study is now written up in
+[docs/case-study-monofile.md](docs/case-study-monofile.md): Monofile
+(Flutter/Android; frozen spec rev 9, 85 decisions) taken from interview
+to a signed GitHub release (`v1.0.0`) — spike-gated Python runtime,
+four recorded amendments, swarm findings, and device-evidence
+acceptance, with honest open loops. It is still author-run, not
+independent validation; §14 of `The_Artifact_Method.md` holds the
+anchors. Ran a separate project end-to-end with TAM and metered it?
+Issues and PRs are welcome — an independent case is the proof this
+method still owes its readers.
 
 ## Support
 
