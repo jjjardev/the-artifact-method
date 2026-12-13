@@ -318,7 +318,7 @@ Same verb names, some different semantics (`wait` presence vs visibility,
 `scroll-to`, `--id`): see the parity table in `references/target-bridge.md`.
 A healthy driver install proves itself target-free: `python3 scripts/webtap.py
 selftest` prints `selftest ok (287 checks)` and `scripts/uitap.py selftest`
-prints `selftest ok (156 checks)` (counts at skill v0.7.0; exact numbers are
+prints `selftest ok (156 checks)` (counts at skill v0.7.2; exact numbers are
 pinned in `The_Artifact_Method.md` §14 and enforced by
 `tests/prompt_sync_check.py`). `scripts/ac-runner.py` then maps each spec
 acceptance criterion to a flow (or a declared manual/waived outcome) and runs
