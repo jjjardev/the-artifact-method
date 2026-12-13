@@ -176,9 +176,11 @@ def main(argv=None):
             missing.append(label)
         else:
             lines.append(f"{label}: ok")
-    smoke_m = re.search(r"flow passed: (\d+)/(\d+) steps", log_text)
-    if smoke_m:
-        lines.append(f"webtap smoke flow: {smoke_m.group(1)}/{smoke_m.group(2)} steps")
+    smoke_matches = re.findall(r"flow passed: (\d+)/(\d+) steps", log_text)
+    if smoke_matches:
+        # Last match is the webtap smoke (uitap fake-adb smoke runs earlier
+        # in the sweep and also prints a flow-passed line).
+        lines.append(f"webtap smoke flow: {smoke_matches[-1][0]}/{smoke_matches[-1][1]} steps")
     if missing:
         print(f"ERROR: sweep output missing results for: {', '.join(missing)}",
               file=sys.stderr)
