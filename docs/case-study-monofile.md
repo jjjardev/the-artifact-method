@@ -20,6 +20,44 @@ preserved as artifacts in the project repository.
 | Release | GitHub `v1.0.0`: universal APK (60.0 MB) + AAB (50.9 MB), signed (cert SHA-256 `429af197…747473`), SHA-256 checksums published |
 | Verification record | [`VERIFICATION.md`](https://github.com/jjjardev/Monofile/blob/main/VERIFICATION.md) |
 
+## Actual timeframe (from repository metafile)
+
+Derived from git author metadata (`git log --format='%h %aI %s'` and
+per-path first/last commit dates, +08:00). Commit timestamps only —
+interview and hands-on device sessions between commits are real work
+the metafile cannot show, and the overnight gap is idle time, not
+effort. First commit → release-tag target spans **15h 39m** wall clock
+across two evenings.
+
+| When (+08:00) | Commit(s) | TAM stage / event |
+|---|---|---|
+| 2026-12-12 20:07 | `7d60e86` | Stage 2: HTML MVP slice lands with the frozen spec trio (elicitation/freeze immediately before, uncommitted) |
+| 2026-12-12 20:17 | `6a58ec6` | Host fix: Gradle heap cap for the 8 GB host |
+| 2026-12-12 20:48–20:56 | `807e3ac`, `58503f8` | Stage 3 triage: preamble sanitizer, header fix, sample repair |
+| 2026-12-12 21:06 | `5df1263` | Amendment rev 4 (copy-for-AI) + fullscreen runner |
+| 2026-12-12 21:47 | `2c0962f` | Stages 4/5 fixes integrated; **Python spike passes AC-14** (rev 5) |
+| 2026-12-12 23:16 | `26f0a1d` | Hybrid runtime, Python UI helpers, notifications (still rev 5) |
+| 2026-12-12 23:35 | `baeba67` | Stage 6: signing config, licenses/notices, CI workflow |
+| 2026-12-13 00:46 | `f791b15` | Every prompt ends with a user-description slot |
+| 2026-12-13 01:16 | `a214d34` | Stage 5 polish round |
+| 2026-12-13 01:56–02:04 | `69a8fba`, `ccac350` | App icon from the author's SVG; border-path defect caught and fixed |
+| 2026-12-13 09:47 | `242f82b` | Amendment rev 6: host fetch bridge (D82), hybrid race fix, Isekai port device-verified |
+| 2026-12-13 09:56 | `a17c89d` | Isekai mobile-native UI v1.1.4 |
+| 2026-12-13 10:13 | `7dfd06f` | Amendments rev 7–8: bundled sample (D83), Convert variant (D84) |
+| 2026-12-13 10:47 | `1d68ccd` | Rev 9 gap closure (D85): runtime hash verification, policy review, AC-4/11/13 device-verified |
+| 2026-12-13 10:54 | `cbccd3d` | README overhaul with device screenshots |
+| 2026-12-13 11:27–11:46 | `53d1524`…`ea002e3` | Release cut; CI toolchain pins (SDK/JDK/YAML) until green |
+| 2026-12-13 11:34 | — | GitHub Release `v1.0.0` published (assets built from `53d1524`; tag later moved to `ea002e3`, workflow-only diff) |
+| 2026-12-13 12:27 | `cd05c0b` | Post-release comment-only scrub (22nd commit) |
+
+Per-artifact metafile (first → last commit touching the path) tells the
+same story in miniature: `spec/spec.md` and `spec/decisions.md`
+2026-12-12 20:07 → 2026-12-13 10:47 · `spec/spike-python.md` and
+`spec/stage45-findings.md` created once, 2026-12-12 21:47 ·
+`VERIFICATION.md` 2026-12-12 23:16 → 2026-12-13 10:47 ·
+`PLAY_POLICY_REVIEW.md` created 2026-12-13 10:47 ·
+`assets/samples/isekai_index.html` 2026-12-13 10:13 → 12:27.
+
 ## Why Monofile is a good TAM test
 
 It exercises the parts of the method most likely to fail on paper:
@@ -182,7 +220,7 @@ rules, kept.
 |---|---|
 | Spec | Rev 9, 85 decisions (D1–D85), 3 files + spike/finding records |
 | Acceptance criteria | 13/15 fully verified (AC-2 beta and AC-8 device export receipt remain) |
-| Commits to v1.0.0 | 22 (plus release-tag and CI-fix commits) |
+| Commits | 22 total: 21 to the `v1.0.0` tag target (`ea002e3`), plus one post-release comment scrub — see Actual timeframe above |
 | Release artifacts | Universal APK 60.0 MB, AAB 50.9 MB, both signed; Pyodide payload hash-verified at runtime |
 | First-run experience | Bundled Isekai Indexer sample: install-through-intake, sync 1,018 anime, works fully offline after |
 
