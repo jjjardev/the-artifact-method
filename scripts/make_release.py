@@ -117,6 +117,9 @@ def main(argv=None):
             print(__doc__)
             return 0
         key, eq, val = a.partition("=")
+        if a in ("--dry-run", "--publish", "--verify-published"):
+            j += 1
+            continue
         if key in ("--from-sweep-log", "--out-dir"):
             if eq:
                 if key == "--from-sweep-log":

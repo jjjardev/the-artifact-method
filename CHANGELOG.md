@@ -19,6 +19,15 @@ bumps carried consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-13
+
+### Fixed
+- `make_release.py` strict option parsing rejected its own boolean flags
+  (`--publish`/`--verify-published` exited 2 as "unknown option"); boolean
+  flags are now consumed before unknown-option rejection. Caught by dogfooding
+  `--verify-published` immediately after the 0.7.1 release assets were built
+  (build path unaffected; published 0.7.1 assets verified by download).
+
 ## [0.7.1] - 2026-12-13
 
 ### Fixed
@@ -704,7 +713,8 @@ First official release of the unified skill under jjjardev.
 - Repo ownership and authorship consolidated under jjjardev; the prior case
   study was removed.
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.18...v0.7.0
 [0.6.18]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.17...v0.6.18

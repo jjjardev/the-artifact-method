@@ -15,7 +15,7 @@ The companion `decisions.md` needs the header keys the verifier expects — `Pro
 | Status | DRAFT (revision 1) |
 | Decisions | <count> (D1 to D<nn>), <k> OPEN |
 | Completeness at draft | <nn>% |
-| Skill version | 0.7.1 |
+| Skill version | 0.7.2 |
 | Author | <Oracle handle> |
 
 <!-- Status lifecycle: DRAFT → REVIEW → FROZEN. Set REVIEW at review start; the revision counter increments on each logged revision. -->
