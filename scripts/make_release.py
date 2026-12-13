@@ -224,7 +224,7 @@ def main(argv=None):
     r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
              f"-o{skill_zip}", tag, "--", ".",
              ":(exclude)assets/png/**", ":(exclude).github/**",
-             ":(exclude)assets/demo/**"])
+             ":(exclude)assets/demo/**", ":(exclude)assets/social-preview.png"])
     if r.returncode != 0:
         return fail2(f"skill zip build failed: {r.stderr.strip()}")
     with zipfile.ZipFile(skill_zip) as z:
