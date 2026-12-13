@@ -44,7 +44,10 @@ plus the `playwright` package.
   in the receipt — no sidecar probe needed for count/text/attribute checks.
 - Session model: stateless per command with a storage-state file
   (`.webtap/state.json`) so cookies and localStorage survive between
-  commands. DOM commands reopen the last visited URL automatically; page
+  commands. Log in once interactively (e.g. `--headed`) and let the state
+  file carry the session — never put passwords in flow JSON (receipts
+  redact typed values, but the flow file itself would be plaintext).
+  DOM commands reopen the last visited URL automatically; page
   memory (form fields, JS variables) does not survive between commands. For
   multi-step runs use `flow <file.json>`: one browser, one sequence, first
   non-zero step aborts and propagates its exit code.

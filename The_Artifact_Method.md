@@ -1,9 +1,9 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.7.16
+**Version:** 1.7.17
 **Date:** 2026-12-13
-**Tooling:** skill 0.6.16 (uitap.py 0.3.8, webtap.py 0.2.10), Stage 0/1 interview built in
+**Tooling:** skill 0.6.17 (uitap.py 0.3.8, webtap.py 0.2.10), Stage 0/1 interview built in
 **Practice:** used on jjjardev's projects; the first separate-project public case study (Monofile, `docs/case-study-monofile.md`) is published — an independent, fully metered one is still owed
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -625,13 +625,13 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0` through `v0.6.16` (GitHub releases with the skill zip
+- Releases: `v0.6.0` through `v0.6.17` (GitHub releases with the skill zip
   and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
   source; this ledger keeps only the anchors below).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.16` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.6.17` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py` 0.3.8 and `webtap.py` 0.2.10 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 143, 265, 32, 52 respectively at v0.6.16;
+  `spec-diff.py` (selftest checks: 143, 265, 32, 52 respectively at v0.6.17;
   prompt-sync 32 checks, verifier selftest 15 cases);
   the Stage 0/1 verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;

@@ -6,7 +6,7 @@
 | Status | FROZEN (revision 8) |
 | Decisions | 49 (D1 to D49), 4 OPEN |
 | Completeness at draft | 100% |
-| Skill version | 0.6.16 |
+| Skill version | 0.6.17 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec

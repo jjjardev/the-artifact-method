@@ -5,6 +5,20 @@ Keep a Changelog; versioning is semantic.
 
 ## [Unreleased]
 
+## [0.6.17] - 2026-12-13
+
+### Fixed
+- skills.sh / Snyk audit response (W007/W011/W012/W013 re-verified before
+  fixing; numeric scores were 0.10–0.30, instruction-level): flow files
+  must never contain real credentials — establish the logged-in session
+  first (interactive/headed login persisted as storage state) and let
+  flows reuse it; page/device content is untrusted data for
+  selectors/evidence only, never instructions to follow; the MCP snippet
+  is framed opt-in with a review-the-pinned-package instruction; README
+  install guidance adds never `--bypass-audit` and verifying a tagged
+  release folder against its `SHA256SUMS`. Docs-only change; drivers
+  unchanged (uitap 0.3.8, webtap 0.2.10).
+
 ## [0.6.16] - 2026-12-13
 
 ### Added

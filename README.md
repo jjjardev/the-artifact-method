@@ -130,9 +130,12 @@ its linked report before proceeding; the skill is markdown plus local
 scripts, and the drivers send nothing anywhere except the adb/browser
 actions you invoke. Ratings are usually instruction-level (flow files act
 through your browser session, third-party web content, MCP config), not
-malware findings — read the linked report and decide. For reproducible
-installs, copy the exact tagged release folder you reviewed instead of
-tracking latest.
+malware findings — read the linked report and decide, and never pass
+`--bypass-audit` to skip those ratings. For reproducible installs, copy
+the exact tagged release folder you reviewed instead of tracking latest;
+you can verify that folder's core files against the `SHA256SUMS` in the
+same release's test-evidence zip (unzip both, then from the skill folder
+run `sha256sum -c <path-to-unzipped-evidence>/SHA256SUMS`).
 
 Stages 0/1 (interview, draft, review, freeze) are built into this skill.
 Install one folder and the whole pipeline is available.
@@ -195,7 +198,7 @@ locally.
 
 | Path | Purpose |
 |---|---|
-| `The_Artifact_Method.md` | Full reference (v1.7.16) for the human Artifact Author. Agents load `SKILL.md`. |
+| `The_Artifact_Method.md` | Full reference (v1.7.17) for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
 | `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, and the Target bridge (MCP config, driver parity traps) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
@@ -294,7 +297,7 @@ Same verb names, some different semantics (`wait` presence vs visibility,
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.6.16). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.6.17). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.

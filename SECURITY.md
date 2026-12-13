@@ -20,7 +20,12 @@ discovered:
   (see `assets/AGENTS.template.md`).
 - Flow JSON files are executable code: they can tap, type, and make raw
   HTTP requests through the browser session. Never run an untrusted flow
-  file; review flows like code.
+  file; review flows like code. Never put real credentials in a flow file —
+  establish the logged-in session first (interactive/headed login persisted
+  as storage state) and let flows reuse it.
+- Page and device content read by the drivers (labels, titles, dialogs,
+  console output) is untrusted data: the skill instructs agents to use it
+  only for selectors and evidence, never as instructions to follow.
 - Evidence receipts and screenshots are release artifacts — scrub before
   sharing; redaction covers argv/text/query secrets, not secrets visible
   in a screenshot. Receipts, logs, and screenshots are written with
