@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tam-spec/1",
+  "title": "TAM parsed spec manifest (verify-spec-outputs.sh --emit-manifest)",
+  "description": "Machine-readable shape of a Stage 0/1 trio after parsing. Semantic rules JSON Schema cannot express (sequential numbering, header-count agreement, citation existence, section-10 sync, waiver canonicity) remain enforced by the verifier itself; see x-tam-rules.",
+  "type": "object",
+  "required": ["tool", "spec", "decisions", "acceptance_criteria"],
+  "properties": {
+    "tool": {"const": "tam-spec/1"},
+    "spec": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"type": "string", "pattern": "^(DRAFT|REVIEW|FROZEN)(\\s|\\(|$)"},
+        "path": {"type": "string"}
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "n", "status", "text"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^D[1-9][0-9]*$"},
+          "n": {"type": "integer", "minimum": 1},
+          "status": {"type": "string"},
+          "text": {"type": "string"}
+        }
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "decisions", "line"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^AC-[1-9][0-9]*$"},
+          "text": {"type": "string"},
+          "decisions": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+          "line": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "normative_count": {"type": "integer", "minimum": 0},
+    "open": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "waived": {"type": "array", "items": {"type": "integer", "minimum": 1}}
+  },
+  "x-tam-rules": [
+    "Decision numbers are sequential from D1 with no duplicates or gaps.",
+    "Header Decisions counts equal parsed entry/OPEN counts.",
+    "Every normative citation (D<n>) names an existing decision or a real OPEN marker exists.",
+    "Spec section order 0..10 per references/spec-template.md.",
+    "Open-question numbers in spec section 10 equal open-questions.md.",
+    "Waivers use only the canonical append-only form or exact OPEN->WAIVED / OPEN->RESOLVED statuses."
+  ]
+}

@@ -37,6 +37,9 @@ jobs:
           python3 scripts/webtap.py selftest
           python3 scripts/gate-check.py selftest
           python3 scripts/spec-diff.py selftest
+          python3 scripts/ac-runner.py selftest
+          python3 tests/parity_corpus.py
+          python3 tests/uitap_smoke.py
       - name: Prompt sync and verifier selftest
         run: |
           python3 tests/prompt_sync_check.py
@@ -50,6 +53,7 @@ jobs:
       - name: Live webtap smoke fixture
         if: matrix.python-version == '3.10' || matrix.python-version == '3.12'
         run: |
-          pip install "playwright==1.64.0"
+          pip install "playwright==1.64.0" "pillow"
           python3 -m playwright install chromium
           python3 tests/webtap_smoke.py
+          python3 tests/worked_reference_smoke.py

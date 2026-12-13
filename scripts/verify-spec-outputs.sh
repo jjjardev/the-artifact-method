@@ -3,8 +3,10 @@ set -euo pipefail
 
 # Verify TAM Stage 0/1 outputs (see references/scribe-protocol.md for the
 # authoring rules this checks structurally).
-# Usage: scripts/verify-spec-outputs.sh [spec-dir]
+# Usage: scripts/verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.
+#   --emit-manifest writes the parsed trio (tam-spec/1, see
+#   references/spec-schema.json) as JSON for downstream tooling.
 
 case "${1:-}" in
   -h|--help)
@@ -107,6 +109,26 @@ CASES = [
 
 fails = 0
 with tempfile.TemporaryDirectory() as td:
+    # --emit-manifest: valid trio emits a tam-spec/1 JSON manifest.
+    import json as _json
+    _dec, _spec, _oq = trio(DEC1, normative="- AC-1. Works offline. (D1)\n")
+    _mdir = Path(td) / "emit-case"
+    _mdir.mkdir()
+    (_mdir / "decisions.md").write_text(_dec, encoding="utf-8")
+    (_mdir / "spec.md").write_text(_spec, encoding="utf-8")
+    (_mdir / "open-questions.md").write_text(_oq, encoding="utf-8")
+    _mpath = Path(td) / "manifest.json"
+    _eproc = subprocess.run(["bash", script, str(_mdir), "--emit-manifest", str(_mpath)],
+                            capture_output=True, text=True)
+    try:
+        _man = _json.loads(_mpath.read_text(encoding="utf-8"))
+        _eok = (_eproc.returncode == 0 and _man.get("tool") == "tam-spec/1"
+                and _man["decisions"][0]["id"] == "D1"
+                and _man["acceptance_criteria"][0]["id"] == "AC-1")
+    except Exception:
+        _eok = False
+    print(f"{'ok' if _eok else 'FAIL'}: emit-manifest writes tam-spec/1 JSON")
+    fails += 0 if _eok else 1
     for name, (dec, spec, oq), want in CASES:
         case_dir = Path(td) / name.replace(" ", "_")
         case_dir.mkdir()
@@ -121,7 +143,7 @@ with tempfile.TemporaryDirectory() as td:
         ok = rc == want and (want == 0 or "FAIL:" in proc.stdout)
         print(f"{'ok' if ok else 'FAIL'}: {name} (exit {rc}, want {want})")
         fails += 0 if ok else 1
-print(f"verify selftest: {len(CASES) - fails}/{len(CASES)} cases pass")
+print(f"verify selftest: {len(CASES) + 1 - fails}/{len(CASES) + 1} cases pass")
 sys.exit(1 if fails else 0)
 PY
     ;;
@@ -130,10 +152,17 @@ PY
     exit 2
     ;;
 esac
-[ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
+if [ "$#" -eq 3 ] && [ "$2" = "--emit-manifest" ]; then
+  emit_file="$3"
+elif [ "$#" -le 1 ]; then
+  emit_file=""
+else
+  echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]" >&2; exit 2
+fi
 
 dir="${1:-spec}"
-python3 - "$dir" <<'PY'
+python3 - "$dir" "$emit_file" <<'PY'
+import json
 import re
 import sys
 from pathlib import Path
@@ -309,7 +338,14 @@ else:
     # is not a marker.
     valid_dec = {int(n) for _, n, _, _ in entries}
     norm = 0
+    ac_list = []
     for i, line in active_lines:
+        _acm = re.match(r"^\s*(?:- )?(AC-\d+)\.\s*(.*)$", line)
+        if _acm:
+            ac_list.append({"id": _acm.group(1),
+                            "text": _acm.group(2).strip(),
+                            "decisions": [int(c) for c in re.findall(r"\(D(\d+)\)", line)],
+                            "line": i})
         if re.match(r"^\s*\d+\.\d+\.", line) or re.match(r"^\s*(?:- )?(?:G|NG|AC|PT|DC)-\d+\.", line):
             norm += 1
             cites = [int(c) for c in re.findall(r"\(D(\d+)\)", line)]
@@ -400,5 +436,22 @@ for w in warnings:
 for e in errors:
     print(f"FAIL: {e}")
 print(f"result: {'FAIL' if errors else 'PASS'}")
+if len(sys.argv) > 2 and sys.argv[2]:
+    manifest = {
+        "tool": "tam-spec/1",
+        "spec": {"status": status_val, "path": str(spec_p)},
+        "decisions": [{"id": label, "n": int(n), "status": s.strip(), "text": rest}
+                      for label, n, s, rest in entries],
+        "acceptance_criteria": ac_list,
+        "normative_count": norm,
+        "open": open_nums,
+        "waived": sorted(waived_nums),
+    }
+    try:
+        Path(sys.argv[2]).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                                     encoding="utf-8")
+    except OSError as exc:
+        print(f"ERROR: cannot write manifest {sys.argv[2]}: {exc}", file=sys.stderr)
+        sys.exit(2)
 sys.exit(1 if errors else 0)
 PY

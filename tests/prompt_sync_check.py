@@ -69,6 +69,10 @@ for label, pat, text in [
      read("brand/logo-spec/spec.md")),
     ("brand logo-spec decisions version", r"(?m)^Skill version: (\d+\.\d+\.\d+)$",
      read("brand/logo-spec/decisions.md")),
+    ("worked-reference spec version row", r"\| Skill version \| (\d+\.\d+\.\d+) \|",
+     read("examples/worked-reference/spec/spec.md")),
+    ("worked-reference decisions version", r"(?m)^Skill version: (\d+\.\d+\.\d+)$",
+     read("examples/worked-reference/spec/decisions.md")),
 ]:
     check(rx(pat, text, label) == version, f"{label} == SKILL version ({version})")
 
@@ -152,6 +156,14 @@ for _drv in ("uitap", "webtap", "gate-check", "spec-diff"):
     check(_out.returncode == 0 and _m is not None, f"{_drv} selftest runs for count pin")
 check(", ".join(_counts) + " respectively" in method,
       f"Method ledger selftest counts == live ({', '.join(_counts)})")
+
+# CHANGELOG: every version heading carries a compare/release link def, and
+# no def exists without a heading (bump-version.py maintains both).
+_changelog = read("CHANGELOG.md")
+_headings = set(re.findall(r"(?m)^## \[(\d+\.\d+\.\d+)\]", _changelog))
+_defs = set(re.findall(r"(?m)^\[(\d+\.\d+\.\d+)\]: ", _changelog))
+check(_headings == _defs and bool(_headings),
+      "CHANGELOG headings == link defs (compare links maintained)")
 
 # Extracted files must still carry their load-bearing sections.
 check("### Freeze Gate" in scribe, "scribe-protocol keeps the Freeze Gate section")

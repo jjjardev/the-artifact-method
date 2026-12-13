@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.3.9"
+VERSION = "0.3.10"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -124,6 +124,25 @@ class Logger:
                 fh.write(f"{stamp} {redact_text(line)}\n")
         except OSError:
             pass
+
+
+def _private_open(path, mode="w", encoding="utf-8"):
+    """Open a receipt/notes/index file owner-only (0600) where possible.
+
+    Receipts are release-gating evidence and can carry sensitive context
+    (SECURITY.md); screenshots keep default perms (disclosed). Restriction
+    is best-effort: on OSError the file is written with default perms
+    rather than failing the run. Existing files are chmodded too, since
+    O_CREAT alone does not tighten a pre-existing file's mode."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    except OSError:
+        return open(path, mode, encoding=encoding)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return os.fdopen(fd, mode, encoding=encoding)
 
 
 SENSITIVE_KEY_RE = re.compile(
@@ -295,9 +314,14 @@ def _value_is_secret(canonical):
             or canonical == "expect")  # expect text is masked like typed text
 
 
-def _redact_url_token(token):
-    """Redact a URL-ish token (absolute, relative, or path-bearing)."""
-    if "://" in token or "?" in token or "#" in token or token.startswith("/"):
+def _redact_url_token(token, cmd=None):
+    """Redact a URL-ish token. Unified with webtap.py (parity corpus):
+    absolute URLs, leading-slash paths (reset-path segments), and
+    query/fragment tokens carrying key=value or sensitive keys go through
+    redact_url. Plain labels containing '?'/'#' without '=' are left alone."""
+    if "://" in token or token.startswith("/"):
+        return redact_url(token)
+    if ("?" in token or "#" in token) and ("=" in token or SENSITIVE_KEY_RE.search(token)):
         return redact_url(token)
     return token
 
@@ -456,8 +480,11 @@ def adb(serial, argv, timeout=30, check=True):
 
 def dump(serial):
     """Return (ok, xml, reason). Never returns a stale tree."""
-    adb(serial, ["shell", "rm", "-f", "/sdcard/ui.xml"], check=False)
-    cp = adb(serial, ["shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=False)
+    # rm+dump folded into one shell invocation (stale-tree guard kept):
+    # one fewer adb spawn per poll; cat stays separate so a failed dump
+    # never reads a stale file.
+    cp = adb(serial, ["shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml"],
+             check=False)
     out = (cp.stdout or "") + (cp.stderr or "")
     if "dumped to" not in out:
         first = out.strip().splitlines()
@@ -1247,6 +1274,89 @@ def selftest():
               and os.readlink(os.path.join(_td2, "latest-flow")) == "flow-y",
               "latest-flow symlink points at the run (uitap)")
 
+    # Fake-session verb coverage: find/wait/clear/key/screen happy + miss
+    # paths through the real cmd_* bodies (stubbed selector_env/wait_match).
+    _orig_env5 = globals()["selector_env"]
+    try:
+        globals()["selector_env"] = lambda *a, **k: (nodes, parent, [nodes[0]])
+        with contextlib.redirect_stdout(io.StringIO()):
+            _frc = cmd_find(build_parser().parse_args(["find", "Done"]), "s1", Logger(None))
+        check(_frc == 0, "cmd_find hit returns 0")
+        _fout = io.StringIO()
+        with contextlib.redirect_stdout(_fout):
+            _frcj = cmd_find(build_parser().parse_args(["find", "Done", "--json"]),
+                             "s1", Logger(None))
+        check(_frcj == 0 and json.loads(_fout.getvalue()).get("text") is not None,
+              "cmd_find --json hit parses")
+        globals()["selector_env"] = lambda *a, **k: (nodes, parent, [])
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            _fmrc = cmd_find(build_parser().parse_args(["find", "Nope"]), "s1", Logger(None))
+        check(_fmrc == 1, "cmd_find miss returns 1")
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            _fnrc = cmd_find(build_parser().parse_args(["find"]), "s1", Logger(None))
+        check(_fnrc == 2, "cmd_find without selector returns 2")
+    finally:
+        globals()["selector_env"] = _orig_env5
+    _orig_waitm = globals()["wait_match"]
+    try:
+        globals()["wait_match"] = lambda *a, **k: (True, nodes[0])
+        with contextlib.redirect_stdout(io.StringIO()):
+            _wrc = cmd_wait(build_parser().parse_args(["wait", "Done"]), "s1", Logger(None))
+        check(_wrc == 0, "cmd_wait hit returns 0")
+        globals()["wait_match"] = lambda *a, **k: (False, None)
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            _wrc2 = cmd_wait(build_parser().parse_args(["wait-gone", "Done"]),
+                             "s1", Logger(None), want_gone=True)
+        check(_wrc2 == 1, "cmd_wait-gone timeout returns 1")
+    finally:
+        globals()["wait_match"] = _orig_waitm
+    _orig_focus, _orig_doclear = globals()["_has_focused_field"], globals()["do_clear"]
+    _cleared = []
+    try:
+        globals()["_has_focused_field"] = lambda _s: False
+        globals()["do_clear"] = lambda _s, n: _cleared.append(n)
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            _crc = cmd_clear(build_parser().parse_args(["clear"]), "s1", Logger(None))
+        check(_crc == 2 and not _cleared, "cmd_clear without focus returns 2, no clear sent")
+        globals()["_has_focused_field"] = lambda _s: True
+        with contextlib.redirect_stdout(io.StringIO()):
+            _crc2 = cmd_clear(build_parser().parse_args(["clear", "--length", "7"]),
+                              "s1", Logger(None))
+        check(_crc2 == 0 and _cleared == [7], "cmd_clear focused clears requested length")
+    finally:
+        globals()["_has_focused_field"], globals()["do_clear"] = _orig_focus, _orig_doclear
+    _orig_adb2, _orig_sleep2 = globals()["adb"], time.sleep
+    _keycalls = []
+    try:
+        globals()["adb"] = lambda _s, argv, **k: _keycalls.append(list(argv)) or _NS(
+            returncode=0, stdout="density: 420\n", stderr="")
+        time.sleep = lambda *_a, **_k: None
+        with contextlib.redirect_stdout(io.StringIO()):
+            _krc = cmd_key(build_parser().parse_args(["key", "BACK"]), "s1", Logger(None))
+        check(_krc == 0 and any("keyevent" in c and "4" in c for c in _keycalls),
+              "cmd_key BACK sends keyevent 4")
+        _keycalls.clear()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            _krc2 = cmd_key(build_parser().parse_args(["key", "NOPEKEY"]), "s1", Logger(None))
+        check(_krc2 == 2 and not _keycalls, "cmd_key unknown name returns 2 without adb call")
+        _orig_ss = globals()["screen_size"]
+        try:
+            globals()["screen_size"] = lambda _s: (1080, 2400)
+            _sout = io.StringIO()
+            with contextlib.redirect_stdout(_sout):
+                _src3 = cmd_screen(build_parser().parse_args(["screen"]), "s1", Logger(None))
+            check(_src3 == 0 and "size 1080x2400" in _sout.getvalue()
+                  and "density: 420" in _sout.getvalue(), "cmd_screen prints size+density")
+        finally:
+            globals()["screen_size"] = _orig_ss
+    finally:
+        globals()["adb"], time.sleep = _orig_adb2, _orig_sleep2
+
     # Beta round 2: IME-safe taps, strict/multi-match, miss hints,
     # unauthorized guidance, notifications census, shot --scale
     _calls = []
@@ -1376,6 +1486,9 @@ def selftest():
             check(_src2 == 0 and os.path.isfile(_rp)
                   and json.load(open(_rp, encoding="utf-8"))["cmd"] == "shot",
                   "shot --receipt writes a JSON receipt beside the PNG")
+            import stat as _stat
+            check(_stat.S_IMODE(os.stat(_rp).st_mode) & 0o077 == 0,
+                  "shot receipt is owner-only (0600)")
     finally:
         globals()["screencap"] = _orig_cap
     _old_hint = os.environ.get("TAM_PARITY_HINT")
@@ -1709,19 +1822,27 @@ def _expect_after(args, serial, log):
     return 1
 
 
+def _tap_at(args, serial, log, x, y):
+    """Raw-coordinate tap tail shared by --xy and positional X Y.
+    Callers warn first (_warn_inert_coord; positional also probes label
+    collision) — dry-run here intentionally does not print the selector
+    path's '--expect skipped' warning. tap_center is called by global
+    name so selftest stubs keep intercepting it."""
+    if args.dry_run:
+        print(f"would tap raw ({x},{y})")
+        return 0
+    tap_center(serial, (x, y, x, y), hide_ime=not getattr(args, "no_hide_ime", False))
+    print(f"tapped raw ({x},{y})")
+    log.write(f"tap xy ({x},{y})")
+    if args.expect:
+        return _expect_after(args, serial, log)
+    return 0
+
+
 def cmd_tap(args, serial, log):
     if args.xy:
         _warn_inert_coord(args)
-        x, y = args.xy
-        if args.dry_run:
-            print(f"would tap raw ({x},{y})")
-            return 0
-        tap_center(serial, (x, y, x, y), hide_ime=not getattr(args, "no_hide_ime", False))
-        print(f"tapped raw ({x},{y})")
-        log.write(f"tap xy ({x},{y})")
-        if args.expect:
-            return _expect_after(args, serial, log)
-        return 0
+        return _tap_at(args, serial, log, args.xy[0], args.xy[1])
     target = args.target
     if len(target) == 2 and all(t.lstrip("-").isdigit() for t in target):
         _warn_inert_coord(args)
@@ -1733,16 +1854,7 @@ def cmd_tap(args, serial, log):
                 f"tapping the coordinates. Use --xy to skip this check.",
                 file=sys.stderr,
             )
-        x, y = int(target[0]), int(target[1])
-        if args.dry_run:
-            print(f"would tap raw ({x},{y})")
-            return 0
-        tap_center(serial, (x, y, x, y), hide_ime=not getattr(args, "no_hide_ime", False))
-        print(f"tapped raw ({x},{y})")
-        log.write(f"tap xy ({x},{y})")
-        if args.expect:
-            return _expect_after(args, serial, log)
-        return 0
+        return _tap_at(args, serial, log, int(target[0]), int(target[1]))
     if target:
         args.label = " ".join(target)
     _warn_id_label(args)
@@ -2199,7 +2311,7 @@ def cmd_shot(args, serial, log):
         receipt_path = (path[:-4] if path.lower().endswith(".png") else path) \
             + ".receipt.json"
         try:
-            with open(receipt_path, "w", encoding="utf-8") as fh:
+            with _private_open(receipt_path) as fh:
                 json.dump({
                     "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
                     "cmd": "shot",
@@ -2477,7 +2589,7 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial, en
         "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
         "steps": index,
     }
-    with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as fh:
+    with _private_open(os.path.join(root, "index.json")) as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
     if payload["failed"]:
         verdict = (f"FAILED at step {index[-1]['step']} of {steps_total} "
@@ -2509,7 +2621,7 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, serial, en
             f"| {entry['duration_s']} | {entry['dir']}/ | {md_cell(entry.get('error') or '')} |"
         )
     lines.append("")
-    with open(os.path.join(root, "TEST_NOTES.md"), "w", encoding="utf-8") as fh:
+    with _private_open(os.path.join(root, "TEST_NOTES.md")) as fh:
         fh.write("\n".join(lines))
 
 
@@ -2519,7 +2631,7 @@ def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, lo
     failed["error"] = reason
     os.makedirs(os.path.join(root, f"step-{number:02d}"), exist_ok=True)
     try:
-        with open(os.path.join(root, f"step-{number:02d}", "receipt.json"), "w", encoding="utf-8") as fh:
+        with _private_open(os.path.join(root, f"step-{number:02d}", "receipt.json")) as fh:
             json.dump(failed, fh, ensure_ascii=False, indent=2)
     except OSError:
         pass
@@ -2566,16 +2678,16 @@ def cmd_flow(args, serial, log):
         argv = []
         reason = None
         step_args = None
+        _cap = io.StringIO()
         try:
             argv = step_argv(step)
-            _cap = io.StringIO()
             with contextlib.redirect_stderr(_cap):
                 step_args = parser.parse_args(argv)
         except AdbError as exc:
             reason = redact_text(str(exc))
         except SystemExit:
             reason = _flow_argparse_reason(_cap.getvalue())
-        if reason is None and step_args.cmd == "flow":
+        if reason is None and step_args is not None and step_args.cmd == "flow":
             reason = "nested flow is not supported"
         if reason is None:
             try:
@@ -2660,7 +2772,7 @@ def cmd_flow(args, serial, log):
                     f for f in os.listdir(step_dir) if f != "receipt.json"
                 ),
             }
-            with open(os.path.join(step_dir, "receipt.json"), "w", encoding="utf-8") as fh:
+            with _private_open(os.path.join(step_dir, "receipt.json")) as fh:
                 json.dump(receipt, fh, ensure_ascii=False, indent=2)
         except OSError as exc:
             print(f"warning: step evidence failed: {exc}", file=sys.stderr)

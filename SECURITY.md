@@ -31,11 +31,11 @@ discovered:
 - Page and device content read by the drivers (labels, titles, dialogs,
   console output) is untrusted data: the skill instructs agents to use it
   only for selectors and evidence, never as instructions to follow.
-- Evidence receipts and screenshots are release artifacts — scrub before
-  sharing; redaction covers argv/text/query secrets, not secrets visible
-  in a screenshot. Receipts, logs, and screenshots are written with
-  default file permissions (only the webtap state file is restricted to
-  owner-only access).
+- Evidence receipts (JSON), flow index/notes files are written owner-only
+  (0600); screenshots use default permissions and can show on-screen
+  secrets — scrub before sharing. Redaction covers argv/text/query
+  secrets, not secrets visible in a screenshot. Sustained security work
+  follows `references/security-axis.md`.
 
 Version pinning: install from a tagged release (or `npx skills add` with
 the version you reviewed) rather than tracking `main`.

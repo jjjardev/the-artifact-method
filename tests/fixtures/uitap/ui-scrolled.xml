@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node index="0" text="Fixture Home" resource-id="com.example.fixture:id/title" class="android.widget.TextView" package="com.example.fixture" clickable="false" enabled="true" focusable="false" focused="false" bounds="[100,100][900,200]"/>
+  <node index="1" text="ATBOTTOM fixture" resource-id="com.example.fixture:id/bottom" class="android.widget.TextView" package="com.example.fixture" clickable="false" enabled="true" focusable="false" focused="false" bounds="[100,2000][900,2150]"/>
+</hierarchy>

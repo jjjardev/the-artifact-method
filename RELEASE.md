@@ -71,12 +71,11 @@ mkdir -p /tmp/opencode/release-vX.Y.Z/evidence
 - `evidence/SELFTEST.txt` — date line + one line per tool/verifier result
 - `evidence/TEST_NOTES.md` — results table (incl. the live smoke fixture and
   any rendered-inspection notes), "device-free" honesty line if applicable
-- `evidence/SHA256SUMS` — over `SKILL.md The_Artifact_Method.md README.md
-  CHANGELOG.md ROADMAP.md POSITIONING.md scripts/uitap.py scripts/webtap.py
-  scripts/gate-check.py scripts/spec-diff.py scripts/verify-spec-outputs.sh
-  references/scribe-protocol.md references/target-bridge.md
-  assets/stage-0-1-chat.prompt.md tests/prompt_sync_check.py`
-  (core-runtime subset by design — the attested set, not a full zip manifest)
+- `evidence/SHA256SUMS` — over the attested set in
+  `scripts/make_release.py` (`ATTESTED_FILES`, the single source; that
+  script builds both zips and prints the publish command — use it:
+  `python3 scripts/make_release.py X.Y.Z [--publish] [--verify-published]`)
+  (core subset by design — the attested set, not a full zip manifest)
 - Evidence zip: `(cd evidence && zip ../tam-vX.Y.Z-test-evidence.zip SELFTEST.txt TEST_NOTES.md SHA256SUMS)`
 - Skill zip — **PNG exports and `.github/` excluded** (logo spec D49 for the
   PNGs; both stay in the repo; `SECURITY.md` ships in the zip):

@@ -1,0 +1,21 @@
+{
+  "serial": "emulator-5554",
+  "size": [1080, 2400],
+  "density": 420,
+  "initial": "home",
+  "screens": {
+    "home": {
+      "xml": "ui-home.xml",
+      "on_tap": {"com.example.fixture:id/save_button": "saved"},
+      "on_swipe_up": "scrolled"
+    },
+    "saved": {
+      "xml": "ui-saved.xml",
+      "on_swipe_up": "scrolled"
+    },
+    "scrolled": {
+      "xml": "ui-scrolled.xml"
+    }
+  },
+  "notifications": {"other": 1}
+}

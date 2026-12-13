@@ -1,0 +1,6 @@
+[
+  {"cmd": "goto", "url": "http://127.0.0.1:8765/"},
+  {"cmd": "wait", "label": "buy milk"},
+  {"cmd": "tap", "label": "Delete note"},
+  {"cmd": "assert", "label": "buy milk", "count": 0}
+]

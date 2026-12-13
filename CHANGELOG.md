@@ -3,7 +3,79 @@
 All notable changes to The Artifact Method are documented here. Format based on
 Keep a Changelog; versioning is semantic.
 
+**Versioning.** TAM follows Semantic Versioning with one pre-1.0 adaptation.
+While the major version is `0`, the **minor** number is where breaking changes
+land (a protocol, prompt-contract, verifier-gate, or driver-CLI change that can
+invalidate a frozen spec or break an existing flow bumps minor — e.g.
+`0.6.x → 0.7.0` — and is called out in the release notes); **patch** bumps are
+fixes only: bug fixes, docs corrections, security guidance, and
+behavior-preserving refactors — if a change adds a user-facing verb, flag, or
+surface, it is a minor bump, not a patch. Driver scripts (`uitap.py`,
+`webtap.py`) carry their own versions and follow the same rule independently.
+At `1.0.0` this collapses to standard SemVer. Specs record the exact skill
+version they were frozen under, so pin installs to a tagged release rather
+than tracking latest. (The v0.6.x series predates this paragraph; its patch
+bumps carried consolidation-era additions.)
+
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-13
+
+### Added
+- Road-to-100% pass (10 planning subagents; every load-bearing claim
+  re-verified in main context before implementation): `scripts/ac-runner.py`
+  (Stage 7 AC manifest/coverage/run with evidence verification, 11-check
+  selftest), `verify-spec-outputs.sh --emit-manifest` + `references/spec-schema.json`
+  (`tam-spec/1`), `examples/worked-reference/` (spec trio + single-file app +
+  per-AC flows, live-verified in CI), `tests/parity_corpus.py` (62-check
+  cross-driver redaction/flow parity), `tests/fake_adb.py` +
+  `tests/uitap_smoke.py` (stateful fake-adb fixture exercising uitap's full
+  subprocess surface in CI), `scripts/make_release.py` (one-command release
+  assets from the tag), `scripts/make_demos.py` + `assets/demo/` (hero GIF,
+  webtap flow GIF, evidence composite, doctor GIF, Monofile stills),
+  `assets/social-preview.png`, `references/security-axis.md` (sustained
+  security practice), `docs/independent-case-study.md` (participant kit),
+  issue templates, `skills.sh.json`, CHANGELOG compare links + pre-0.6.0 tag
+  stubs, and a written semver/cadence policy (header). First minor bump under
+  the new policy: this release adds user-facing surfaces.
+- Drivers: webtap `wait_hidden` no longer goes green when visibility probes
+  raise (unknown state keeps polling); `describe_match(field, verbose=)` surfaces
+  per-field failures under `--verbose` only; `read_jsonl` tail-only reverse scan
+  for limit/since/predicate reads (console/network/flow tails no longer parse
+  whole logs); doctor report gained a testability seam with five outcome-pinned
+  selftest cases (was a tautology); fake-session coverage for previously untested
+  verb branches in both drivers (uitap 156, webtap 287 checks); pyrightconfig
+  (basic mode) + `NoReturn`/unbound-variable fixes; uitap `dump()` folds rm+dump
+  into one shell invocation; tap coordinate branches extracted to `_tap_at` in
+  both drivers. Receipts/index/notes files are now written owner-only (0600).
+- Repo settings (live, via gh api): private vulnerability reporting enabled
+  (SECURITY.md already directed reporters there), Dependabot alerts + security
+  updates enabled, empty wiki disabled, branch protection on `main` requiring
+  all four selftest checks, repo homepage set to the skills.sh listing.
+
+### Fixed
+- Cross-driver redaction drift verified live and fixed: webtap's malformed-URL
+  fallback leaked `csrf`/`xsrf` values, and reset-path tokens leaked in
+  find/tap argv; both drivers now share one `_redact_url_token` rule, guarded by
+  the parity corpus in CI.
+- A regression from the 0.6.18 monotonic-deadline change: webtap `wait`/
+  `wait-gone` compared `time.time()` against monotonic deadlines (always-true
+  timeout after the first poll); both loops now use `time.monotonic()`
+  consistently, with the previously-green smoke path re-verified.
+- Literal `\uXXXX` escape sequences that leaked into README/POSITIONING/
+  case-study/examples prose in 0.6.18 are replaced with the intended characters.
+- `scripts/bump-version.py` now maintains CHANGELOG compare-link definitions.
+
+### Deferred (explicit)
+- Driver generation from shared fragments (`build_drivers.py`): the parity
+  corpus now guards semantics in CI; generation waves follow once the corpus
+  has pinned adjudicated behavior (see the parity plan in CHANGELOG history).
+- webtap CDP batching of `resolve()`/`dedupe_and_flatten` (describe_match
+  verbose landed; the batch needs its live-browser verification round).
+- Live-emulator Android CI workflow (Tier 2; fake-adb Tier 1 landed), MCP
+  parity spike (needs a device session), iOS (trigger-gated in ROADMAP),
+  social-preview upload (asset committed; endpoint is web-UI only), and the
+  independent case study itself (kit landed; recruitment is the human step).
 
 ## [0.6.18] - 2026-12-13
 
@@ -508,6 +580,59 @@ Keep a Changelog; versioning is semantic.
   and in git history) and the briefs duplicated between reference §5 and §10.
   No functional change; reference bumped to 1.7.1.
 
+<!-- Pre-changelog history: stubs reconstructed from tags when compare
+links were added; detail lives in each compare link, not here. -->
+
+## [0.4.1] - 2026-11-22
+
+### Added
+- docs: remove DSH cockpit, integrate artifact-spec as Stage 0/1 (tag `v0.4.1`; see compare link below).
+
+## [0.4.0] - 2026-11-04
+
+### Added
+- docs: add TAM Cockpit integration and post-build freeze (tag `v0.4.0`; see compare link below).
+
+## [0.3.1] - 2026-10-18
+
+### Added
+- docs: skill 0.3.1 and webtap 0.1.1 release sync (tag `v0.3.1`; see compare link below).
+
+## [0.3.0] - 2026-10-17
+
+### Added
+- chore(webtap): drop the internal feature spec from the repo (tag `v0.3.0`; see compare link below).
+
+## [0.2.2] - 2026-10-16
+
+### Added
+- docs: sync ledger to the case study v0.0.4 and close method gaps (1.3 / 0.2.2) (tag `v0.2.2`; see compare link below).
+
+## [0.2.1] - 2026-10-16
+
+### Added
+- fix: address all 11 review items in the device driver (0.2.1) (tag `v0.2.1`; see compare link below).
+
+## [0.2.0] - 2026-10-16
+
+### Added
+- docs: final drift sweep after the 0.2.0 changes (tag `v0.2.0`; see compare link below).
+
+## [0.1.2] - 2026-10-16
+
+### Added
+- feat: expand the device driver to eight verbs (v0.1.2) (tag `v0.1.2`; see compare link below).
+
+## [0.1.1] - 2026-10-16
+
+### Added
+- chore: bump skill metadata to 0.1.1 (tag `v0.1.1`; see compare link below).
+
+## [0.1.0] - 2026-10-16
+
+### Added
+- docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
+
 ## [0.6.0] - 2026-12-06
 
 First official release of the unified skill under jjjardev.
@@ -545,3 +670,35 @@ First official release of the unified skill under jjjardev.
   raw-coordinate taps report their result; `tap` reuses the shared selector.
 - Repo ownership and authorship consolidated under jjjardev; the prior case
   study was removed.
+
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.18...v0.7.0
+[0.6.18]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.17...v0.6.18
+[0.6.17]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.16...v0.6.17
+[0.6.16]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.15...v0.6.16
+[0.6.15]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.14...v0.6.15
+[0.6.14]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.13...v0.6.14
+[0.6.13]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.12...v0.6.13
+[0.6.12]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.11...v0.6.12
+[0.6.11]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.10...v0.6.11
+[0.6.10]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.9...v0.6.10
+[0.6.9]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.8...v0.6.9
+[0.6.8]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.7...v0.6.8
+[0.6.7]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.6...v0.6.7
+[0.6.6]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.5...v0.6.6
+[0.6.5]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.4...v0.6.5
+[0.6.4]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.4.1...v0.6.0
+[0.4.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.2.2...v0.3.0
+[0.2.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.1.2...v0.2.0
+[0.1.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/jjjardev/the-artifact-method/releases/tag/v0.1.0

@@ -202,7 +202,7 @@ rules, kept.
 ## Gates and evidence (the receipts)
 
 - **Contract gates:** `verify-spec-outputs.sh` PASS at every freeze
-  (85 decisions, sections in order, 88 normative statements traced (the pre-fix verifier missed 2 indented \u00a73.43/\u00a73.44 lines; counted after the verifier fix));
+  (85 decisions, sections in order, 88 normative statements traced (the pre-fix verifier missed 2 indented §3.43/§3.44 lines; counted after the verifier fix));
   `spec-diff.py` amendment-citation checks before each re-freeze — with
   three record/meta decisions (D52 waived trademark gate, D69 attribution
   correction, D81 spike record) cited in the index/open-questions/spike

@@ -1,0 +1,49 @@
+name: Bug report
+description: A driver, checker, or protocol defect with a reproduction. Suspected vulnerabilities belong in Security Advisories, not here.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Suspected vulnerability?** Stop — report privately via
+        [GitHub Security Advisories](https://github.com/jjjarder/the-artifact-method/security/advisories/new)
+        (see SECURITY.md). Never paste real credentials, tokens, or unscrubbed
+        screenshots into an issue; use placeholder values.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - uitap.py (Android driver)
+        - webtap.py (web driver)
+        - gate-check.py / spec-diff.py
+        - verify-spec-outputs.sh / spec trio
+        - Scribe protocol / chat edition
+        - docs / install
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and healthy-install proof
+      description: Skill version, driver version (`uitap 0.3.9` style), Python version, OS + device/browser. Paste your selftest line — it proves a healthy install (e.g. `selftest ok (144 checks)`).
+      placeholder: |
+        skill 0.6.18, webtap 0.2.12, python 3.12.3, linux
+        $ python3 scripts/webtap.py selftest
+        selftest ok (266 checks)
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Exact command or flow JSON (placeholder secrets only), plus expected vs actual output/exit code.
+    validations:
+      required: true
+  - type: checkboxes
+    id: scrub
+    attributes:
+      label: Evidence hygiene
+      options:
+        - label: I scrubbed secrets/PII from everything pasted (receipts, screenshots, logs, state files).

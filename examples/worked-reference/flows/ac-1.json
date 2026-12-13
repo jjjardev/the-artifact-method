@@ -1,0 +1,7 @@
+[
+  {"cmd": "goto", "url": "http://127.0.0.1:8765/"},
+  {"cmd": "wait", "label": "Offline Notes"},
+  {"cmd": "text", "into": "Note text", "value": "buy milk"},
+  {"cmd": "tap", "label": "Add note"},
+  {"cmd": "assert", "label": "buy milk", "text_contains": "buy milk"}
+]

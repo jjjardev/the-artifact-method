@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node index="0" text="Fixture Home" resource-id="com.example.fixture:id/title" class="android.widget.TextView" package="com.example.fixture" clickable="false" enabled="true" focusable="false" focused="false" bounds="[100,100][900,200]"/>
+  <node index="1" text="Loading fixture" resource-id="com.example.fixture:id/loading" class="android.widget.TextView" package="com.example.fixture" clickable="false" enabled="true" focusable="false" focused="false" bounds="[100,300][900,400]"/>
+  <node index="2" text="__TYPED__" content-desc="Title" resource-id="com.example.fixture:id/track_field" class="android.widget.EditText" package="com.example.fixture" clickable="true" enabled="true" focusable="true" focused="false" bounds="[100,800][900,950]"/>
+  <node index="3" text="Save" resource-id="com.example.fixture:id/save_button" class="android.widget.Button" package="com.example.fixture" clickable="true" enabled="true" focusable="true" focused="false" bounds="[100,1000][500,1200]"/>
+</hierarchy>

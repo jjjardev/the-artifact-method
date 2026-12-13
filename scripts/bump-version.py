@@ -108,6 +108,14 @@ def main(argv=None):
             (r"(?m)^Skill version: " + re.escape(old) + r"$",
              "Skill version: {new}", "version line"),
         ]),
+        ("examples/worked-reference/spec/spec.md", [
+            (r"\| Skill version \| " + re.escape(old) + r" \|",
+             "| Skill version | {new} |", "version row"),
+        ]),
+        ("examples/worked-reference/spec/decisions.md", [
+            (r"(?m)^Skill version: " + re.escape(old) + r"$",
+             "Skill version: {new}", "version line"),
+        ]),
         ("README.md", [
             (r"\(v" + re.escape(ref_old) + r"\)", "(v{ref})", "reference version"),
             (r"through v" + re.escape(old) + r"\)", "through v{new})", "self-hosted range"),
@@ -129,10 +137,14 @@ def main(argv=None):
         ("CHANGELOG.md", [
             (r"(?m)^## \[Unreleased\]\n",
              "## [Unreleased]\n\n## [{new}] - {date}\n", "changelog rename"),
+            (r"(?m)^\[Unreleased\]: .*compare/v[\d.]+...HEAD$",
+             "[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v{new}...HEAD\n"
+             "[{new}]: https://github.com/jjjardev/the-artifact-method/compare/v{old}...v{new}",
+             "changelog compare defs"),
         ]),
     ]
 
-    fmt = {"new": new, "ref": ref_new, "date": date_str,
+    fmt = {"new": new, "old": old, "ref": ref_new, "date": date_str,
            "uitap": uitap_v, "webtap": webtap_v}
     planned = {}  # relpath -> new text
     problems = []

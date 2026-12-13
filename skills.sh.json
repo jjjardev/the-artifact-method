@@ -1,0 +1,11 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Spec-driven development",
+      "description": "One skill: forced-choice spec interview, frozen contract, gated build to device/browser acceptance.",
+      "skills": ["the-artifact-method"]
+    }
+  ]
+}

@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""make_release.py: build release assets from a tagged tree in one command.
+
+Usage: make_release.py <X.Y.Z> [--dry-run] [--publish] [--verify-published]
+                       [--from-sweep-log FILE] [--out-dir DIR]
+
+Mechanizes RELEASE.md section 4-5: runs (or parses) the pre-push sweep,
+extracts the stable result lines into evidence/SELFTEST.txt + a
+TEST_NOTES.md skeleton (maintainer TODO rows stay explicit), hashes the
+ATTESTED_FILES set from the *tag archive* (not the worktree) into
+SHA256SUMS, builds the skill zip (PNG/.github excluded) and the evidence
+zip, and drafts release notes from the CHANGELOG section. Without
+--publish it only prints the exact `gh release create` command.
+--verify-published re-downloads the assets and re-checks the chain.
+
+Preflight (exit 2, nothing written): clean tree, tag vX.Y.Z exists and
+points at HEAD, SKILL.md frontmatter version == X.Y.Z, all attested
+files present in the tag. The release *commit* itself is still manual
+(bump-version.py handles the stamps; see RELEASE.md).
+
+Exit codes: 0 ok, 1 sweep/verification failed, 2 usage/preflight error.
+"""
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Attested core set (RELEASE.md §4). Single source of truth: adding a
+# shipped script means adding it here; prompt_sync_check.py asserts every
+# path exists. Paths are relative to the unzipped skill folder.
+ATTESTED_FILES = (
+    "SKILL.md", "The_Artifact_Method.md", "README.md", "CHANGELOG.md",
+    "ROADMAP.md", "POSITIONING.md",
+    "scripts/uitap.py", "scripts/webtap.py", "scripts/gate-check.py",
+    "scripts/spec-diff.py", "scripts/verify-spec-outputs.sh",
+    "scripts/bump-version.py",
+    "references/scribe-protocol.md", "references/target-bridge.md",
+    "assets/stage-0-1-chat.prompt.md", "tests/prompt_sync_check.py",
+)
+
+SWEEP = [
+    ("py_compile", [sys.executable, "-m", "py_compile"] +
+     [str(p) for p in sorted(ROOT.glob("scripts/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("tests/*.py"))]),
+    ("ruff", ["ruff", "check", "scripts", "tests"]),
+    ("uitap selftest", [sys.executable, "scripts/uitap.py", "selftest"]),
+    ("webtap selftest", [sys.executable, "scripts/webtap.py", "selftest"]),
+    ("gate-check selftest", [sys.executable, "scripts/gate-check.py", "selftest"]),
+    ("spec-diff selftest", [sys.executable, "scripts/spec-diff.py", "selftest"]),
+    ("prompt sync", [sys.executable, "tests/prompt_sync_check.py"]),
+    ("parity corpus", [sys.executable, "tests/parity_corpus.py"]),
+    ("ac-runner selftest", [sys.executable, "scripts/ac-runner.py", "selftest"]),
+    ("uitap smoke (fake adb)", [sys.executable, "tests/uitap_smoke.py"]),
+    ("webtap smoke (live)", [sys.executable, "tests/webtap_smoke.py"]),
+    ("worked reference smoke (live)", [sys.executable, "tests/worked_reference_smoke.py"]),
+    ("verifier selftest", ["bash", "scripts/verify-spec-outputs.sh", "selftest"]),
+    ("verify brand/logo-spec", ["bash", "scripts/verify-spec-outputs.sh", "brand/logo-spec"]),
+    ("verify examples/minimal-spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/minimal-spec"]),
+    ("spec-diff brand/logo-spec", [sys.executable, "scripts/spec-diff.py", "brand/logo-spec"]),
+    ("spec-diff examples/minimal-spec", [sys.executable, "scripts/spec-diff.py", "examples/minimal-spec"]),
+]
+
+RESULT_PATTERNS = [
+    ("uitap.py selftest", r"selftest ok \((\d+) checks\)"),
+    ("webtap.py selftest", r"selftest ok \((\d+) checks\)"),
+    ("gate-check.py selftest", r"selftest ok \((\d+) checks\)"),
+    ("spec-diff.py selftest", r"selftest ok \((\d+) checks\)"),
+    ("prompt_sync_check.py", r"prompt sync ok \((\d+) checks\)"),
+    ("parity_corpus.py", r"parity corpus ok \((\d+) checks\)"),
+    ("ac-runner.py selftest", r"selftest ok \((\d+) checks\)"),
+    ("worked_reference_smoke.py (live)", r"worked reference smoke ok .*"),
+    ("verify-spec-outputs.sh selftest", r"verify selftest: (\d+)/(\d+) cases pass"),
+    ("webtap_smoke.py (live)", r"webtap smoke ok .*"),
+    ("verify brand/logo-spec", r"result: PASS"),
+    ("verify examples/minimal-spec", r"result: PASS"),
+    ("spec-diff brand/logo-spec", r"result: PASS .*"),
+    ("spec-diff examples/minimal-spec", r"result: PASS .*"),
+]
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False, **kw)
+
+
+def fail2(msg):
+    print(f"ERROR: {msg}", file=sys.stderr)
+    return 2
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    dry = "--dry-run" in argv
+    publish = "--publish" in argv
+    verify = "--verify-published" in argv
+    sweep_log = None
+    out_dir = None
+    args = list(argv)
+    version = None
+    j = 0
+    while j < len(args):
+        a = args[j]
+        if a == "--from-sweep-log" and j + 1 < len(args):
+            sweep_log = args[j + 1]; j += 2
+        elif a == "--out-dir" and j + 1 < len(args):
+            out_dir = args[j + 1]; j += 2
+        elif a.startswith("--"):
+            j += 1
+        else:
+            version = a; j += 1
+    if version is None or not re.match(r"^\d+\.\d+\.\d+$", version):
+        print("usage: make_release.py <X.Y.Z> [--dry-run] [--publish] "
+              "[--verify-published] [--from-sweep-log FILE] [--out-dir DIR]",
+              file=sys.stderr)
+        return 2
+    tag = f"v{version}"
+    out = Path(out_dir) if out_dir else Path(f"/tmp/opencode/release-{tag}")
+    ev = out / "evidence"
+
+    # --- preflight ---
+    skill_m = re.search(r"(?m)^\s+version:\s*(\d+\.\d+\.\d+)\s*$",
+                        (ROOT / "SKILL.md").read_text(encoding="utf-8"))
+    if not skill_m or skill_m.group(1) != version:
+        return fail2(f"SKILL.md version is {skill_m.group(1) if skill_m else '?'} != {version}")
+    head = run(["git", "rev-parse", "HEAD"]).stdout.strip()
+    tag_commit = run(["git", "rev-parse", f"{tag}^{{commit}}"])
+    if tag_commit.returncode != 0:
+        return fail2(f"tag {tag} does not exist (tag first, then run)")
+    if tag_commit.stdout.strip() != head:
+        return fail2(f"tag {tag} != HEAD ({tag_commit.stdout.strip()[:12]} != {head[:12]})")
+    dirty = run(["git", "status", "--porcelain"]).stdout.strip()
+    if dirty and not dry:
+        return fail2("working tree is dirty; commit the release first")
+
+    print(f"release {tag}: attested {len(ATTESTED_FILES)} files; "
+          f"sweep {'parsed from log' if sweep_log else 'running'}; "
+          f"out {out}{' (dry-run)' if dry else ''}")
+    if dry:
+        for name, cmd in SWEEP:
+            print(f"  would run: {name}: {' '.join(cmd)}")
+        print(f"  would write: {out}/the-artifact-method.zip, "
+              f"{out}/tam-{tag}-test-evidence.zip, {ev}/{{SELFTEST.txt,TEST_NOTES.md,SHA256SUMS}}")
+        print("dry-run: nothing written, nothing run")
+        return 0
+
+    # --- sweep ---
+    log_text = ""
+    if sweep_log:
+        log_text = Path(sweep_log).read_text(encoding="utf-8", errors="ignore")
+    else:
+        ev.mkdir(parents=True, exist_ok=True)
+        chunks = []
+        for name, cmd in SWEEP:
+            proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
+            chunks.append(f"=== {name} (exit {proc.returncode}) ===\n"
+                          f"{proc.stdout}{proc.stderr}")
+            print(f"  {name}: exit {proc.returncode}")
+            if proc.returncode != 0:
+                (ev / "sweep.log").write_text("\n".join(chunks), encoding="utf-8")
+                print(f"ERROR: sweep step failed: {name} (see {ev}/sweep.log)",
+                      file=sys.stderr)
+                return 1
+        log_text = "\n".join(chunks)
+        (ev / "sweep.log").write_text(log_text, encoding="utf-8")
+
+    # --- extract result lines ---
+    lines = [f"release {tag} pre-push sweep - {date.today().isoformat()}"]
+    missing = []
+    for label, pat in RESULT_PATTERNS:
+        m = re.findall(pat, log_text)
+        if not m:
+            missing.append(label)
+        else:
+            lines.append(f"{label}: ok")
+    smoke_m = re.search(r"flow passed: (\d+)/(\d+) steps", log_text)
+    if smoke_m:
+        lines.append(f"webtap smoke flow: {smoke_m.group(1)}/{smoke_m.group(2)} steps")
+    if missing:
+        print(f"ERROR: sweep output missing results for: {', '.join(missing)}",
+              file=sys.stderr)
+        return 1
+
+    # --- hash attested files from the tag archive ---
+    import hashlib
+    import io
+    import tarfile
+    proc = subprocess.run(["git", "archive", "--format=tar", tag], cwd=ROOT,
+                          capture_output=True, check=False)
+    if proc.returncode != 0:
+        return fail2("git archive of tag failed")
+    members = {}
+    with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tar:
+        for name in tar.getnames():
+            members[name] = tar.extractfile(name).read() \
+                if tar.getmember(name).isfile() else b""
+    # git archive without --prefix stores bare paths.
+    sums = []
+    for f in ATTESTED_FILES:
+        data = members.get(f)
+        if data is None:
+            return fail2(f"attested file missing from tag archive: {f}")
+        sums.append(f"{hashlib.sha256(data).hexdigest()}  {f}")
+
+    ev.mkdir(parents=True, exist_ok=True)
+    (ev / "SELFTEST.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (ev / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    notes = [
+        f"# {tag} test notes", "",
+        "Generated skeleton by scripts/make_release.py from the sweep log.",
+        "TODO(maintainer): render/inspect notes and harness artifacts below.", "",
+        "| Check | Result |", "|---|---|",
+    ]
+    for line in lines[1:]:
+        notes.append(f"| {line.split(':')[0]} | {line.split(':', 1)[1].strip() if ':' in line else ''} |")
+    notes += ["", "TODO(maintainer): device/browser notes, rendered inspection, open loops."]
+    (ev / "TEST_NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
+
+    # --- zips ---
+    skill_zip = out / "the-artifact-method.zip"
+    r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
+             f"-o{skill_zip}", tag, "--", ".",
+             ":(exclude)assets/png/**", ":(exclude).github/**",
+             ":(exclude)assets/demo/**"])
+    if r.returncode != 0:
+        return fail2(f"skill zip build failed: {r.stderr.strip()}")
+    with zipfile.ZipFile(skill_zip) as z:
+        names = z.namelist()
+    pngs = [n for n in names if n.endswith(".png")]
+    if pngs:
+        return fail2(f"skill zip contains PNGs (spec D49): {pngs[:3]}")
+    ev_zip = out / f"tam-{tag}-test-evidence.zip"
+    with zipfile.ZipFile(ev_zip, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in ("SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"):
+            z.write(ev / f, f)
+
+    # --- release notes skeleton from CHANGELOG ---
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    m = re.search(rf"(?m)^## \[{re.escape(version)}\] - .*$", changelog)
+    section = ""
+    if m:
+        rest_text = changelog[m.start():]
+        nxt = re.search(r"(?m)^## \[", rest_text[len(rest_text.splitlines()[0]):])
+        section = rest_text[: len(rest_text.splitlines()[0]) + (nxt.start() if nxt else len(rest_text))] \
+            if nxt else rest_text
+    notes_md = out / "release-notes.md"
+    if not notes_md.exists():
+        notes_md.write_text(
+            f"## The Artifact Method {tag}\n\n"
+            f"TODO(maintainer): one-line title paragraph.\n\n"
+            f"{section.strip()}\n\n"
+            "### Install\n```\nnpx skills add jjjardev/the-artifact-method\n```\n"
+            "Requires Node 22.20+ for the latest skills CLI (below that: "
+            "`npx skills@1.5.6 add ...`; below Node 18, upgrade Node first). "
+            "Start a fresh agent session, then say: "
+            "`interview me for a spec: <idea>`.\n\n"
+            "### Assets\n"
+            f"- `the-artifact-method.zip`: the skill folder at this tag "
+            "(logo PNG exports and `.github/` remain in the repo — see spec D49).\n"
+            f"- `tam-{tag}-test-evidence.zip`: selftest output, test notes, SHA256SUMS.\n\n"
+            "### Honest limits\n"
+            "Self-hosting is not independent proof; see CHANGELOG.md.\n",
+            encoding="utf-8")
+    print(f"built: {skill_zip}\nbuilt: {ev_zip}\nnotes: {notes_md}")
+    gh_cmd = (f"gh release create {tag} -R jjjardev/the-artifact-method --verify-tag "
+              f"--title \"{tag} — TODO title\" --notes-file {notes_md} "
+              f"{skill_zip} {ev_zip}")
+    print(f"publish command:\n  {gh_cmd}")
+    if publish:
+        proc = subprocess.run(
+            ["gh", "release", "create", tag, "-R", "jjjardev/the-artifact-method",
+             "--verify-tag", "--title", f"{tag} — TODO title",
+             "--notes-file", str(notes_md), str(skill_zip), str(ev_zip)],
+            cwd=ROOT, capture_output=True, text=True, check=False)
+        print(proc.stdout, proc.stderr, file=sys.stderr if proc.returncode else sys.stdout)
+        if proc.returncode != 0:
+            return 1
+    if verify:
+        vdir = Path(tempfile.mkdtemp(prefix="tam-verify-"))
+        dl = subprocess.run(["gh", "release", "download", tag, "-R",
+                             "jjjardev/the-artifact-method", "--dir", str(vdir),
+                             "--clobber"], capture_output=True, text=True, check=False)
+        if dl.returncode != 0:
+            print(f"ERROR: download failed: {dl.stderr}", file=sys.stderr)
+            return 1
+        import hashlib as _h
+        local = _h.sha256(skill_zip.read_bytes()).hexdigest()
+        remote = _h.sha256((vdir / "the-artifact-method.zip").read_bytes()).hexdigest()
+        if local != remote:
+            print("ERROR: published skill zip differs from local build", file=sys.stderr)
+            return 1
+        print(f"verify: published zip byte-identical ({local[:12]}…); dir {vdir}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

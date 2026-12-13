@@ -1,0 +1,31 @@
+name: Feature request
+description: A new verb, gate, protocol change, or doc surface. Maintainer-cut releases only — please do not bump versions in feature PRs.
+title: "Feature: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Driver verb/flag (uitap, webtap, or both)
+        - Spec tooling (verifier / gate-check / spec-diff / ac-runner)
+        - Scribe protocol / prompts
+        - Docs / examples
+        - Repo / release machinery
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem it solves
+      description: The failure class or friction it removes (Method §7 names), in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Proposed shape
+      description: Smallest acceptable version first. If it is a driver verb, answer the parity question: does the other driver need the twin verb, and with what semantics (see references/target-bridge.md parity table)?
+    validations:
+      required: true

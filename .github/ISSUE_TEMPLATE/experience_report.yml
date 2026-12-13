@@ -1,0 +1,22 @@
+name: Experience report (case study)
+description: You ran TAM on a real project — good, bad, or stalled. This is the independent proof the method owes its readers (README Evidence).
+title: "Experience: "
+labels: ["case-study"]
+body:
+  - type: textarea
+    id: project
+    attributes:
+      label: Project and stages run
+      description: What you built/upgraded, which TAM tiers/stages you ran, artifact type (Android/web/CLI/docs), and where it broke down if it did. Negative and stalled reports are equally valuable — see docs/independent-case-study.md.
+    validations:
+      required: true
+  - type: textarea
+    id: meter
+    attributes:
+      label: Metering (if you captured it)
+      description: Per-stage wall-clock, requests/tokens or spend, final completeness %, defects caught by stage. "Not metered" is an honest answer too.
+  - type: input
+    id: links
+    attributes:
+      label: Public anchors (optional)
+      description: Repo, spec commit, CI run, or release URL — only what you are comfortable making public. No credentials, cookies, or state files, ever.

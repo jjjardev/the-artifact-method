@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/jjjardev/the-artifact-method/security/advisories/new
+    about: Suspected vulnerabilities go through GitHub Security Advisories, never public issues (SECURITY.md).

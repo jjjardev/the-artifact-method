@@ -116,8 +116,9 @@ import sys
 import tempfile
 import time
 import urllib.parse
+from typing import NoReturn
 
-VERSION = "0.2.11"
+VERSION = "0.2.12"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -174,6 +175,25 @@ FLOW_POSITIONAL = {
     "select": ("values",),
     "swipe": ("direction", "coords"),
 }
+
+def _private_open(path, mode="w", encoding="utf-8"):
+    """Open a receipt/notes/index file owner-only (0600) where possible.
+
+    Receipts are release-gating evidence and can carry sensitive context
+    (SECURITY.md); screenshots keep default perms (disclosed). Restriction
+    is best-effort: on OSError the file is written with default perms
+    rather than failing the run. Existing files are chmodded too, since
+    O_CREAT alone does not tighten a pre-existing file's mode."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    except OSError:
+        return open(path, mode, encoding=encoding)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return os.fdopen(fd, mode, encoding=encoding)
+
 
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
@@ -474,7 +494,7 @@ def redact_url(url):
     except ValueError:
         # Malformed URL (e.g. bad IPv6 brackets): never return it verbatim;
         # scrub key=value secrets textually instead (full sensitive list).
-        return re.sub(r"(?i)(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code)=[^&\s;]+",
+        return re.sub(r"(?i)(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|csrf|xsrf|code)=[^&\s;]+",
                       r"\1=REDACTED", str(url))
     query = _redact_pairs(parts.query) if parts.query else parts.query
     # Fragments can carry tokens (#access_token=...), but hash ROUTES must
@@ -619,9 +639,14 @@ def _value_is_secret(canonical):
             or canonical == "expect")  # expect text is masked like typed text
 
 
-def _redact_url_token(token, cmd):
-    if "://" in token or (cmd in ("goto", "url", "title", "http")
-                          and ("?" in token or "#" in token)):
+def _redact_url_token(token, cmd=None):
+    # Unified with uitap.py (parity corpus): absolute URLs, leading-slash
+    # paths (reset-path segments), and query/fragment tokens carrying
+    # key=value or sensitive keys go through redact_url. Plain labels
+    # containing '?'/'#' without '=' are left alone.
+    if "://" in token or token.startswith("/"):
+        return redact_url(token)
+    if ("?" in token or "#" in token) and ("=" in token or SENSITIVE_KEY_RE.search(token)):
         return redact_url(token)
     return token
 
@@ -854,26 +879,83 @@ def append_jsonl(path, obj, max_bytes=ROTATE_BYTES):
         pass
 
 
-def read_jsonl(path, limit=None):
-    entries = []
+def _parse_jsonl_line(raw):
+    line = raw.strip() if isinstance(raw, str) else raw.strip().decode("utf-8", "replace")
+    if not line:
+        return None
     try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    entries.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+        entry = json.loads(line)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    return entry if isinstance(entry, dict) else None
+
+
+def _entry_ts(entry):
+    try:
+        return float(entry.get("ts", 0) or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def read_jsonl(path, limit=None, since_ts=None, predicate=None):
+    """Read JSONL entries in file order.
+
+    With a limit and/or since_ts, scans blocks backwards from EOF and stops
+    at `limit` matching entries (tail-only: a 5 MB log no longer parses in
+    full to show the last 20 lines). Without them, streams forward as
+    before. Bad/blank/non-object lines are skipped either way; `limit`
+    counts valid matching entries, never raw lines.
+    """
+    if limit is not None and limit <= 0:
+        return []
+    if limit is None and since_ts is None and predicate is None:
+        entries = []
+        try:
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    entry = _parse_jsonl_line(line)
+                    if entry is not None:
+                        entries.append(entry)
+        except OSError:
+            return []
+        return entries
+
+    def _matches(entry):
+        if since_ts is not None and _entry_ts(entry) < since_ts:
+            return False
+        return predicate is None or predicate(entry)
+
+    collected = []  # newest first while scanning backwards
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            pos = fh.tell()
+            buf = b""
+            while pos > 0 and (limit is None or len(collected) < limit):
+                step = min(65536, pos)
+                pos -= step
+                fh.seek(pos)
+                buf = fh.read(step) + buf
+                lines = buf.split(b"\n")
+                if pos > 0:
+                    buf = lines[0]
+                    lines = lines[1:]
+                else:
+                    buf = b""
+                for raw in reversed(lines):
+                    entry = _parse_jsonl_line(raw)
+                    if entry is not None and _matches(entry):
+                        collected.append(entry)
+                        if limit is not None and len(collected) >= limit:
+                            break
+            if pos == 0 and buf:
+                entry = _parse_jsonl_line(buf)
+                if entry is not None and _matches(entry):
+                    collected.append(entry)
     except OSError:
         return []
-    if limit is not None:
-        if limit <= 0:
-            return []
-        if len(entries) > limit:
-            entries = entries[-limit:]
-    return entries
+    collected.reverse()
+    return collected
 
 
 def format_ts(ts):
@@ -1165,28 +1247,37 @@ def poll_resolve(s, selector):
         return [], True
 
 
-def describe_match(loc):
+def describe_match(loc, verbose=False):
+    # Each field degrades independently by design (a failed role probe must
+    # not blank a good name/bounds). Failures are silent unless verbose,
+    # where they surface on stderr without changing the returned info.
     info = {"role": "", "name": "", "tag": "", "bounds": None}
+
+    def _note(field, exc):
+        if verbose:
+            print(redact_text(f"describe-match {field} failed: {first_line(exc)}"),
+                  file=sys.stderr)
+
     try:
         info["role"] = loc.evaluate(ROLE_JS)
-    except Exception:
-        pass
+    except Exception as exc:
+        _note("role", exc)
     try:
         info["name"] = redact_text(loc.evaluate(NAME_JS))
-    except Exception:
-        pass
+    except Exception as exc:
+        _note("name", exc)
     try:
         info["tag"] = loc.evaluate("el => el.tagName.toLowerCase()")
-    except Exception:
-        pass
+    except Exception as exc:
+        _note("tag", exc)
     try:
         b = loc.bounding_box()
         if b:
             info["bounds"] = [
                 int(b["x"]), int(b["y"]), int(b["width"]), int(b["height"])
             ]
-    except Exception:
-        pass
+    except Exception as exc:
+        _note("bounds", exc)
     return info
 
 
@@ -1210,7 +1301,7 @@ def wait_visible(s, selector, timeout, interval=0.5):
                         return True
                 except Exception:
                     continue
-        if time.time() >= deadline:
+        if time.monotonic() >= deadline:
             return False
         time.sleep(interval)
 
@@ -1221,16 +1312,21 @@ def wait_hidden(s, selector, timeout, interval=0.5):
         locs, unknown = poll_resolve(s, selector)
         if not unknown:
             visible = False
+            probe_error = False
             for loc in locs:
                 try:
                     if loc.is_visible():
                         visible = True
                         break
                 except Exception:
+                    probe_error = True
                     continue
-            if not visible:
+            # A probe that raised proves nothing: treating it as "gone"
+            # would go green on a page mid-teardown. Unknown state keeps
+            # polling to the deadline (mirrors poll_resolve's contract).
+            if not visible and not probe_error:
                 return True
-        if time.time() >= deadline:
+        if time.monotonic() >= deadline:
             return False
         time.sleep(interval)
 
@@ -1597,7 +1693,7 @@ def write_evidence(s, args, rc, step_dir=None):
             "exit": rc,
             "screenshot": os.path.basename(png_path) if shot_ok else None,
         }
-        with open(os.path.join(root, stem + ".json"), "w", encoding="utf-8") as fh:
+        with _private_open(os.path.join(root, stem + ".json")) as fh:
             json.dump(receipt, fh, ensure_ascii=False, indent=2)
         return stem
     except Exception as exc:
@@ -1820,7 +1916,7 @@ def _warn_inert_coord(args):
         print("warning: selector flags are ignored for coordinate taps", file=sys.stderr)
 
 
-def _raise_action_failure(reason, miss_message):
+def _raise_action_failure(reason, miss_message) -> NoReturn:
     """Fatal browser errors are exit 2 (precondition), actionable-element
     failures are exit 1 misses. Never misclassify the first as the second."""
     if is_fatal_message(reason):
@@ -1828,33 +1924,31 @@ def _raise_action_failure(reason, miss_message):
     raise SelectionMiss(miss_message)
 
 
+def _tap_at(args, s, x, y):
+    """Raw-coordinate tap tail shared by --xy and positional X Y.
+    Callers warn first (_warn_inert_coord); click precedes state_dirty so
+    a failed click never marks state. Dry-run here does not print the
+    selector path's '--expect skipped' warning (preserved asymmetry)."""
+    if args.dry_run:
+        print(f"would tap raw ({x},{y})")
+        return 0
+    s.page.mouse.click(x, y, button=getattr(args, "button", "left"))
+    s.state_dirty = True
+    print(f"tapped raw ({x},{y})")
+    if args.expect:
+        return _expect_visible(s, args)
+    return 0
+
+
 def cmd_tap(args, s):
     timeout_ms = int(s.cfg["timeout_default"] * 1000)
     if args.xy:
         _warn_inert_coord(args)
-        x, y = args.xy
-        if args.dry_run:
-            print(f"would tap raw ({x},{y})")
-            return 0
-        s.page.mouse.click(x, y, button=getattr(args, "button", "left"))
-        s.state_dirty = True
-        print(f"tapped raw ({x},{y})")
-        if args.expect:
-            return _expect_visible(s, args)
-        return 0
+        return _tap_at(args, s, args.xy[0], args.xy[1])
     target = args.target or []
     if len(target) == 2 and all(t.lstrip("-").isdigit() for t in target):
         _warn_inert_coord(args)
-        x, y = int(target[0]), int(target[1])
-        if args.dry_run:
-            print(f"would tap raw ({x},{y})")
-            return 0
-        s.page.mouse.click(x, y, button=getattr(args, "button", "left"))
-        s.state_dirty = True
-        print(f"tapped raw ({x},{y})")
-        if args.expect:
-            return _expect_visible(s, args)
-        return 0
+        return _tap_at(args, s, int(target[0]), int(target[1]))
     if target:
         args.label = " ".join(target)
     _warn_id_label(args)
@@ -2443,22 +2537,40 @@ def cmd_screen(_args, s):
     return 0
 
 
-def _doctor_report(cfg, launch=True):
-    """(lines, ok): python + playwright package + browser binary checks.
-    Companion to selftest: selftest proves the driver logic needs no
-    browser; doctor proves the browser stack is actually installed."""
-    lines = [f"python: {sys.version.split()[0]} ({sys.executable})"]
-    ok = True
-    version = None
+def _playwright_version():
     try:
         import importlib.metadata
-        version = importlib.metadata.version("playwright")
+        return importlib.metadata.version("playwright")
     except Exception:
         try:
             import playwright
-            version = getattr(playwright, "__version__", "installed (version unknown)")
+            return getattr(playwright, "__version__", "installed (version unknown)")
         except Exception:
-            version = None
+            return None
+
+
+def _launch_browser_check(browser_name):
+    """(exe_path_or_None, browser_version_str); raises on launch failure."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser_type = getattr(pw, browser_name)
+        exe = getattr(browser_type, "executable_path", None)
+        browser = browser_type.launch(headless=True)
+        try:
+            version = browser.version
+        finally:
+            browser.close()
+    return exe, version
+
+
+def _doctor_report(cfg, launch=True, _version_fn=None, _launch_fn=None):
+    """(lines, ok): python + playwright package + browser binary checks.
+    Companion to selftest: selftest proves the driver logic needs no
+    browser; doctor proves the browser stack is actually installed.
+    _version_fn/_launch_fn are selftest seams (defaults: real probes)."""
+    lines = [f"python: {sys.version.split()[0]} ({sys.executable})"]
+    ok = True
+    version = (_version_fn or _playwright_version)()
     if version is None:
         lines.append("playwright: MISSING (pip install playwright && playwright install chromium)")
         ok = False
@@ -2468,18 +2580,14 @@ def _doctor_report(cfg, launch=True):
     lines.append(f"browser: {browser_name}")
     if launch and version is not None:
         try:
-            from playwright.sync_api import sync_playwright
-            with sync_playwright() as pw:
-                browser_type = getattr(pw, browser_name)
-                exe = getattr(browser_type, "executable_path", None)
-                if exe:
-                    lines.append(f"browser binary: {exe} "
-                                 f"({'present' if os.path.isfile(exe) else 'MISSING'})")
-                    if not os.path.isfile(exe):
-                        ok = False
-                browser = browser_type.launch(headless=True)
-                lines.append(f"browser launch: ok (version {browser.version})")
-                browser.close()
+            exe, launched_version = (_launch_fn or _launch_browser_check)(browser_name)
+            if exe:
+                if os.path.isfile(exe):
+                    lines.append(f"browser binary: {exe} (present)")
+                else:
+                    lines.append(f"browser binary: {exe} (MISSING)")
+                    ok = False
+            lines.append(f"browser launch: ok (version {launched_version})")
         except Exception as exc:
             lines.append(f"browser launch: FAILED ({first_line(exc)})")
             ok = False
@@ -2491,11 +2599,12 @@ def _doctor_report(cfg, launch=True):
 def cmd_console(args, s):
     if args.lines < 0:
         raise WebtapError("--lines must be >= 0")
-    entries = read_jsonl(s.log_path("console.log"))
-    now = time.time()
-    if args.since is not None:
-        entries = [e for e in entries if now - float(e.get("ts", 0)) <= args.since]
-    entries = entries[-args.lines:] if args.lines > 0 else []
+    if args.lines == 0:
+        print("no console messages recorded")
+        return 0
+    entries = read_jsonl(
+        s.log_path("console.log"), limit=args.lines,
+        since_ts=(time.time() - args.since) if args.since is not None else None)
     if not entries:
         print("no console messages recorded")
         return 0
@@ -2517,14 +2626,14 @@ def request_line(entry):
 def cmd_network(args, s):
     if args.lines < 0:
         raise WebtapError("--lines must be >= 0")
-    entries = read_jsonl(s.log_path("network.log"))
-    now = time.time()
-    if args.since is not None:
-        entries = [e for e in entries if now - float(e.get("ts", 0)) <= args.since]
-    if args.filter:
-        needle = args.filter.lower()
-        entries = [e for e in entries if needle in str(e.get("url", "")).lower()]
-    entries = entries[-args.lines:] if args.lines > 0 else []
+    if args.lines == 0:
+        print("no network requests recorded")
+        return 0
+    entries = read_jsonl(
+        s.log_path("network.log"), limit=args.lines,
+        since_ts=(time.time() - args.since) if args.since is not None else None,
+        predicate=(lambda e: args.filter.lower()
+                   in str(e.get("url", "")).lower()) if args.filter else None)
     if not entries:
         print("no network requests recorded")
         return 0
@@ -2880,7 +2989,7 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, env=None):
         "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
         "steps": index,
     }
-    with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as fh:
+    with _private_open(os.path.join(root, "index.json")) as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
     if payload["failed"]:
         verdict = (
@@ -2913,7 +3022,7 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, env=None):
             f"| {entry['duration_s']} | {entry['dir']}/ | {md_cell(entry.get('error') or '')} |"
         )
     lines.append("")
-    with open(os.path.join(root, "TEST_NOTES.md"), "w", encoding="utf-8") as fh:
+    with _private_open(os.path.join(root, "TEST_NOTES.md")) as fh:
         fh.write("\n".join(lines))
 
 
@@ -2921,8 +3030,7 @@ def _flow_fail(s, root, failed, total, started, flow_file, verdict, env=None):
     """Write the step receipt + flow summary for an early (pre-run) failure."""
     os.makedirs(os.path.join(root, f"step-{failed['step']:02d}"), exist_ok=True)
     try:
-        with open(os.path.join(root, f"step-{failed['step']:02d}", "receipt.json"),
-                  "w", encoding="utf-8") as fh:
+        with _private_open(os.path.join(root, f"step-{failed['step']:02d}", "receipt.json")) as fh:
             json.dump(failed, fh, ensure_ascii=False, indent=2)
     except OSError:
         pass
@@ -2980,16 +3088,16 @@ def cmd_flow(args, s):
         argv = []
         reason = None
         step_args = None
+        _cap = io.StringIO()
         try:
             argv = step_argv(step)
-            _cap = io.StringIO()
             with contextlib.redirect_stderr(_cap):
                 step_args = parser.parse_args(argv)
         except WebtapError as exc:
             reason = redact_text(str(exc))
         except SystemExit:
             reason = _flow_argparse_reason(_cap.getvalue())
-        if reason is None and step_args.cmd == "flow":
+        if reason is None and step_args is not None and step_args.cmd == "flow":
             reason = "nested flow is not supported"
         if reason is None:
             try:
@@ -3085,14 +3193,10 @@ def cmd_flow(args, s):
                     "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
                     "evidence": sorted(os.listdir(step_dir)),
                 }
-                with open(
-                    os.path.join(step_dir, "receipt.json"), "w", encoding="utf-8"
-                ) as fh:
+                with _private_open(os.path.join(step_dir, "receipt.json")) as fh:
                     json.dump(receipt, fh, ensure_ascii=False, indent=2)
-                tail = [
-                    e for e in read_jsonl(s.log_path("console.log"))
-                    if float(e.get("ts", 0)) >= console_start
-                ][-20:]
+                tail = read_jsonl(s.log_path("console.log"), limit=20,
+                                  since_ts=console_start)
                 with open(
                     os.path.join(step_dir, "console-tail.txt"), "w", encoding="utf-8"
                 ) as fh:
@@ -3824,6 +3928,29 @@ def selftest():
         check(len(read_jsonl(path, limit=1)) == 1, "jsonl limit")
         check(read_jsonl(os.path.join(td, "missing.jsonl")) == [], "missing log empty")
 
+    # Tail-only read_jsonl must equal the naive full-parse semantics:
+    # bad/blank lines skipped, ts out of order, since boundary inclusive,
+    # no trailing newline, limit counts valid matches only.
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "tail.jsonl")
+        raw_lines = [
+            '{"ts": 5, "text": "a"}', "not json", "",
+            '{"ts": 1, "text": "b"}', '{"text": "no-ts"}',
+            '{"ts": 9, "text": "c"}', '{"ts": 3, "text": "d"}',
+        ]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(raw_lines))  # no trailing newline, on purpose
+        naive = [json.loads(x) for x in raw_lines
+                 if x.strip() and _parse_jsonl_line(x) is not None]
+        check(read_jsonl(path) == naive, "jsonl full read == naive parse")
+        check(read_jsonl(path, limit=2) == naive[-2:], "jsonl tail limit == naive[-2:]")
+        check(read_jsonl(path, limit=99) == naive, "jsonl tail limit>count == all")
+        check(read_jsonl(path, limit=2, since_ts=3)
+              == [e for e in naive if _entry_ts(e) >= 3][-2:],
+              "jsonl tail since+limit == naive filtered tail")
+        check(read_jsonl(path, predicate=lambda e: e.get("text") == "b")
+              == [e for e in naive if e.get("text") == "b"], "jsonl tail predicate")
+
     check(classify_exception(Exception("Executable doesn't exist at /x")) == 2,
           "fatal launch classified 2")
     check(classify_exception(Exception("Timeout 30000ms exceeded")) == 2,
@@ -4315,6 +4442,43 @@ def selftest():
     finally:
         globals()["resolve"] = _orig_resolve
 
+    # wait_hidden must not go green when every visibility probe raises
+    # (unknown state, not "gone"); describe_match fields degrade
+    # independently and surface failures only under verbose.
+
+    class _RaisingLoc:
+        def is_visible(self):
+            raise RuntimeError("page tearing down")
+
+    _orig_poll = globals()["poll_resolve"]
+    try:
+        globals()["poll_resolve"] = lambda *a, **k: ([_RaisingLoc()], False)
+        check(wait_hidden(None, _wsel, 0.25, 0.05) is False,
+              "wait-gone stays red when visibility probes raise")
+    finally:
+        globals()["poll_resolve"] = _orig_poll
+
+    class _PartialLoc:
+        def evaluate(self, js):
+            if "explicit" in js:  # ROLE_JS only
+                raise RuntimeError("role probe down")
+            return "btn" if "tagName" in js else "Save"
+
+        def bounding_box(self):
+            return {"x": 1, "y": 2, "width": 3, "height": 4}
+
+    _perr = io.StringIO()
+    with contextlib.redirect_stderr(_perr):
+        _pinfo = describe_match(_PartialLoc(), verbose=True)
+    check(_pinfo["name"] == "Save" and _pinfo["tag"] == "btn"
+          and _pinfo["bounds"] == [1, 2, 3, 4] and _pinfo["role"] == "",
+          "describe_match fields degrade independently")
+    check("describe-match role failed" in _perr.getvalue(),
+          "describe_match verbose surfaces field failure")
+    with contextlib.redirect_stderr(io.StringIO()):
+        _pinfo2 = describe_match(_PartialLoc())
+    check(_pinfo2 == _pinfo, "describe_match silent by default (same info)")
+
     class _FakeLoc:
         def evaluate(self, _js):
             raise RuntimeError("no name available")
@@ -4375,9 +4539,129 @@ def selftest():
         check(os.path.islink(os.path.join(td, "latest-flow"))
               and os.readlink(os.path.join(td, "latest-flow")) == "flow-x",
               "latest-flow symlink points at the run")
-    _dl, _dok = _doctor_report({"browser": "chromium"}, launch=False)
-    check(any(l.startswith("python:") for l in _dl) and isinstance(_dok, bool),
-          "doctor report structure (launch=False)")
+        import stat as _stat2
+        _priv_path = os.path.join(td, "flow-x", "receipt.json")
+        with _private_open(_priv_path) as _fh:
+            _fh.write("{}")
+        check(_stat2.S_IMODE(os.stat(_priv_path).st_mode) & 0o077 == 0,
+              "receipt writer is owner-only (0600)")
+    _dl, _dok = _doctor_report({"browser": "chromium"}, launch=False,
+                               _version_fn=lambda: None, _launch_fn=lambda b: (None, "x"))
+    check(_dok is False and any("playwright: MISSING" in l for l in _dl),
+          "doctor reports missing playwright as not-ok")
+    _dl, _dok = _doctor_report({"browser": "chromium"},
+                               _version_fn=lambda: "1.64.0",
+                               _launch_fn=lambda b: ("/bin/true", "1.64.0"))
+    check(_dok is True and any("browser launch: ok" in l for l in _dl)
+          and any("(present)" in l for l in _dl), "doctor healthy launch is ok")
+    _dl, _dok = _doctor_report({"browser": "chromium"},
+                               _version_fn=lambda: "1.64.0",
+                               _launch_fn=lambda b: (_ for _ in ()).throw(RuntimeError("boom")))
+    check(_dok is False and any("browser launch: FAILED (boom)" in l for l in _dl),
+          "doctor launch failure is not-ok")
+    _dl, _dok = _doctor_report({"browser": "chromium"},
+                               _version_fn=lambda: "1.64.0",
+                               _launch_fn=lambda b: ("/nonexistent/chromium", "1.64.0"))
+    check(_dok is False and any("browser binary:" in l and "MISSING" in l for l in _dl),
+          "doctor missing browser binary is not-ok")
+    _dl, _dok = _doctor_report({"browser": "chromium"}, launch=False,
+                               _version_fn=lambda: "1.64.0",
+                               _launch_fn=lambda b: (_ for _ in ()).throw(RuntimeError("unused")))
+    check(_dok is True and not any("browser launch:" in l for l in _dl),
+          "doctor launch=False skips launch and stays ok")
+
+    # Fake-session verb coverage: clear/key/screen/console/network bodies.
+    class _CovKB:
+        def __init__(self):
+            self.presses = []
+
+        def press(self, key):
+            self.presses.append(key)
+
+    class _CovPage:
+        viewport_size = {"width": 390, "height": 844}
+
+        def __init__(self):
+            self.keyboard = _CovKB()
+
+        def evaluate(self, js, *a):
+            return 2 if "devicePixelRatio" in str(js) else True
+
+    class _CovLoc:
+        def __init__(self):
+            self.filled = []
+
+        def fill(self, value):
+            self.filled.append(value)
+
+        def evaluate(self, js):
+            return "textbox" if "type" in str(js) else "Sample"
+
+        def bounding_box(self):
+            return None
+
+    class _CovSession:
+        def __init__(self, td):
+            self.cfg = {"browser": "chromium", "verbose": False}
+            self.page = _CovPage()
+            self.log = Logger(None)
+            self.state_dirty = False
+            self.last_match = None
+            self._td = td
+
+        def log_path(self, name):
+            return os.path.join(self._td, name)
+
+    with tempfile.TemporaryDirectory() as _covtd:
+        _covs = _CovSession(_covtd)
+        _orig_resolve2 = globals()["resolve"]
+        try:
+            _cloc = _CovLoc()
+            globals()["resolve"] = lambda *a, **k: [_cloc]
+            with contextlib.redirect_stdout(io.StringIO()):
+                _crc = cmd_clear(build_parser().parse_args(["clear", "--into", "Name"]), _covs)
+            check(_crc == 0 and _cloc.filled == [""] and _covs.state_dirty,
+                  "cmd_clear --into fills empty and marks state")
+            with contextlib.redirect_stdout(io.StringIO()):
+                _krc = cmd_key(build_parser().parse_args(["key", "Enter"]), _covs)
+            check(_krc == 0 and _covs.page.keyboard.presses[-1] == "Enter",
+                  "cmd_key presses normalized key")
+            _before = len(_covs.page.keyboard.presses)
+            try:
+                cmd_key(build_parser().parse_args(["key", "not a key"]), _covs)
+                check(False, "cmd_key bad key raises")
+            except WebtapError:
+                check(len(_covs.page.keyboard.presses) == _before,
+                      "cmd_key bad key presses nothing")
+            _sout = io.StringIO()
+            with contextlib.redirect_stdout(_sout):
+                _src4 = cmd_screen(build_parser().parse_args(["screen"]), _covs)
+            check(_src4 == 0 and "viewport 390x844" in _sout.getvalue()
+                  and "dpr=2" in _sout.getvalue(), "cmd_screen prints viewport+dpr")
+            append_jsonl(os.path.join(_covtd, "console.log"),
+                         {"ts": time.time(), "level": "log", "text": "token=abc123 done"})
+            _cout = io.StringIO()
+            with contextlib.redirect_stdout(_cout):
+                _ccrc = cmd_console(build_parser().parse_args(["console"]), _covs)
+            check(_ccrc == 0 and "abc123" not in _cout.getvalue()
+                  and "REDACTED" in _cout.getvalue(), "cmd_console redacts logged secrets")
+            _cout2 = io.StringIO()
+            with contextlib.redirect_stdout(_cout2):
+                _ccrc2 = cmd_console(build_parser().parse_args(["console", "--lines", "0"]),
+                                     _covs)
+            check(_ccrc2 == 0 and "no console messages" in _cout2.getvalue(),
+                  "cmd_console --lines 0 prints none")
+            append_jsonl(os.path.join(_covtd, "network.log"),
+                         {"ts": time.time(), "method": "GET", "url": "http://x/api/users",
+                          "status": 200, "ms": 5})
+            _nout = io.StringIO()
+            with contextlib.redirect_stdout(_nout):
+                _nrc = cmd_network(build_parser().parse_args(
+                    ["network", "--filter", "api/"]), _covs)
+            check(_nrc == 0 and "/api/users" in _nout.getvalue(),
+                  "cmd_network filter matches url")
+        finally:
+            globals()["resolve"] = _orig_resolve2
 
     class _R3Loc:
         def __init__(self):

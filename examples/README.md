@@ -8,9 +8,13 @@ GitHub release — see [`docs/case-study-monofile.md`](../docs/case-study-monofi
 The entries below are illustrative teaching examples; Monofile is the
 evidence.
 
+## worked-reference/ — a complete tiny TAM run
+
+[`worked-reference/`](worked-reference/README.md): frozen spec trio + a real single-file app + one acceptance flow per AC, walkable end-to-end (verifier/spec-diff PASS, `ac-runner coverage` 3/3, live flows PASS via `tests/worked_reference_smoke.py`). Teaching example with synthetic data — illustrative, like minimal-spec below.
+
 ## minimal-spec/ — a tiny filled Stage 0/1 trio
 
-[`minimal-spec/`](minimal-spec/spec.md) \u00b7 first-minutes walkthrough:
+[`minimal-spec/`](minimal-spec/spec.md) · first-minutes walkthrough:
 [`round1-excerpt.md`](round1-excerpt.md)
 
 A deliberately minimal, **synthetic** example of the three Stage 0/1 outputs

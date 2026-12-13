@@ -1,0 +1,9 @@
+{
+  "tool": "ac-mapping/1",
+  "driver": "webtap",
+  "cases": [
+    {"ac": "AC-1", "kind": "flow", "flow": "../flows/ac-1.json"},
+    {"ac": "AC-2", "kind": "flow", "flow": "../flows/ac-2.json"},
+    {"ac": "AC-3", "kind": "flow", "flow": "../flows/ac-3.json"}
+  ]
+}

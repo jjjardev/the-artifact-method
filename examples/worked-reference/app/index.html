@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Offline Notes</title></head>
+<body>
+<h1>Offline Notes</h1>
+<label>Note text <input id="note-input" type="text"></label>
+<button id="add-btn" type="button">Add note</button>
+<ul id="notes"></ul>
+<script>
+(function () {
+  var KEY = "tam-notes";
+  function load() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(KEY) || "[]");
+      return Array.isArray(parsed) ? parsed.filter(function (n) { return typeof n === "string"; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  var notes = load();
+  function save() { localStorage.setItem(KEY, JSON.stringify(notes)); }
+  function render() {
+    var ul = document.getElementById("notes");
+    ul.innerHTML = "";
+    notes.forEach(function (text, i) {
+      var li = document.createElement("li");
+      var span = document.createElement("span");
+      span.textContent = text;
+      li.appendChild(span);
+      li.appendChild(document.createTextNode(" "));
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Delete note";
+      btn.addEventListener("click", function () {
+        notes.splice(i, 1);
+        save();
+        render();
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+  document.getElementById("add-btn").addEventListener("click", function () {
+    var input = document.getElementById("note-input");
+    var value = input.value.trim();
+    if (!value) return;
+    notes.push(value);
+    input.value = "";
+    save();
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

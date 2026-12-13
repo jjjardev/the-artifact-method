@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.6.18
+  version: 0.7.0
   author: jjjardev
 ---
 
@@ -232,6 +232,12 @@ flags, agents read `<driver> --help`.
 - `references/question-taxonomy.md` — read before composing the first batch.
 - `references/expert-defaults.md` — read before Round 1.
 - `references/spec-template.md` — read at drafting time.
+- `references/security-axis.md` — sustained security practice; load for the
+  Stage 4 security lens when the project touches credentials, files,
+  network/auth, untrusted content, signing, or supply chain.
+- `scripts/ac-runner.py` — Stage 7 AC coverage/execution: maps spec §7
+  acceptance criteria to flows (or manual/waived) and runs them with
+  evidence verification.
 - `assets/stage-0-1-chat.prompt.md` — no-install Stage 0/1 chat edition.
 - `scripts/verify-spec-outputs.sh <spec-dir>` — structural check of the three
   outputs (prose normative statements outside the checked forms are the

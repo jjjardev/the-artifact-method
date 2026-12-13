@@ -8,13 +8,17 @@ python3 -m pip install "ruff==0.17.6" "playwright==1.64.0"
 python3 -m playwright install chromium   # only for the live smoke fixture
 ruff check scripts tests
 python3 -m py_compile scripts/*.py tests/*.py
-python3 scripts/uitap.py selftest        # expect: selftest ok (144 checks)
-python3 scripts/webtap.py selftest       # expect: selftest ok (266 checks)
+python3 scripts/uitap.py selftest        # expect: selftest ok (156 checks)
+python3 scripts/webtap.py selftest       # expect: selftest ok (287 checks)
 python3 scripts/gate-check.py selftest   # expect: selftest ok (33 checks)
 python3 scripts/spec-diff.py selftest    # expect: selftest ok (56 checks)
-python3 tests/prompt_sync_check.py       # expect: prompt sync ok (49 checks)
-bash scripts/verify-spec-outputs.sh selftest   # expect: 18/18 cases pass
+python3 scripts/ac-runner.py selftest    # expect: selftest ok (11 checks)
+python3 tests/prompt_sync_check.py       # expect: prompt sync ok (54 checks)
+python3 tests/parity_corpus.py           # expect: parity corpus ok (62 checks)
+python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
+bash scripts/verify-spec-outputs.sh selftest   # expect: 19/19 cases pass
 python3 tests/webtap_smoke.py            # live Chromium; needs Playwright
+python3 tests/worked_reference_smoke.py  # live Chromium; needs Playwright
 ```
 
 Notes:
@@ -32,3 +36,9 @@ Notes:
 
 Response is best-effort from a solo maintainer; small, receipt-backed PRs
 (command output attached) move fastest.
+
+Conduct: be concrete and kind; never post real credentials, tokens, cookies,
+or state files as evidence (placeholder values only); the maintainer may
+close threads that cannot be acted on. There is deliberately no standalone
+code-of-conduct file while this remains a solo-maintainer project — revisit
+if volume outgrows solo triage.

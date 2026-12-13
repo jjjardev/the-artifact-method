@@ -1,0 +1,29 @@
+{
+  "tool": "make_demos/1",
+  "assets": {
+    "demo-round1.gif": {
+      "bytes": 22087,
+      "sha256": "e9351d1cf85d0a48e5068920d439cc538ba5e82a64a1939ffee9bf6ee083488a"
+    },
+    "demo-doctor.gif": {
+      "bytes": 19460,
+      "sha256": "6b35be8d371399790aecb6b322ac3fd8bb25d5b360d2c6c2d4a65e884866216f"
+    },
+    "demo-webtap.gif": {
+      "bytes": 10319,
+      "sha256": "c0a8213e115f58c940e9e6501fc26973a051ac3afcfa9245a3e89ba46c662cd9"
+    },
+    "demo-evidence.png": {
+      "bytes": 20224,
+      "sha256": "0c739f635afb1b093b9d2c9c71c23bbc78b83f37778790bf4603de0b49895fc4"
+    },
+    "monofile-library.png": {
+      "bytes": 128485,
+      "sha256": "7e40925b11aef9256fc855ed30dd0b57fe824092587dd815043746be1a7788db"
+    },
+    "monofile-builder.png": {
+      "bytes": 270527,
+      "sha256": "e20a82918411269ca5b80d5f6ee4bba3e98089f0a6ab15bc19ec1edf6954e424"
+    }
+  }
+}
