@@ -1,12 +1,14 @@
 # Examples
 
-## Real project: Monofile
+## Real project: Monofile and CubbiFile
 
-For a complete, real run of the pipeline — frozen spec (rev 9, 85 decisions),
-spike gate, swarm findings, amendments, device acceptance, and signed
-GitHub release — see [`docs/case-study-monofile.md`](../docs/case-study-monofile.md).
-The entries below are illustrative teaching examples; Monofile is the
-evidence.
+For complete, real runs of the pipeline — frozen spec, spike gate, swarm
+findings, amendments, device acceptance, and signed GitHub release — see
+[`docs/case-study-monofile.md`](../docs/case-study-monofile.md) and its
+successor [`docs/case-study-cubbifile.md`](../docs/case-study-cubbifile.md)
+(rebrand, brownfield fix round, legacy app transfer, public v1.0.0 release).
+The entries below are illustrative teaching examples; Monofile and CubbiFile
+are the evidence.
 
 ## worked-reference/ — a complete tiny TAM run
 

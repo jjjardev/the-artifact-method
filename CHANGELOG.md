@@ -19,6 +19,13 @@ bumps carried consolidation-era additions.)
 
 ## [Unreleased]
 
+### Added
+- `docs/case-study-cubbifile.md`: follow-up separate-project case study for
+  CubbiFile (Monofile's successor) — full-wipeout rebrand, brownfield
+  hardening fixes, 12 transferred apps, frozen spec revision 28, and public
+  GitHub v1.0.0 release; README/SKILL/POSITIONING/reference updated to cite
+  it and the archived Monofile repository.
+
 ## [0.7.2] - 2026-12-13
 
 ### Fixed

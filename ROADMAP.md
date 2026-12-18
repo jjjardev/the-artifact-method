@@ -25,6 +25,11 @@ from repetition (`The_Artifact_Method.md` §13).
   a `tam-spec/1` manifest (`references/spec-schema.json` describes the shape —
   verifier-consumes-schema validation itself remains open).
 
+- **CubbiFile follow-up case study** (2026-12-19). Monofile was archived and
+  rebranded as CubbiFile (new app id, same logo); `docs/case-study-cubbifile.md`
+  records the brownfield fix round, 12 legacy-export transfers, frozen spec
+  revision 28, and public v1.0.0 GitHub release. Same author, not independent.
+
 - **First separate-project public case study: Monofile** (2026-12-13).
   End-to-end TAM run on a real Flutter/Android product — frozen spec rev 9
   (85 decisions), spike gate, five amendment rows, device acceptance, signed

@@ -12,8 +12,9 @@ and not a fit yet for security-critical work.
 
 **Claim:** TAM is an evidence-first method, used on jjjardev's projects. Its
 core premise (a clear enough contract makes implementation a commodity) is
-stated, not proven; the first public separate-project case study (Monofile,
-see `docs/case-study-monofile.md`) documents one full run, and independent
+stated, not proven; the public separate-project case studies (Monofile,
+see `docs/case-study-monofile.md`, and its successor CubbiFile,
+`docs/case-study-cubbifile.md`) document full runs, and independent
 validation is still owed. It sits in the
 spec-anchored layer of spec-driven development: the spec is the source of truth
 that guides and gates the work, while code stays the artifact. It is a skill you

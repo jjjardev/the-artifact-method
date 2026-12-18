@@ -26,7 +26,7 @@ a fit for security-critical work.
 
 > **Not for:** teams, security-critical work, or discovery-first products.
 > **Today:** Android is driver-tested; web is driver-level only; iOS untested.
-> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](docs/case-study-monofile.md)); no independent metered study yet.
+> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](docs/case-study-monofile.md)) and its successor CubbiFile ([docs/case-study-cubbifile.md](docs/case-study-cubbifile.md)); no independent metered study yet.
 > **Cost:** one evening of your time plus your agent host's subscription/API
 > (the skill itself is MIT).
 
@@ -220,7 +220,7 @@ locally.
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](docs/case-study-monofile.md) (Monofile built end-to-end with TAM), and [`docs/independent-case-study.md`](docs/independent-case-study.md) (participant kit for the independent study still owed) |
+| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](docs/case-study-monofile.md) (Monofile built end-to-end with TAM), [`docs/case-study-cubbifile.md`](docs/case-study-cubbifile.md) (CubbiFile rebrand, hardening and public 1.0.0 release), and [`docs/independent-case-study.md`](docs/independent-case-study.md) (participant kit for the independent study still owed) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/worked-reference/` | A complete tiny TAM run: frozen trio + single-file app + per-AC flows (walkable end-to-end) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
@@ -330,11 +330,11 @@ them with evidence verification — see
 <img src="assets/demo/demo-evidence.png" alt="Flow evidence composite: step screenshot showing Deleted beside receipt fields (cmd, exit 0, screenshot) and a TEST_NOTES verdict line" width="720">
 
 <table><tr>
-<td><img src="assets/demo/monofile-library.png" alt="Monofile on Android: library of installed single-file apps, captured during TAM device acceptance" width="200"></td>
-<td><img src="assets/demo/monofile-builder.png" alt="Monofile Builder prompt kit on Android, captured during TAM device acceptance" width="200"></td>
+<td><img src="assets/demo/cubbifile-library.png" alt="CubbiFile on Android: library of installed single-file apps, captured during TAM device acceptance" width="200"></td>
+<td><img src="assets/demo/cubbifile-weather.png" alt="Hinigaran Daily Weather running in CubbiFile with restored saved data and live weather, captured during TAM device acceptance" width="200"></td>
 </tr></table>
 
-<em>Monofile (separate project, same author — not independent validation) on a real Android device, accepted with `uitap.py`. See the case study below.</em>
+<em>CubbiFile — successor to Monofile — (separate project, same author — not independent validation) on a real Android device, accepted with `uitap.py`. See the case studies below.</em>
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
@@ -343,14 +343,19 @@ self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.
 
-The first separate-project public case study is now written up in
+The first separate-project public case study is written up in
 [docs/case-study-monofile.md](docs/case-study-monofile.md): Monofile
 (Flutter/Android; frozen spec rev 9, 85 decisions) taken from interview
 to a signed GitHub release (`v1.0.0`) — spike-gated Python runtime,
 five recorded amendment rows, swarm findings, and device-evidence
-acceptance, with honest open loops. It is still author-run, not
-independent validation; [§14](The_Artifact_Method.md) of `The_Artifact_Method.md` holds the
-anchors. Ran a separate project end-to-end with TAM and metered it?
+acceptance, with honest open loops. Its successor **CubbiFile**
+([docs/case-study-cubbifile.md](docs/case-study-cubbifile.md)) carries the
+same contract forward through a full-wipeout identity rebrand, brownfield
+crash/hardening fixes, migration of 12 real apps from Monofile, a frozen
+revision 28 spec, a new release keystore, and a public GitHub `v1.0.0`
+release with HTML/Python/hybrid acceptance on the same TECNO KL6. Both are
+still author-run, not independent validation;
+[§14](The_Artifact_Method.md) of `The_Artifact_Method.md` holds the anchors. Ran a separate project end-to-end with TAM and metered it?
 Issues and PRs are welcome — an independent case is the proof this
 method still owes its readers (participant kit:
 [`docs/independent-case-study.md`](docs/independent-case-study.md)).

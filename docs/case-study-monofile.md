@@ -1,3 +1,10 @@
+> **Update (2026-12-19):** Monofile has been archived and rebranded as
+> **CubbiFile** (new application identity `com.jjjardev.cubbifile`, same
+> logo/icon/splash per owner direction; public release `v1.0.0` at
+> https://github.com/jjjardev/CubbiFile). See the follow-up case study:
+> [docs/case-study-cubbifile.md](case-study-cubbifile.md). This document
+> remains the historical record of the original Monofile v1.0.0 run.
+
 # Case study: Monofile, built end-to-end with TAM
 
 Monofile is the first separate-project public case study for The Artifact

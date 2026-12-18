@@ -23,8 +23,9 @@ code ships production-grade software by owning four things exclusively:
 Core premise: **a clear enough contract makes implementation a commodity.** The
 human's value concentrates at stage boundaries and gates, not in writing code.
 TAM has been used in practice on projects for jjjardev — including Monofile,
-the first separate-project public case study (`docs/case-study-monofile.md`);
-a fully independent, metered case study is still owed (§14 of the reference).
+the first separate-project public case study (`docs/case-study-monofile.md`),
+and its successor CubbiFile (`docs/case-study-cubbifile.md`); a fully
+independent, metered case study is still owed (§14 of the reference).
 
 **Reference, not required reading:** `The_Artifact_Method.md`, next to this
 file, is the full method document, written for the human Artifact Author:
