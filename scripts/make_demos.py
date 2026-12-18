@@ -8,7 +8,7 @@ Phase 1 (no device needed):
   D02 headed-flow screenshot stitch (real webtap flow, ffmpeg palette),
   D03 evidence composite PNG (step screenshot + receipt/selftest panel),
   D04 terminal proof GIF (live doctor/selftest/smoke lines),
-  D05 Monofile phone stills copied from the Monofile repo (same author,
+  D05 CubbiFile phone stills copied from the CubbiFile repo (same author,
       metadata stripped; the anime-grid still is deliberately not reused).
 --check enforces byte caps, verifies MANIFEST.json hashes/sizes, GIF
 frame counts, embed references, and byte-level leakage (host paths,
@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "demo"
-MONOFILE_SHOTS = ROOT.parent / "Monofile" / "docs" / "screenshots"
+CUBBIFILE_SHOTS = ROOT.parent / "CubbiFile" / "docs" / "screenshots"
 DEMO_PAGE = """<!doctype html><html><body>
 <h1>Expenses</h1>
 <ul><li><span>Groceries</span> <button id="del">Delete expense</button></li></ul>
@@ -61,14 +61,14 @@ DEMO_FLOW_TMPL = [
 
 CAPS = {"demo-round1.gif": 2_000_000, "demo-webtap.gif": 3_000_000,
         "demo-evidence.png": 500_000, "demo-doctor.gif": 2_000_000,
-        "monofile-library.png": 300_000, "monofile-builder.png": 300_000}
+        "cubbifile-library.png": 500_000, "cubbifile-weather.png": 500_000}
 EMBEDS = {
     "demo-round1.gif": ("README.md", "Context completeness: 38%"),
     "demo-webtap.gif": ("README.md", "confirm"),
     "demo-evidence.png": ("README.md", "TEST_NOTES"),
     "demo-doctor.gif": ("docs/quickstart.md", "selftest ok"),
-    "monofile-library.png": ("README.md", "Monofile"),
-    "monofile-builder.png": ("README.md", "Monofile"),
+    "cubbifile-library.png": ("README.md", "CubbiFile"),
+    "cubbifile-weather.png": ("README.md", "CubbiFile"),
 }
 
 
@@ -292,12 +292,12 @@ def build(out_dir):
         made.append("demo-webtap.gif")
         evidence_composite(shots[-1], root / "step-06", out_dir / "demo-evidence.png")
         made.append("demo-evidence.png")
-    # D05 Monofile stills (copy + strip metadata; anime grid deliberately excluded).
-    for src_name, dst_name in (("library.png", "monofile-library.png"),
-                               ("builder.png", "monofile-builder.png")):
-        src = MONOFILE_SHOTS / src_name
+    # D05 CubbiFile stills (copy + strip metadata; running weather capture included).
+    for src_name, dst_name in (("library.png", "cubbifile-library.png"),
+                               ("running-weather.png", "cubbifile-weather.png")):
+        src = CUBBIFILE_SHOTS / src_name
         if not src.is_file():
-            raise RuntimeError(f"Monofile still missing: {src}")
+            raise RuntimeError(f"CubbiFile still missing: {src}")
         strip_copy(src, out_dir / dst_name)
         made.append(dst_name)
     manifest = {"tool": "make_demos/1", "assets": {}}

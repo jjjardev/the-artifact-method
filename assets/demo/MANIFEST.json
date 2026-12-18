@@ -17,13 +17,13 @@
       "bytes": 20637,
       "sha256": "f8ceb67a61e08dbf8d18edba070e85eae4946af26f711c7257d709170b22b865"
     },
-    "monofile-library.png": {
-      "bytes": 97402,
-      "sha256": "5a01163121e3c8725d13cb13c76a6f6a7a340db3c2d4d9353233c7c6edaa1e34"
+    "cubbifile-library.png": {
+      "bytes": 370831,
+      "sha256": "0e752c487aa8d69b9fdda38fb1a8bca9ff66a8178334d310de13a85036c46044"
     },
-    "monofile-builder.png": {
-      "bytes": 208888,
-      "sha256": "7d53fa8f863130f1d1cf9b6ae51ba2658d3581afce08b20dcd37139fa508bbe7"
+    "cubbifile-weather.png": {
+      "bytes": 459020,
+      "sha256": "076c468036ddedb4bb66904edc6a6df0dea74d07132aeb2be9ebf05395b60ee4"
     }
   }
 }
