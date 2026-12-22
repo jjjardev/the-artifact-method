@@ -31,6 +31,7 @@ would mask later ACs. Treat flow files as executable code (SECURITY.md).
 
 Exit codes: 0 pass (all ACs accounted; run: no FAIL/ERROR/UNMAPPED),
 1 coverage/execution failure, 2 usage/IO/schema error.
+A run with zero executed flows reports PASS-DECLARED, never a bare PASS.
 """
 import hashlib
 import json
@@ -361,6 +362,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                         "evidence": evidence, "error": error})
     bad = [r for r in results if r["verdict"] in ("FAIL", "ERROR", "UNMAPPED")]
     verdict = "PASS" if not bad else "FAIL"
+    executed = sum(1 for r in results if r["verdict"] in ("PASS", "FAIL", "ERROR"))
     npass = sum(1 for r in results if r["verdict"] == "PASS")
     nother = sum(1 for r in results if r["verdict"] in ("MANUAL", "WAIVED"))
     lines = ["| AC | Verdict | Driver / flow | Steps | Evidence | Error |",
@@ -369,13 +371,17 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
         flow = r["flow"] or "-"
         lines.append(f"| {r['ac']} | {r['verdict']} | {driver} {flow} | {r['steps'] or '-'} "
                      f"| {r['evidence'] or '-'} | {r['error'] or '-'} |")
-    suffix = f" ({npass} pass, {nother} manual/waived of {len(results)})"
+    # A PASS with zero executed flows is a declared-only result (every AC
+    # manual or waived): say so, never print a bare PASS.
+    label = "PASS-DECLARED" if verdict == "PASS" and executed == 0 else verdict
+    suffix = (f" ({npass} pass, {nother} manual/waived, {executed} executed "
+              f"of {len(results)})")
     payload = {"tool": "ac-runner/1", "mode": "run", "driver": driver,
                "results": results,
                "summary": {"pass": npass, "manual_or_waived": nother,
-                           "bad": [r["ac"] for r in bad]},
+                           "executed": executed, "bad": [r["ac"] for r in bad]},
                "verdict": verdict}
-    return _emit(payload, as_json, lines, verdict + suffix)
+    return _emit(payload, as_json, lines, label + suffix)
 
 
 def selftest():
@@ -502,6 +508,22 @@ def selftest():
         with contextlib.redirect_stdout(out):
             rc_u2 = coverage(spec_dir, mpath, {"AC-2"}, False, True, out)
         expect(rc_u2 == 0, "coverage allow-unmapped passes")
+        # run: declared-only (no flow executed) never prints a bare PASS
+        mapping4 = {"tool": "ac-mapping/1", "driver": "webtap", "cases": [
+            {"ac": "AC-1", "kind": "manual", "reason": "human beta gate"},
+            {"ac": "AC-2", "kind": "waived", "waiver_decision": "D1", "reason": "deferred"}]}
+        with open(mpath, "w", encoding="utf-8") as fh:
+            json.dump(mapping4, fh)
+        outs = []
+        for as_json in (True, False):
+            outs.append(io.StringIO())
+            with contextlib.redirect_stdout(outs[-1]):
+                rc_d = run_cases(spec_dir, mpath, fake, [], 30, set(), None, as_json)
+        expect(rc_d == 0 and json.loads(outs[0].getvalue())["summary"]["executed"] == 0,
+               "run: declared-only summary counts zero executed")
+        expect("PASS-DECLARED" in outs[1].getvalue()
+               and "result: PASS " not in outs[1].getvalue(),
+               "run: zero executed prints PASS-DECLARED, not a bare PASS")
         # Schema errors exit 2 (unknown AC in mapping)
         mapping3 = {"tool": "ac-mapping/1", "driver": "webtap", "cases": [
             {"ac": "AC-9", "kind": "manual", "reason": "x"}]}

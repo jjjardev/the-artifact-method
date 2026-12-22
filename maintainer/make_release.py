@@ -6,9 +6,9 @@ Usage: make_release.py <X.Y.Z> [--dry-run] [--publish] [--verify-published]
 
 Mechanizes RELEASE.md section 4-5: runs (or parses) the pre-push sweep,
 extracts the stable result lines into evidence/SELFTEST.txt + a
-TEST_NOTES.md skeleton (maintainer TODO rows stay explicit), hashes the
-ATTESTED_FILES set from the *tag archive* (not the worktree) into
-SHA256SUMS, builds the skill zip (PNG/.github excluded) and the evidence
+TEST_NOTES.md skeleton (maintainer TODO rows stay explicit), hashes every
+shipped file from the *tag archive* (not the worktree) into
+SHA256SUMS, builds the curated skill zip and the evidence
 zip, and drafts release notes from the CHANGELOG section. Without
 --publish it only prints the exact `gh release create` command.
 --verify-published re-downloads the assets and re-checks the chain.
@@ -32,25 +32,38 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Attested core set (RELEASE.md §4). Single source of truth: adding a
-# shipped script means adding it here; prompt_sync_check.py asserts every
-# path exists. Paths are relative to the unzipped skill folder.
+# Required core set, relative to the unzipped skill folder. Every entry must
+# exist in the tag and in the curated install zip; prompt_sync_check.py
+# asserts that. SHA256SUMS itself covers every file the zip ships (a full
+# manifest, re-verified by download in --verify-published).
 ATTESTED_FILES = (
-    "SKILL.md", "The_Artifact_Method.md", "README.md", "CHANGELOG.md",
-    "ROADMAP.md", "POSITIONING.md",
+    "SKILL.md", "The_Artifact_Method.md", "README.md", "SECURITY.md",
     "scripts/uitap.py", "scripts/webtap.py", "scripts/gate-check.py",
     "scripts/ac-runner.py",
     "scripts/spec-diff.py", "scripts/verify-spec-outputs.sh",
-    "scripts/bump-version.py",
     "references/scribe-protocol.md", "references/target-bridge.md",
-    "assets/stage-0-1-chat.prompt.md", "tests/prompt_sync_check.py",
+    "assets/stage-0-1-chat.prompt.md",
+)
+
+# Repo-only surfaces excluded from the install zip (the skill payload is
+# curated; D7/D8 of the repo spec). RELEASE.md points here as the source.
+EXCLUDES = (
+    ":(exclude)assets/png/**", ":(exclude).github/**", ":(exclude)assets/demo/**",
+    ":(exclude)assets/social-preview.png", ":(exclude)brand/**", ":(exclude)spec/**",
+    ":(exclude)tests/**", ":(exclude)maintainer/**", ":(exclude)CHANGELOG.md",
+    ":(exclude)ROADMAP.md", ":(exclude)POSITIONING.md", ":(exclude)RELEASE.md",
+    ":(exclude)CONTRIBUTING.md", ":(exclude)docs/case-study-monofile.md",
+    ":(exclude)docs/case-study-cubbifile.md",
+    ":(exclude)docs/independent-case-study.md", ":(exclude)ruff.toml",
+    ":(exclude)skills.sh.json", ":(exclude).gitignore",
 )
 
 SWEEP = [
     ("py_compile", [sys.executable, "-m", "py_compile"] +
      [str(p) for p in sorted(ROOT.glob("scripts/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("maintainer/*.py"))] +
      [str(p) for p in sorted(ROOT.glob("tests/*.py"))]),
-    ("ruff", ["ruff", "check", "scripts", "tests"]),
+    ("ruff", ["ruff", "check", "scripts", "maintainer", "tests"]),
     ("uitap selftest", [sys.executable, "scripts/uitap.py", "selftest"]),
     ("webtap selftest", [sys.executable, "scripts/webtap.py", "selftest"]),
     ("gate-check selftest", [sys.executable, "scripts/gate-check.py", "selftest"]),
@@ -64,11 +77,13 @@ SWEEP = [
     ("verifier selftest", ["bash", "scripts/verify-spec-outputs.sh", "selftest"]),
     ("verify brand/logo-spec", ["bash", "scripts/verify-spec-outputs.sh", "brand/logo-spec"]),
     ("verify examples/minimal-spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/minimal-spec"]),
+    ("verify spec/", ["bash", "scripts/verify-spec-outputs.sh", "spec"]),
     ("spec-diff brand/logo-spec", [sys.executable, "scripts/spec-diff.py", "brand/logo-spec"]),
     ("spec-diff examples/minimal-spec", [sys.executable, "scripts/spec-diff.py", "examples/minimal-spec"]),
+    ("spec-diff spec/", [sys.executable, "scripts/spec-diff.py", "spec"]),
     ("verify examples/worked-reference/spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/worked-reference/spec"]),
     ("spec-diff examples/worked-reference/spec", [sys.executable, "scripts/spec-diff.py", "examples/worked-reference/spec"]),
-    ("demo assets check", [sys.executable, "scripts/make_demos.py", "--check"]),
+    ("demo assets check", [sys.executable, "maintainer/make_demos.py", "--check"]),
 ]
 
 RESULT_PATTERNS = [
@@ -84,8 +99,10 @@ RESULT_PATTERNS = [
     ("webtap_smoke.py (live)", r"webtap smoke ok .*"),
     ("verify brand/logo-spec", r"result: PASS"),
     ("verify examples/minimal-spec", r"result: PASS"),
+    ("verify spec/", r"result: PASS"),
     ("spec-diff brand/logo-spec", r"result: PASS .*"),
     ("spec-diff examples/minimal-spec", r"result: PASS .*"),
+    ("spec-diff spec/", r"result: PASS .*"),
     ("verify examples/worked-reference/spec", r"result: PASS"),
     ("spec-diff examples/worked-reference/spec", r"result: PASS .*"),
     ("demo assets check", r"demo check ok .*"),
@@ -168,7 +185,7 @@ def main(argv=None):
     if dirty and not dry:
         return fail2("working tree is dirty; commit the release first")
 
-    print(f"release {tag}: attested {len(ATTESTED_FILES)} files; "
+    print(f"release {tag}: core {len(ATTESTED_FILES)} files; "
           f"sweep {'parsed from log' if sweep_log else 'running'}; "
           f"out {out}{' (dry-run)' if dry else ''}")
     if dry:
@@ -218,7 +235,23 @@ def main(argv=None):
               file=sys.stderr)
         return 1
 
-    # --- hash attested files from the tag archive ---
+    # --- skill zip (curated install payload) ---
+    skill_zip = out / "the-artifact-method.zip"
+    r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
+             f"-o{skill_zip}", tag, "--", ".", *EXCLUDES])
+    if r.returncode != 0:
+        return fail2(f"skill zip build failed: {r.stderr.strip()}")
+    with zipfile.ZipFile(skill_zip) as z:
+        shipped = sorted(n[len("the-artifact-method/"):] for n in z.namelist()
+                         if not n.endswith("/"))
+    pngs = [n for n in shipped if n.endswith(".png")]
+    if pngs:
+        return fail2(f"skill zip contains PNGs (spec D49): {pngs[:3]}")
+    missing_core = [f for f in ATTESTED_FILES if f not in shipped]
+    if missing_core:
+        return fail2(f"required core file missing from the install zip: {missing_core}")
+
+    # --- hash every shipped file from the tag archive (full manifest) ---
     import hashlib
     import io
     import tarfile
@@ -233,10 +266,10 @@ def main(argv=None):
                 if tar.getmember(name).isfile() else b""
     # git archive without --prefix stores bare paths.
     sums = []
-    for f in ATTESTED_FILES:
+    for f in shipped:
         data = members.get(f)
         if data is None:
-            return fail2(f"attested file missing from tag archive: {f}")
+            return fail2(f"shipped file missing from tag archive: {f}")
         sums.append(f"{hashlib.sha256(data).hexdigest()}  {f}")
 
     ev.mkdir(parents=True, exist_ok=True)
@@ -244,7 +277,7 @@ def main(argv=None):
     (ev / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
     notes = [
         f"# {tag} test notes", "",
-        "Generated skeleton by scripts/make_release.py from the sweep log.",
+        "Generated skeleton by maintainer/make_release.py from the sweep log.",
         "TODO(maintainer): render/inspect notes and harness artifacts below.", "",
         "| Check | Result |", "|---|---|",
     ]
@@ -253,19 +286,6 @@ def main(argv=None):
     notes += ["", "TODO(maintainer): device/browser notes, rendered inspection, open loops."]
     (ev / "TEST_NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
 
-    # --- zips ---
-    skill_zip = out / "the-artifact-method.zip"
-    r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
-             f"-o{skill_zip}", tag, "--", ".",
-             ":(exclude)assets/png/**", ":(exclude).github/**",
-             ":(exclude)assets/demo/**", ":(exclude)assets/social-preview.png"])
-    if r.returncode != 0:
-        return fail2(f"skill zip build failed: {r.stderr.strip()}")
-    with zipfile.ZipFile(skill_zip) as z:
-        names = z.namelist()
-    pngs = [n for n in names if n.endswith(".png")]
-    if pngs:
-        return fail2(f"skill zip contains PNGs (spec D49): {pngs[:3]}")
     ev_zip = out / f"tam-{tag}-test-evidence.zip"
     with zipfile.ZipFile(ev_zip, "w", zipfile.ZIP_DEFLATED) as z:
         for f in ("SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"):
@@ -292,8 +312,9 @@ def main(argv=None):
             "Start a fresh agent session, then say: "
             "`interview me for a spec: <idea>`.\n\n"
             "### Assets\n"
-            f"- `the-artifact-method.zip`: the skill folder at this tag "
-            "(logo PNG exports and `.github/` remain in the repo — see spec D49).\n"
+            f"- `the-artifact-method.zip`: the curated skill folder at this tag "
+            "(repo-only surfaces stay in the repo: brand/, spec/, case studies, "
+            "tests/, maintainer tooling, demo and logo PNG assets, `.github/`).\n"
             f"- `tam-{tag}-test-evidence.zip`: selftest output, test notes, SHA256SUMS.\n\n"
             "### Honest limits\n"
             "Self-hosting is not independent proof; see CHANGELOG.md.\n",

@@ -1,9 +1,8 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 1.8.2
-**Date:** 2026-12-13
-**Tooling:** skill 0.7.2 (uitap.py 0.3.11, webtap.py 0.2.13), Stage 0/1 interview built in
+**Version:** 0.8.0
+**Date:** 2026-12-22
 **Practice:** used on jjjardev's projects; the separate-project public case studies (Monofile, `docs/case-study-monofile.md`, and its successor CubbiFile, `docs/case-study-cubbifile.md`) are published — an independent, fully metered one is still owed
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -311,8 +310,8 @@ framework-agnostic). Both paths are intended to be interchangeable; equivalence 
 yet been re-verified end-to-end (the MCP path remains unexercised, §13).
 
 Web targets bind the same stage to `scripts/webtap.py`, a Playwright driver
-with the shared contract (one file, exit codes 0/1/2, browser-free selftest,
-287 checks): storage-state session, `flow` runner, explicit `--dialog
+with the shared contract (one file, exit codes 0/1/2, browser-free selftest):
+storage-state session, `flow` runner, explicit `--dialog
 accept` for `confirm()`-gated submits, and a raw `http` verb for status-level
 checks (e.g. a CSRF-less POST expecting 419) — full contract in
 `references/target-bridge.md`. Exercised at driver level against a local
@@ -633,16 +632,14 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0` through `v0.7.2` (GitHub releases with the skill zip
+- Releases: `v0.6.0` through `v0.8.0` (GitHub releases with the skill zip
   and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
   source; this ledger keeps only the anchors below).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.7.2` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.8.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
-- Tools: `uitap.py` 0.3.11 and `webtap.py` 0.2.13 plus `gate-check.py` and
-  `spec-diff.py` (selftest checks: 156, 287, 33, 56 respectively at v0.7.2;
-  ac-runner 11 checks, parity corpus 76 checks, prompt-sync 60 checks,
-  verifier selftest 19 cases);
-  the Stage 0/1 verifier passes on a frozen spec.
+- Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
+  `ac-runner.py` (run each tool's `selftest` for its checks); the Stage 0/1
+  verifier passes on a frozen spec.
 - Process: several read-only swarm rounds (audit: correctness, documentation;
   design: information architecture, tooling UX, positioning), each followed by
   a fix loop and gated commits.

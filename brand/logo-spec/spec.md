@@ -165,3 +165,5 @@ Production sequence (each step gated by the spec, not by taste alone):
 
 - OQ-1 (D7): Does the Oracle approve the selected triple-arrow execution and wordmark lockup, or redirect again? — blocks FROZEN; waived by D46 at freeze
 - OQ-2 (D8): Where does the mark get integrated first (README header, repo social preview, skills.sh avatar)? — blocks the integration step only; waived by D46 at freeze
+- OQ-3 (D30): Palette direction at freeze (taste; superseded by D41) — waived by D46 at freeze
+- OQ-4 (D31): Personality at freeze (taste; superseded by D44) — waived by D46 at freeze

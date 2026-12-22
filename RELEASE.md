@@ -3,7 +3,7 @@
 The established ceremony, codified. One pass per release; do not improvise
 steps. `X.Y.Z` is the new skill version.
 
-§1 is scripted: `python3 scripts/bump-version.py X.Y.Z --dry-run` first,
+§1 is scripted: `python3 maintainer/bump-version.py X.Y.Z --dry-run` first,
 then without `--dry-run` (it aborts if any expected stamp is missing and
 writes nothing; driver `VERSION`s are read live, so bump those first if a
 driver changed). The list below remains the spec the script implements —
@@ -33,7 +33,7 @@ the sweep instead of shipping.
 
 ## 2. Pre-push sweep
 
-The sweep's single source of truth is `SWEEP` in `scripts/make_release.py`
+The sweep's single source of truth is `SWEEP` in `maintainer/make_release.py`
 (run it with `--dry-run` to print the list; CI mirrors it). In full:
 
 ```sh
@@ -56,14 +56,10 @@ scripts/verify-spec-outputs.sh examples/worked-reference/spec
 python3 scripts/spec-diff.py brand/logo-spec
 python3 scripts/spec-diff.py examples/minimal-spec
 python3 scripts/spec-diff.py examples/worked-reference/spec
-python3 scripts/make_demos.py --check
+python3 maintainer/make_demos.py --check
 git add -A                               # stage first: the sweep must see untracked files too
 git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}"  # expect nothing
 ```
-
-Update the selftest counts in `The_Artifact_Method.md`'s fact ledger (and the
-present-tense check count in its §5 Stage 6b driver paragraph) to the actual
-numbers output above before committing.
 
 ## 3. Commit, tag, push
 
@@ -83,25 +79,18 @@ mkdir -p /tmp/opencode/release-vX.Y.Z/evidence
 - `evidence/SELFTEST.txt` — date line + one line per tool/verifier result
 - `evidence/TEST_NOTES.md` — results table (incl. the live smoke fixture and
   any rendered-inspection notes), "device-free" honesty line if applicable
-- `evidence/SHA256SUMS` — over the attested set in
-  `scripts/make_release.py` (`ATTESTED_FILES`, the single source; that
+- `evidence/SHA256SUMS` — a full manifest of every file the install zip
+  ships, produced by `maintainer/make_release.py` (the single source; that
   script builds both zips and prints the publish command — use it:
-  `python3 scripts/make_release.py X.Y.Z [--publish] [--verify-published]`)
-  (core subset by design — the attested set, not a full zip manifest)
+  `python3 maintainer/make_release.py X.Y.Z [--publish] [--verify-published]`).
+  `ATTESTED_FILES` there is the required core subset that must be present.
 - Evidence zip: `(cd evidence && zip ../tam-vX.Y.Z-test-evidence.zip SELFTEST.txt TEST_NOTES.md SHA256SUMS)`
-- Skill zip — **PNG exports, `.github/`, `assets/demo/`, and
-  `assets/social-preview.png` excluded** (logo spec D49 for the PNGs; demo
-  assets and the social preview are repo/marketing surfaces, not skill
-  payload; `SECURITY.md` ships in the zip). `make_release.py` builds it and
-  asserts zero PNGs; the manual equivalent:
-
-```sh
-git archive --format=zip --prefix=the-artifact-method/ \
-  -o /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip vX.Y.Z \
-  -- . ':(exclude)assets/png/**' ':(exclude).github/**' \
-     ':(exclude)assets/demo/**' ':(exclude)assets/social-preview.png'
-unzip -l /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip | grep -c png   # expect 0
-```
+- Skill zip: curated by the `EXCLUDES` list in `maintainer/make_release.py`
+  (repo-only surfaces: brand/, spec/, case studies, tests/, maintainer
+  tooling, demo and logo PNG assets, social preview, `.github/`). The script
+  builds it and asserts zero PNGs; for a manual fallback, mirror its
+  `EXCLUDES` into the `git archive` command (do not keep a second copy here
+  to drift).
 
 ## 5. Publish + integrity chain
 

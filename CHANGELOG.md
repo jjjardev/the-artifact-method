@@ -10,12 +10,12 @@ invalidate a frozen spec or break an existing flow bumps minor — e.g.
 `0.6.x → 0.7.0` — and is called out in the release notes); **patch** bumps are
 fixes only: bug fixes, docs corrections, security guidance, and
 behavior-preserving refactors — if a change adds a user-facing verb, flag, or
-surface, it is a minor bump, not a patch. Driver scripts (`uitap.py`,
-`webtap.py`) carry their own versions and follow the same rule independently.
-At `1.0.0` this collapses to standard SemVer. Specs record the exact skill
-version they were frozen under, so pin installs to a tagged release rather
-than tracking latest. (The v0.6.x series predates this paragraph; its patch
-bumps carried consolidation-era additions.)
+surface, it is a minor bump, not a patch. One version line covers the skill,
+the reference, and both drivers (they print the same number). At `1.0.0` this
+collapses to standard SemVer. Specs record the exact skill version they were
+frozen under, so pin installs to a tagged release rather than tracking latest.
+(The v0.6.x series predates this paragraph; its patch bumps carried
+consolidation-era additions.)
 
 ## [Unreleased]
 
@@ -25,6 +25,8 @@ bumps carried consolidation-era additions.)
   hardening fixes, 12 transferred apps, frozen spec revision 28, and public
   GitHub v1.0.0 release; README/SKILL/POSITIONING/reference updated to cite
   it and the archived Monofile repository.
+
+## [0.8.0] - 2026-12-22
 
 ## [0.7.2] - 2026-12-13
 
@@ -720,7 +722,8 @@ First official release of the unified skill under jjjardev.
 - Repo ownership and authorship consolidated under jjjardev; the prior case
   study was removed.
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.6.18...v0.7.0

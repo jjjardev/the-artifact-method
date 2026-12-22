@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://www.skills.sh/jjjardev/the-artifact-method"><img src="https://skills.sh/b/jjjardev/the-artifact-method" alt="skills.sh"></a></p>
 
-<p align="center"><img src="assets/demo/demo-round1.gif" alt="Animated terminal: answering forced-choice Round 1 questions (1-default 2-default 3A 4a) and receiving DELEGATED/DECIDED decisions with Context completeness: 38%" width="720"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/main/assets/demo/demo-round1.gif" alt="Animated terminal: answering forced-choice Round 1 questions (1-default 2-default 3A 4a) and receiving DELEGATED/DECIDED decisions with Context completeness: 38%" width="720"></p>
 <p align="center"><em>Reenactment of the illustrative Round 1 excerpt (<a href="examples/round1-excerpt.md">examples/round1-excerpt.md</a>) — forced choice, expert defaults, completeness meter.</em></p>
 
 The Artifact Method is a development pipeline for shipping real software
@@ -26,7 +26,7 @@ a fit for security-critical work.
 
 > **Not for:** teams, security-critical work, or discovery-first products.
 > **Today:** Android is driver-tested; web is driver-level only; iOS untested.
-> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](docs/case-study-monofile.md)) and its successor CubbiFile ([docs/case-study-cubbifile.md](docs/case-study-cubbifile.md)); no independent metered study yet.
+> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-monofile.md)) and its successor CubbiFile ([docs/case-study-cubbifile.md](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-cubbifile.md)); no independent metered study yet.
 > **Cost:** one evening of your time plus your agent host's subscription/API
 > (the skill itself is MIT).
 
@@ -86,7 +86,7 @@ Most projects should live in tiers 1–2; go to 3–4 only when you will ship an
 can gate it. (Times are rough first-run estimates, not metered — [§11](The_Artifact_Method.md) of the
 reference has the capture template.)
 
-How it compares (full version in [POSITIONING.md](POSITIONING.md)):
+How it compares (full version in [POSITIONING.md](https://github.com/jjjardev/the-artifact-method/blob/main/POSITIONING.md)):
 
 | Tool | Stops at | TAM adds | You keep |
 |---|---|---|---|
@@ -220,7 +220,7 @@ locally.
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](docs/case-study-monofile.md) (Monofile built end-to-end with TAM), [`docs/case-study-cubbifile.md`](docs/case-study-cubbifile.md) (CubbiFile rebrand, hardening and public 1.0.0 release), and [`docs/independent-case-study.md`](docs/independent-case-study.md) (participant kit for the independent study still owed) |
+| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-monofile.md) (Monofile built end-to-end with TAM), [`docs/case-study-cubbifile.md`](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-cubbifile.md) (CubbiFile rebrand, hardening and public 1.0.0 release), and [`docs/independent-case-study.md`](https://github.com/jjjardev/the-artifact-method/blob/main/docs/independent-case-study.md) (participant kit for the independent study still owed) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/worked-reference/` | A complete tiny TAM run: frozen trio + single-file app + per-AC flows (walkable end-to-end) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
@@ -230,8 +230,8 @@ locally.
 | `brand/logo-spec/` | The logo's own frozen TAM spec trio |
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files (also `--emit-manifest` for the `tam-spec/1` shape in `references/spec-schema.json`) |
 | `scripts/ac-runner.py` | Stage 7 acceptance runner: AC manifest/coverage/run with evidence verification |
-| `scripts/bump-version.py` | Mechanizes the RELEASE.md §1 version-stamp edits (`--dry-run` first) |
-| `scripts/make_release.py` / `scripts/make_demos.py` | One-command release assets from the tag / regenerates `assets/demo/` |
+| `maintainer/bump-version.py` | Mechanizes the RELEASE.md §1 version-stamp edits (`--dry-run` first) |
+| `maintainer/make_release.py` / `maintainer/make_demos.py` | One-command release assets from the tag / regenerates `assets/demo/` |
 | `CONTRIBUTING.md` | Contributor on-ramp: the local sweep CI runs |
 | `scripts/gate-check.py` | Refuses auto-accept when no independent gate covers a finding's class |
 | `scripts/spec-diff.py` | Checks a spec amendment against its decision log before re-freeze |
@@ -310,41 +310,38 @@ Black-box acceptance drivers share one contract (single file, exit codes
 - Committed live fixture: `tests/webtap_smoke.py` (stdlib server + real
   Chromium flow: dialog scoping, http 419/200/302, hash-route handling).
 
-<img src="assets/demo/demo-webtap.gif" alt="Browser on a localhost page: webtap taps Delete expense, a confirm prompt appears, Confirm delete is tapped, and Deleted appears" width="720">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/main/assets/demo/demo-webtap.gif" alt="Browser on a localhost page: webtap taps Delete expense, a confirm prompt appears, Confirm delete is tapped, and Deleted appears" width="720">
 
 <em>Localhost demo flow (confirm-gated delete) driven by `webtap.py flow` — driver-level proof, not a shipped web product. Per-step screenshots stitch into the loop; the real receipts live in the evidence bundle.</em>
 
 Same verb names, some different semantics (`wait` presence vs visibility,
 `scroll-to`, `--id`): see the parity table in `references/target-bridge.md`.
 A healthy driver install proves itself target-free: `python3 scripts/webtap.py
-selftest` prints `selftest ok (287 checks)` and `scripts/uitap.py selftest`
-prints `selftest ok (156 checks)` (counts at skill v0.7.2; exact numbers are
-pinned in `The_Artifact_Method.md` §14 and enforced by
-`tests/prompt_sync_check.py`). `scripts/ac-runner.py` then maps each spec
+selftest` and `scripts/uitap.py selftest` print `selftest ok`. `scripts/ac-runner.py` then maps each spec
 acceptance criterion to a flow (or a declared manual/waived outcome) and runs
 them with evidence verification — see
 [`examples/worked-reference/`](examples/worked-reference/README.md).
 
 ## Evidence
 
-<img src="assets/demo/demo-evidence.png" alt="Flow evidence composite: step screenshot showing Deleted beside receipt fields (cmd, exit 0, screenshot) and a TEST_NOTES verdict line" width="720">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/main/assets/demo/demo-evidence.png" alt="Flow evidence composite: step screenshot showing Deleted beside receipt fields (cmd, exit 0, screenshot) and a TEST_NOTES verdict line" width="720">
 
 <table><tr>
-<td><img src="assets/demo/cubbifile-library.png" alt="CubbiFile on Android: library of installed single-file apps, captured during TAM device acceptance" width="200"></td>
-<td><img src="assets/demo/cubbifile-weather.png" alt="Hinigaran Daily Weather running in CubbiFile with restored saved data and live weather, captured during TAM device acceptance" width="200"></td>
+<td><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/main/assets/demo/cubbifile-library.png" alt="CubbiFile on Android: library of installed single-file apps, captured during TAM device acceptance" width="200"></td>
+<td><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/main/assets/demo/cubbifile-weather.png" alt="Hinigaran Daily Weather running in CubbiFile with restored saved data and live weather, captured during TAM device acceptance" width="200"></td>
 </tr></table>
 
 <em>CubbiFile — successor to Monofile — (separate project, same author — not independent validation) on a real Android device, accepted with `uitap.py`. See the case studies below.</em>
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.7.2). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.8.0). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.
 
 The first separate-project public case study is written up in
-[docs/case-study-monofile.md](docs/case-study-monofile.md): Monofile
+[docs/case-study-monofile.md](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-monofile.md): Monofile
 (Flutter/Android; frozen spec rev 9, 85 decisions) taken from interview
 to a signed GitHub release (`v1.0.0`) — spike-gated Python runtime,
 five recorded amendment rows, swarm findings, and device-evidence
@@ -358,7 +355,7 @@ still author-run, not independent validation;
 [§14](The_Artifact_Method.md) of `The_Artifact_Method.md` holds the anchors. Ran a separate project end-to-end with TAM and metered it?
 Issues and PRs are welcome — an independent case is the proof this
 method still owes its readers (participant kit:
-[`docs/independent-case-study.md`](docs/independent-case-study.md)).
+[`docs/independent-case-study.md`](https://github.com/jjjardev/the-artifact-method/blob/main/docs/independent-case-study.md)).
 
 ## Support
 
