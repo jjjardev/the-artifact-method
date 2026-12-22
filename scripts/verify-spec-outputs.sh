@@ -144,6 +144,19 @@ with tempfile.TemporaryDirectory() as td:
              and "spec-schema" in _eproc2.stderr)
     print(f"{'ok' if _eok2 else 'FAIL'}: emit-manifest refuses a schema violation")
     fails += 0 if _eok2 else 1
+    # Default spec dir: `--emit-manifest FILE` alone reads ./spec.
+    _droot = Path(td) / "default-root"
+    (_droot / "spec").mkdir(parents=True)
+    for _name, _content in (("decisions.md", _dec), ("spec.md", _spec),
+                            ("open-questions.md", _oq)):
+        (_droot / "spec" / _name).write_text(_content, encoding="utf-8")
+    _mpath3 = Path(td) / "manifest3.json"
+    _eproc3 = subprocess.run(
+        ["bash", os.path.abspath(script), "--emit-manifest", str(_mpath3)],
+        capture_output=True, text=True, cwd=str(_droot))
+    _eok3 = _eproc3.returncode == 0 and _mpath3.is_file()
+    print(f"{'ok' if _eok3 else 'FAIL'}: emit-manifest works with the default spec dir")
+    fails += 0 if _eok3 else 1
     for name, (dec, spec, oq), want in CASES:
         case_dir = Path(td) / name.replace(" ", "_")
         case_dir.mkdir()
@@ -158,25 +171,28 @@ with tempfile.TemporaryDirectory() as td:
         ok = rc == want and (want == 0 or "FAIL:" in proc.stdout)
         print(f"{'ok' if ok else 'FAIL'}: {name} (exit {rc}, want {want})")
         fails += 0 if ok else 1
-print(f"verify selftest: {len(CASES) + 2 - fails}/{len(CASES) + 2} cases pass")
+print(f"verify selftest: {len(CASES) + 3 - fails}/{len(CASES) + 3} cases pass")
 sys.exit(1 if fails else 0)
 PY
     ;;
+  --emit-manifest)
+    ;;  # parsed below (with or without a spec dir)
   -*)
     echo "usage: verify-spec-outputs.sh [spec-dir]" >&2
     exit 2
     ;;
 esac
 if [ "$#" -eq 3 ] && [ "$2" = "--emit-manifest" ]; then
-  emit_file="$3"
+  dir="$1"; emit_file="$3"
+elif [ "$#" -eq 2 ] && [ "$1" = "--emit-manifest" ]; then
+  dir="spec"; emit_file="$2"
 elif [ "$#" -le 1 ]; then
-  emit_file=""
+  dir="${1:-spec}"; emit_file=""
 else
   echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]" >&2; exit 2
 fi
-
-dir="${1:-spec}"
 script_dir="$(cd "$(dirname "$0")" && pwd -P)"
+
 # TAM_SPEC_SCHEMA is a test seam (selftest points it at a deliberately
 # unsatisfiable schema to prove enforcement); production uses the bundled one.
 schema="${TAM_SPEC_SCHEMA:-$script_dir/../references/spec-schema.json}"

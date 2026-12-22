@@ -62,11 +62,14 @@ git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"]
 
 ## 3. Commit, tag, push
 
+Push `main` first, then the tag - never both in one command (a rejected branch push can still land the tag).
+
 ```sh
 git add -A
 git commit -m "release: vX.Y.Z" -m "<what changed>"
 git tag -a vX.Y.Z -m "The Artifact Method vX.Y.Z — <one line>"
-git push origin main && git push origin vX.Y.Z
+git push origin main
+git push origin vX.Y.Z
 ```
 
 ## 4. Build assets in /tmp/opencode/release-vX.Y.Z/

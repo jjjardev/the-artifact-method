@@ -3,9 +3,9 @@
 Project: The Artifact Method (the-artifact-method repo)
 Started: 2026-12-22
 Skill version: 0.8.0 (amendment target)
-Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22
+Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
 Status: FROZEN
-Decisions: 38 total, 0 OPEN
+Decisions: 47 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -45,3 +45,12 @@ Decisions: 38 total, 0 OPEN
 - D36 [DECIDED] Release discipline: this amendment targets v0.8.0, work stops at each phase gate for the Oracle, and nothing is pushed unless the Oracle asks. — source: work order 2026-12-22, Invariants and Reporting
 - D37 [DECIDED] Frozen spec trios (examples/minimal-spec, examples/worked-reference/spec, brand/logo-spec) keep the Skill version stamp they were frozen under; bump-version.py and prompt_sync_check.py stop re-stamping or pinning them, and only a deliberate amendment touching a trio updates its stamp. — source: Freeze Law (The_Artifact_Method.md §6) and work order 2026-12-22 item 0.1
 - D38 [DECIDED] The cold spec review is a subagent loop, not a single pass: after each revision round the same cold-context reviewer re-checks every finding (addressed, partially, not) and hunts new ones, repeating until no blocker or major remains (default cap 3 review rounds; the Oracle may extend or freeze with recorded reasons), with minors and nits deferrable by recorded reason; the Oracle still freezes. — source: Oracle direction 2026-12-22 during the outbound-agent review run
+- D39 [DECIDED] Review roles are named explicitly: the FIRST pass is cold (fresh context), and disposition rounds reuse the SAME reviewer session, which remembers its findings. — source: discovery ledger R-01, promoted 2026-12-22
+- D40 [DECIDED] A blocker finding MUST name the AC or spec statement it breaks; otherwise it is at most a major. — source: discovery ledger R-03, promoted 2026-12-22
+- D41 [DECIDED] The review findings and their dispositions are saved as a file next to the spec (non-normative) and the freeze references it. — source: discovery ledger R-05, promoted 2026-12-22
+- D42 [DECIDED] "Green" for a spec trio means BOTH the verifier and spec-diff pass; index-only citations are not normative. — source: discovery ledger S-01, promoted 2026-12-22
+- D43 [DECIDED] A spec never cites another spec's decision numbers; it names the other spec in prose. — source: discovery ledger S-02, promoted 2026-12-22
+- D44 [DECIDED] The pilot threshold counts integration defects (merge conflicts, scope violations, duplicated or missing work) separately from declared interface gaps, and rework is harness fix lines over delivered lines. — source: discovery ledger P-05, promoted 2026-12-22
+- D45 [DECIDED] The partition table is committed before worktrees are created. — source: discovery ledger P-04, promoted 2026-12-22
+- D46 [DECIDED] Push `main` first, then the tag, never both in one command. — source: discovery ledger T-04, promoted 2026-12-22
+- D47 [DECIDED] `verify-spec-outputs.sh --emit-manifest` accepts the default spec directory (the 2-argument form). — source: discovery ledger S-03, promoted 2026-12-22

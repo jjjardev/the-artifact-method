@@ -18,7 +18,8 @@ writes outside its declared scope.
    parallelize.
 2. **Interfaces frozen** in the contract; otherwise amend and re-freeze
    first.
-3. **Partition table** published as an artifact (the lane's work order):
+3. **Partition table** published as an artifact (the lane's work order) and
+   committed BEFORE worktrees are created, so every subagent can read it:
 
    | Subagent | Module | Write scope | May read | Interfaces consumed | Baseline ref |
    |---|---|---|---|---|---|
@@ -92,5 +93,8 @@ The two-subagent pilot is deferred to the first real project with seams (repo
 spec D32). The fallback threshold is agreed and recorded before any pilot
 runs (D33): fall back to single-agent if more than 2 integration defects
 occur or rework exceeds 25% of merged diff lines; tokens and wall clock are
-recorded but not gating. No pilot has run yet; the lane is specified and
+recorded but not gating. Integration defects are merge conflicts, scope
+violations, and duplicated or missing work - interface gaps a subagent
+declares are the lane's OUTPUT, not defects - and rework is harness fix lines
+over delivered lines (D44). No pilot has run yet; the lane is specified and
 exercised only through its selftests, which is an open loop, not a claim.

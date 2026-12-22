@@ -3,8 +3,8 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 3) |
-| Decisions | 38 (D1 to D38), 0 OPEN |
+| Status | FROZEN (revision 4) |
+| Decisions | 47 (D1 to D47), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.0 (amendment target) |
 | Author | jjjardev |
@@ -106,6 +106,15 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.38. The work MUST stop at each phase gate for the Oracle and MUST NOT push unless the Oracle asks. (D36)
 3.39. No CUT-list item MAY appear in the tree in any form, including scaffolding or "preparation". (D34)
 3.40. The cold review MUST loop: after a revision round the same cold reviewer re-checks every finding (addressed, partially, or not) and hunts new ones, until no blocker or major remains or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits MAY be deferred with a reason. (D38)
+3.41. The first review pass MUST be cold, and disposition rounds MUST reuse the same reviewer session; the roles are named that way. (D39)
+3.42. A blocker finding MUST name the AC or spec statement it breaks, or it is at most a major. (D40)
+3.43. Review findings and their dispositions MUST be saved as a non-normative file next to the spec, referenced at the freeze. (D41)
+3.44. A spec trio is "green" only when both the verifier and spec-diff pass; index-only citations are not normative. (D42)
+3.45. A spec MUST NOT cite another spec's decision numbers; it names the other spec in prose. (D43)
+3.46. The pilot threshold MUST count integration defects (merge conflicts, scope violations, duplicated or missing work) separately from declared interface gaps, with rework as harness fix lines over delivered lines. (D44)
+3.47. The partition table MUST be committed before worktrees are created. (D45)
+3.48. `main` MUST be pushed before the release tag, never both in one command. (D46)
+3.49. `verify-spec-outputs.sh --emit-manifest FILE` MUST accept the default spec directory. (D47)
 
 ## 4. Error-Handling Matrix
 
@@ -169,6 +178,15 @@ One line per decision; full entries live in decisions.md.
 - D36 stop at each gate; no push unless asked
 - D37 frozen trios keep their historical stamps
 - D38 spec review is a subagent loop (re-review after each revision)
+- D39 review roles: cold first pass, same reviewer for dispositions
+- D40 a blocker names the AC it breaks
+- D41 findings file saved next to the spec
+- D42 green means verifier AND spec-diff
+- D43 no foreign spec decision numbers
+- D44 pilot threshold counts integration defects, not interface gaps
+- D45 partition table committed before worktrees
+- D46 push main before the tag
+- D47 verifier --emit-manifest accepts the default spec dir
 
 ## 7. Acceptance Criteria
 
@@ -191,6 +209,8 @@ One line per decision; full entries live in decisions.md.
 - AC-17. The verifier refuses an invalid manifest against spec-schema.json and its selftest covers both outcomes. (D13)
 - AC-18. The pilot threshold is recorded and the deferred pilot is an open loop, not a claimed pilot. (D32) (D33)
 - AC-19. A revised draft is re-reviewed by the same cold reviewer with a per-finding disposition and a new-findings section before the freeze. (D38)
+- AC-20. A trio that passes the verifier but fails spec-diff is reported as not green. (D42)
+- AC-21. `verify-spec-outputs.sh --emit-manifest FILE` writes a manifest with the default spec directory. (D47)
 
 ## 8. Performance Targets
 
