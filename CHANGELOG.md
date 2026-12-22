@@ -19,6 +19,11 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+### Changed
+- README documents the shipped lanes, session practice (handoff, pre-freeze
+  abstract, cold spec review, context fitting), and the opt-in parallel build
+  lane as existing features.
+
 ### Added
 - `docs/case-study-cubbifile.md`: follow-up separate-project case study for
   CubbiFile (Monofile's successor) — full-wipeout rebrand, brownfield

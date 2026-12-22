@@ -108,6 +108,17 @@ Comparison as of Dec 2026, author's reading.
   candidate), device acceptance, fix loop, re-release.
 - Topology rules: parallel agents for reading, one context for stateful or
   irreversible work such as deployments, releases, and secrets.
+- Lanes instead of two methods: greenfield, brownfield-fix,
+  brownfield-extension, and legacy single-file specs share one pipeline, with
+  ceremony scaled to stakes and lane drift reclassified before building.
+- A session practice that survives long builds: `HANDOFF.md` at every gate, a
+  pre-freeze abstract, one cold spec review before each freeze, and context
+  fitting (cold for review, grounded for implementation; reset after three
+  failed fixes or growing workarounds).
+- An opt-in parallel build lane, single-agent by default: proposer subagents
+  under one serial harness integrator, declared write scopes enforced by
+  `scripts/scope-check.py`, and a partition gate that falls back when seams
+  are absent.
 - Evidence before claims: no claim without a receipt (analyzer output, test
   output, screenshot, checksum) — and never ship the first artifact.
 - Gate discipline: verification at checkpoints (analyzer, tests, pre-push
@@ -219,8 +230,9 @@ locally.
 |---|---|
 | `The_Artifact_Method.md` | Full reference for the human Artifact Author. Agents load `SKILL.md`. |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
-| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, the Target bridge (MCP config, driver parity traps), the security axis, and the spec schema |
+| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, the Target bridge (MCP config, driver parity traps), the security axis, lanes, context fitting, the parallel build lane, the gate matrix data, and the spec schema |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
+| `assets/HANDOFF.template.md` | Session handoff template (lane, gate status, contract hash, open items, next brief, open loops). |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
