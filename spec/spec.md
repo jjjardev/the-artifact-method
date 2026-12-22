@@ -3,10 +3,10 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 4) |
-| Decisions | 47 (D1 to D47), 0 OPEN |
+| Status | FROZEN (revision 5) |
+| Decisions | 60 (D1 to D60), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
-| Skill version | 0.8.0 (amendment target) |
+| Skill version | 0.8.1 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec
@@ -14,10 +14,11 @@
 Written for the AI Builder that implements this amendment and for the Oracle who freezes it.
 
 - Status FROZEN means this spec is the single source of truth for the upgrade; implementation MUST conform or raise a spec query citing a decision number. (D2)
-- Lines beginning `NOTE:` are Oracle review annotations; the Scribe enumerates every NOTE and revises. (D2)
-- OPEN markers are unresolved; do not implement affected areas while OPEN items exist unless the Oracle records a waiver. (D3)
-- MUST, SHOULD, and MAY follow RFC 2119. (D3)
+- Lines beginning `NOTE:` are Oracle review annotations; the Scribe enumerates every NOTE and revises. (D48)
+- OPEN markers are unresolved; do not implement affected areas while OPEN items exist unless the Oracle records a waiver. (D48)
+- MUST, SHOULD, and MAY follow RFC 2119. (D48)
 - This is a brownfield-extension amendment seeded from the 2026-12-22 work order: the work order is tasking, not the contract, and no interview history is fabricated. (D1)
+- The Skill version stamp records the version current at this amendment. (D56)
 
 ## 1. Goals and Non-Goals
 
@@ -27,7 +28,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - G-2. Make the gate-to-failure-class matrix machine-readable data while the human reference keeps explaining it. (D12)
 - G-3. State one pipeline with explicit lanes and give each lane its entry, pre-freeze abstract, cold review, and handoff. (D15) (D16) (D18) (D19)
 - G-4. Offer an opt-in parallel build lane with mechanical scope receipts and a partition gate, with single-agent remaining the default. (D21) (D23) (D28)
-- G-5. Keep progressive disclosure: SKILL.md near 280 lines and depth in references/. (D3)
+- G-5. Keep SKILL.md at or below 280 lines with depth in references/. (D3) (D57)
 
 ### 1.2 Non-Goals
 
@@ -39,8 +40,8 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 ## 2. Data Model
 
 - Decision log: append-only bullet entries `- D<nn> [STATUS] text — source: …`, numbers immutable. (D2)
-- Open questions: `OQ-<n> [area] question — why it blocks`, mirrored by spec §10 and by OPEN decisions. (D2)
-- Gate matrix data: references/gate-matrix.json with `classes[<class>] = {gates: [...], non_gates: [...]}`. (D12)
+- Open questions: `OQ-<n> [area] question — why it blocks`, mirrored by spec §10 and by OPEN decisions. (D2) (D58)
+- Gate matrix data: references/gate-matrix.json with `classes[<class>] = [gates]` and a sibling `non_gates[<class>] = [actors]`. (D12) (D50)
 - Partition table: one row per subagent (id, module, write scope, interfaces, baseline ref) published as an artifact. (D23)
 - Scope-check receipt: JSON carrying lane, diff ref, files checked, violations, and verdict. (D23)
 - Handoff: HANDOFF.md with lane, stage and gate status, contract ref and SHA-256, open items, next brief, environment facts, and open loops. (D18)
@@ -52,16 +53,16 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 ### 3.1 Version and counts (Phase 0)
 
 3.1. SKILL.md frontmatter, The_Artifact_Method.md header, and both driver VERSION constants MUST carry the same single public version 0.8.0, bumped in lockstep. (D4)
-3.2. No prose document MAY quote a selftest count; counts appear only in command output. (D5)
+3.2. No synced document (README, quickstart, CONTRIBUTING, SKILL, Method) MAY quote a selftest count; counts appear only in command output, and historical documents such as CHANGELOG are exempt. (D5) (D54)
 3.3. tests/prompt_sync_check.py MUST also check CONTRIBUTING.md, assets/AGENTS.template.md, README version and scope statements, and lane wording wherever duplicated. (D6)
 3.4. A frozen spec trio MUST keep the Skill version stamp it was frozen under and MUST NOT be re-stamped by a version bump. (D37)
 
 ### 3.2 Packaging and layout (Phase 0)
 
-3.5. The install zip MUST contain SKILL.md, references/, runtime scripts, assets templates and the chat prompt, driver walkthroughs, examples/, LICENSE, README, and SECURITY.md, and MUST exclude brand/, repo spec/, case studies, CHANGELOG, ROADMAP, POSITIONING, RELEASE.md, tests/, and maintainer scripts. (D7) (D8)
+3.5. The install zip MUST contain SKILL.md, references/, runtime scripts, assets templates and the chat prompt, driver walkthroughs, examples/, LICENSE, README, and SECURITY.md, and MUST exclude brand/, repo spec/, case studies, CHANGELOG, ROADMAP, POSITIONING, RELEASE.md, tests/, and maintainer scripts. (D7) (D8) (D59)
 3.6. README links to excluded files MUST be absolute GitHub URLs. (D7)
 3.7. The attested SHA256SUMS set MUST equal the file set shipped in the install zip. (D7)
-3.8. Maintainer-only scripts MUST live under maintainer/ and no document or workflow MAY reference their old scripts/ paths. (D9)
+3.8. Maintainer-only scripts MUST live under maintainer/ and no live document or workflow MAY reference their old scripts/ paths (historical CHANGELOG entries keep them). (D9) (D54)
 3.9. brand/logo-spec/open-questions.md MUST gain OQ entries for its two waived taste decisions (palette and personality) so its OPEN decisions and that file agree; its recorded freeze waiver MUST stand and no decision of it is rewritten. (D10)
 3.10. ac-runner.py MUST NOT print a bare PASS when zero flows executed and MUST report executed, manual, and waived counts. (D11)
 
@@ -77,10 +78,10 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.15. The pipeline MUST be documented as one pipeline with the lanes greenfield, brownfield-fix, brownfield-extension, and legacy single-file. (D15)
 3.16. The lane MUST be recorded in AGENTS.md, the handoff, and any parallel partition table. (D15) (D18) (D23)
 3.17. A fix that grows new behavior MUST stop, reclassify as an extension, and amend the contract before building. (D1) (D15)
-3.18. Before every freeze, the Scribe MUST show a chat-only non-normative abstract shaped per lane and log "abstract shown, Oracle confirmed". (D16)
+3.18. Before every freeze, the Scribe MUST show a chat-only non-normative abstract shaped per lane and log "abstract shown, Oracle confirmed" (waived for revisions 3-5 under the Oracle's delegation, recorded not fabricated). (D16) (D52)
 3.19. Source comments MUST keep why, invariants, contracts, decision citations, and traps, and MUST NOT carry narration, commented-out code, or changelog-in-comments. (D17)
 3.20. HANDOFF.md MUST be written at session end, after each gate, and before reset, with the fields in §2, and old handoffs MUST be archived. (D18)
-3.21. One read-only cold-context spec review MUST run before every freeze, with the fixed finding shape. (D19)
+3.21. At least one read-only cold-context spec review MUST run before every freeze, followed by the D38 loop; findings use `id | severity | where | finding | why it matters | suggested resolution`. (D19) (D38) (D49) (D55)
 3.22. The two Context-Fitted rules MUST be adopted with attribution to jjjardev/Context-Fitted, hypothesis status, and no claimed measured gain. (D20)
 
 ### 3.5 Parallel build lane (Phase 3)
@@ -101,20 +102,21 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 ### 3.6 Phase gates
 
 3.35. Each phase MUST end with the full local sweep green, prompt_sync_check green, driver selftests green, and verifier plus spec-diff green on all spec fixtures including this repo's spec/. (D35)
-3.36. Phase 0 MUST be net-negative LOC measured as added-minus-deleted lines over its commit range with rename detection, excluding the spec/ contract created before the phase; if not, the work MUST stop with the reason reported. (D35)
+3.36. Phase 0 MUST be net-negative LOC, measured by `git diff --numstat -M <parent> <phase-0 commit> -- . ':(exclude)spec/'` summed as added-minus-deleted (-27 at def4827); spec/ is excluded because the work order creates the contract before Phase 0 begins, even though it is committed with it; if not net-negative, the work MUST stop with the reason reported. (D35) (D51)
 3.37. Each phase gate report MUST show files changed, LOC delta, what was deleted, the drift class each change kills, lane impact, and open loops. (D35)
 3.38. The work MUST stop at each phase gate for the Oracle and MUST NOT push unless the Oracle asks. (D36)
 3.39. No CUT-list item MAY appear in the tree in any form, including scaffolding or "preparation". (D34)
-3.40. The cold review MUST loop: after a revision round the same cold reviewer re-checks every finding (addressed, partially, or not) and hunts new ones, until no blocker or major remains or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits MAY be deferred with a reason. (D38)
+3.40. The cold review MUST loop: after a revision round the same reviewer session re-checks every finding (addressed, partially, or not) and hunts new ones, until no blocker or major remains or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits MAY be deferred with a reason. (D38) (D49)
 3.41. The first review pass MUST be cold, and disposition rounds MUST reuse the same reviewer session; the roles are named that way. (D39)
 3.42. A blocker finding MUST name the AC or spec statement it breaks, or it is at most a major. (D40)
-3.43. Review findings and their dispositions MUST be saved as a non-normative file next to the spec, referenced at the freeze. (D41)
+3.43. Review findings and their dispositions MUST be saved as a non-normative file next to the spec (spec/review-findings.md here), referenced at the freeze. (D41) (D53)
 3.44. A spec trio is "green" only when both the verifier and spec-diff pass; index-only citations are not normative. (D42)
 3.45. A spec MUST NOT cite another spec's decision numbers; it names the other spec in prose. (D43)
 3.46. The pilot threshold MUST count integration defects (merge conflicts, scope violations, duplicated or missing work) separately from declared interface gaps, with rework as harness fix lines over delivered lines. (D44)
 3.47. The partition table MUST be committed before worktrees are created. (D45)
 3.48. `main` MUST be pushed before the release tag, never both in one command. (D46)
 3.49. `verify-spec-outputs.sh --emit-manifest FILE` MUST accept the default spec directory. (D47)
+3.50. A finding deferred at the review cap MUST be recorded with its reason in the findings file. (D38) (D60)
 
 ## 4. Error-Handling Matrix
 
@@ -187,13 +189,26 @@ One line per decision; full entries live in decisions.md.
 - D45 partition table committed before worktrees
 - D46 push main before the tag
 - D47 verifier --emit-manifest accepts the default spec dir
+- D48 reading conventions come from the protocol
+- D49 D19 superseded by the D38 loop; wording fixed
+- D50 gate-matrix shape corrected
+- D51 Phase 0 LOC receipt fixed and explained
+- D52 abstract waived by delegation (rev 3-5)
+- D53 cold-review absence recorded; findings file committed
+- D54 count/path rules scoped to live docs
+- D55 finding shape inlined
+- D56 trio stamp 0.8.1
+- D57 AC corrections (zip source, pilot record, both gates, schema seam, cap)
+- D58 section 10 mirrors the resolved OQs
+- D59 correction: D8 amends D7
+- D60 deferred: AC-11 split, foreign-number check, handoff hash gate
 
 ## 7. Acceptance Criteria
 
-- AC-1. `verify-spec-outputs.sh spec` PASSes on this trio at freeze. (D2)
+- AC-1. `verify-spec-outputs.sh spec` and `spec-diff.py spec` both PASS on this trio at freeze. (D2) (D57)
 - AC-2. Every version stamp reads 0.8.0 and no prose carries a selftest count. (D4) (D5)
 - AC-3. prompt_sync_check is green and covers CONTRIBUTING, AGENTS.template, and README. (D6)
-- AC-4. The install zip contains the curated set and no excluded path, and README links to excluded files are absolute. (D7)
+- AC-4. The install zip matches maintainer/make_release.py's EXCLUDES and README links to excluded files are absolute. (D7) (D57)
 - AC-5. Maintainer scripts live in maintainer/ and no old path reference remains. (D9)
 - AC-6. brand/logo-spec verifies with no OPEN-count warning. (D10)
 - AC-7. ac-runner with zero executed flows never prints a bare PASS and its selftest covers the case. (D11)
@@ -206,9 +221,9 @@ One line per decision; full entries live in decisions.md.
 - AC-14. Every phase gate has a green sweep receipt and Phase 0's LOC delta is negative. (D35)
 - AC-15. No CUT-list item exists in the tree. (D34)
 - AC-16. SKILL.md stays at or below 280 lines. (D3)
-- AC-17. The verifier refuses an invalid manifest against spec-schema.json and its selftest covers both outcomes. (D13)
-- AC-18. The pilot threshold is recorded and the deferred pilot is an open loop, not a claimed pilot. (D32) (D33)
-- AC-19. A revised draft is re-reviewed by the same cold reviewer with a per-finding disposition and a new-findings section before the freeze. (D38)
+- AC-17. The verifier refuses an invalid manifest and its selftest covers both outcomes (through the TAM_SPEC_SCHEMA seam). (D13) (D57)
+- AC-18. The pilot threshold is recorded and the deferred pilot is an open loop in references/parallel-build.md's Pilot section, not a claimed pilot. (D32) (D33) (D57)
+- AC-19. A revised draft is re-reviewed by the same reviewer session with a per-finding disposition and a new-findings section before the freeze. (D38) (D49)
 - AC-20. A trio that passes the verifier but fails spec-diff is reported as not green. (D42)
 - AC-21. `verify-spec-outputs.sh --emit-manifest FILE` writes a manifest with the default spec directory. (D47)
 
@@ -227,4 +242,4 @@ One line per decision; full entries live in decisions.md.
 
 ## 10. Open Questions
 
-None; all four questions were resolved before freeze.
+None; all questions were resolved before freeze by D8, D13, D32, and D33. (D58)

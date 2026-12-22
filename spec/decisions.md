@@ -2,10 +2,10 @@
 
 Project: The Artifact Method (the-artifact-method repo)
 Started: 2026-12-22
-Skill version: 0.8.0 (amendment target)
+Skill version: 0.8.1
 Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
 Status: FROZEN
-Decisions: 47 total, 0 OPEN
+Decisions: 60 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -54,3 +54,16 @@ Decisions: 47 total, 0 OPEN
 - D45 [DECIDED] The partition table is committed before worktrees are created. — source: discovery ledger P-04, promoted 2026-12-22
 - D46 [DECIDED] Push `main` first, then the tag, never both in one command. — source: discovery ledger T-04, promoted 2026-12-22
 - D47 [DECIDED] `verify-spec-outputs.sh --emit-manifest` accepts the default spec directory (the 2-argument form). — source: discovery ledger S-03, promoted 2026-12-22
+- D48 [DECIDED] Section 0's reading conventions (NOTE lines, OPEN markers, RFC 2119) are inherited from references/scribe-protocol.md, not from D2/D3. — source: cold review of rev 4, N2
+- D49 [DECIDED] Correction: D19's one-pass cold review is superseded by D38's loop; the contract says "at least one cold pass, then the loop", and 3.40/AC-19 say "the same reviewer session", not "cold reviewer". — source: cold review of rev 4, M1/m1
+- D50 [DECIDED] The gate-matrix shape is `classes[<class>] = [gates]` plus a sibling `non_gates[<class>] = [actors]`, as gate-check.py parses and references/gate-matrix.json stores. — source: cold review of rev 4, M2
+- D51 [DECIDED] Phase 0's LOC receipt is `git diff --numstat -M <parent> <phase-0 commit> -- . ':(exclude)spec/'` summed (added minus deleted = -27 at def4827); spec/ is excluded because the work order creates the contract before Phase 0 begins, even though it is committed with it. — source: cold review of rev 4, M3
+- D52 [DECIDED] The pre-freeze abstract is waived for revisions 3-5 by the Oracle's 2026-12-22 delegation ("continue until complete", "the best decision"); the waiver is recorded instead of a fabricated "abstract shown" row. — source: cold review of rev 4, M4
+- D53 [DECIDED] Revisions 3-4 froze without a cold review under that same delegation; the review of revision 4 is recorded at spec/review-findings.md, and the freeze references it. — source: cold review of rev 4, B1
+- D54 [DECIDED] 3.2 covers the synced documents (README, quickstart, CONTRIBUTING, SKILL, Method) with historical documents such as CHANGELOG exempt, and 3.8 means no LIVE document references the old paths. — source: cold review of rev 4, m2/m3
+- D55 [DECIDED] The finding shape is inlined in the contract: `id | severity | where | finding | why it matters | suggested resolution`. — source: cold review of rev 4, m5
+- D56 [DECIDED] The repo's own trio carries the current version stamp (0.8.1) because this amendment touches it. — source: cold review of rev 4, m6
+- D57 [DECIDED] AC-4 compares against maintainer/make_release.py's EXCLUDES as the single source; AC-18 cites references/parallel-build.md's "Pilot (open loop)" section; AC-1 requires both gates; AC-17 is tested through the schema seam; G-5 states the hard 280-line cap. — source: cold review of rev 4, m7/m8/N4/N5/N7
+- D58 [DECIDED] Section 10 reads "None (OQ-1..OQ-4 resolved by D8/D13/D32/D33)" and open-questions.md mirrors it. — source: cold review of rev 4, N1
+- D59 [DECIDED] Correction: D8 amends D7's keep list (SECURITY.md is shipped). — source: cold review of rev 4, N3
+- D60 [DECIDED] Deferred with reasons: splitting AC-11 (its template lines are already pinned by prompt_sync_check), a mechanical foreign-decision-number check (no registry distinguishes a foreign number from a local one), and a hard handoff-hash gate (the handoff is a session artifact) - the hash is refreshed at gates instead. — source: cold review of rev 4, m4/m9/N6

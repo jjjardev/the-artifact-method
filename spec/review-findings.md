@@ -1,0 +1,33 @@
+# Cold review findings (TAM spec, revision 4)
+
+One read-only cold-context pass, 2026-12-22. Shape:
+`id | severity | where | finding | why it matters | suggested resolution`.
+Disposition is the last column (`D<n>` = addressed by that decision).
+
+| id | sev | where | finding | disposition |
+|---|---|---|---|---|
+| B1 | blocker | spec.md 3.43; D41 | FROZEN rev 4 but no findings file exists and the freeze references none, though 3.43/D41 require both. | addressed (D53; this file) |
+| M1 | major | 3.21, AC-19; D19 vs D38 | D19 says one pass, D38 says a loop; D38 never cites D19; 3.21/AC-19 still say "one" and "same cold reviewer". | addressed (D49) |
+| M2 | major | §2; 3.11 | gate-matrix.json described as `classes = {gates, non_gates}` but the shipped file is `classes = [gates]` + sibling `non_gates`. | addressed (D50) |
+| M3 | major | 3.36, AC-14, PT-3 | Phase 0 net-negative not reproducible: the commit is positive with spec/, -27 without it, not the recorded -24. | addressed (D51) |
+| M4 | major | 3.18; D16 | No "abstract shown, Oracle confirmed" row for any freeze. | addressed (D52: delegation waiver recorded) |
+| m1 | minor | 3.40, AC-19, 3.41 | "same cold reviewer" wording contradicts D39. | addressed (D49) |
+| m2 | minor | 3.2; D5 | "No prose document" is broader than D5 and already false (CHANGELOG counts). | addressed (D54) |
+| m3 | minor | 3.8; D9 | "no document" is broader than D9; CHANGELOG history keeps old paths. | addressed (D54) |
+| m4 | minor | AC-11 | One AC bundles D16-D20; the exact AGENTS lines are not enumerated. | deferred (D60) |
+| m5 | minor | 3.21 | "fixed finding shape" is undefined in the contract. | addressed (D55) |
+| m6 | minor | spec.md:9; D37 | Trio stamps 0.8.0 while the repo is at 0.8.1. | addressed (D56) |
+| m7 | minor | 3.5, AC-4 | Zip lists are not exhaustive of what make_release excludes. | addressed (D57) |
+| m8 | minor | AC-18 | The pilot open loop names no durable artifact. | addressed (D57) |
+| m9 | minor | 3.45 | No check can detect a foreign D number that collides with a local one. | deferred (D60) |
+| N1 | nit | §10; open-questions.md | §10 said four questions resolved, the file is a bare header. | addressed (D58) |
+| N2 | nit | §0 | NOTE/OPEN/RFC conventions attributed to D2/D3, which do not state them. | addressed (D48) |
+| N3 | nit | D8 vs D7 | D8 adds SECURITY.md but does not cite D7. | addressed (D59) |
+| N4 | nit | G-5, PT-1, AC-16 | "near 280" vs "at or below 280". | addressed (D57) |
+| N5 | nit | AC-17 | The invalid-manifest case is only tested through the schema seam. | addressed (D57: wording) |
+| N6 | nit | 3.20; HANDOFF.md | The handoff hash is stale and unchecked. | deferred check (D60); hash refreshed at the gate |
+| N7 | nit | AC-1, 3.44 | AC-1 requires only the verifier, not both tools. | addressed (D57) |
+
+Totals: 1 blocker, 4 majors, 9 minors, 7 nits. Adjudication: 17 addressed, 3 deferred with reasons (D60), 1 blocker closed by this file (D53).
+
+Round 2 (dispositions on revision 5) is requested from the same reviewer session.
