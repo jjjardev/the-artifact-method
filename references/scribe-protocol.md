@@ -134,7 +134,7 @@ Run one read-only review pass in a COLD context - a fresh reader with the draft 
 - Brownfield-fix: review the amendment, the pinned acceptance, and the reproduced findings.
 - Brownfield-extension: review the increment contract and the baseline regression plan.
 
-Findings use a fixed shape: `id | severity | where (section/line) | finding | why it matters | suggested resolution`. One pass only: answer every finding, revise or log a decision, keep unresolved items as OPEN. The Oracle freezes.
+Findings use a fixed shape: `id | severity | where (section/line) | finding | why it matters | suggested resolution`. The review is a LOOP, not one pass: adjudicate every finding (accept, reject with a reason, or ask the Oracle), revise, then hand the revision back to the SAME cold reviewer. It dispositions each prior finding (addressed / partially / not) and hunts new ones. Repeat until no blocker or major remains, or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits may be deferred with a reason. The Oracle freezes.
 
 ### Freeze Gate
 

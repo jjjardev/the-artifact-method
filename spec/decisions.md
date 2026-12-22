@@ -3,9 +3,9 @@
 Project: The Artifact Method (the-artifact-method repo)
 Started: 2026-12-22
 Skill version: 0.8.0 (amendment target)
-Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated)
+Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22
 Status: FROZEN
-Decisions: 37 total, 0 OPEN
+Decisions: 38 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -44,3 +44,4 @@ Decisions: 37 total, 0 OPEN
 - D35 [DECIDED] Each phase ends with the full local sweep green, prompt_sync_check green, driver selftests green, and verifier plus spec-diff green on all spec fixtures including this repo's spec/; per phase the Oracle sees files changed, LOC delta, what was deleted, the drift class each change kills, lane impact, and open loops; Phase 0 is net-negative LOC or the work stops with the reason. — source: work order 2026-12-22, Gates and receipts
 - D36 [DECIDED] Release discipline: this amendment targets v0.8.0, work stops at each phase gate for the Oracle, and nothing is pushed unless the Oracle asks. — source: work order 2026-12-22, Invariants and Reporting
 - D37 [DECIDED] Frozen spec trios (examples/minimal-spec, examples/worked-reference/spec, brand/logo-spec) keep the Skill version stamp they were frozen under; bump-version.py and prompt_sync_check.py stop re-stamping or pinning them, and only a deliberate amendment touching a trio updates its stamp. — source: Freeze Law (The_Artifact_Method.md §6) and work order 2026-12-22 item 0.1
+- D38 [DECIDED] The cold spec review is a subagent loop, not a single pass: after each revision round the same cold-context reviewer re-checks every finding (addressed, partially, not) and hunts new ones, repeating until no blocker or major remains (default cap 3 review rounds; the Oracle may extend or freeze with recorded reasons), with minors and nits deferrable by recorded reason; the Oracle still freezes. — source: Oracle direction 2026-12-22 during the outbound-agent review run

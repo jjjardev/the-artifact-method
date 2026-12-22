@@ -3,8 +3,8 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 2) |
-| Decisions | 37 (D1 to D37), 0 OPEN |
+| Status | FROZEN (revision 3) |
+| Decisions | 38 (D1 to D38), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.0 (amendment target) |
 | Author | jjjardev |
@@ -105,6 +105,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.37. Each phase gate report MUST show files changed, LOC delta, what was deleted, the drift class each change kills, lane impact, and open loops. (D35)
 3.38. The work MUST stop at each phase gate for the Oracle and MUST NOT push unless the Oracle asks. (D36)
 3.39. No CUT-list item MAY appear in the tree in any form, including scaffolding or "preparation". (D34)
+3.40. The cold review MUST loop: after a revision round the same cold reviewer re-checks every finding (addressed, partially, or not) and hunts new ones, until no blocker or major remains or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits MAY be deferred with a reason. (D38)
 
 ## 4. Error-Handling Matrix
 
@@ -167,6 +168,7 @@ One line per decision; full entries live in decisions.md.
 - D35 phase gates, receipts, Phase 0 net-negative LOC
 - D36 stop at each gate; no push unless asked
 - D37 frozen trios keep their historical stamps
+- D38 spec review is a subagent loop (re-review after each revision)
 
 ## 7. Acceptance Criteria
 
@@ -188,6 +190,7 @@ One line per decision; full entries live in decisions.md.
 - AC-16. SKILL.md stays at or below 280 lines. (D3)
 - AC-17. The verifier refuses an invalid manifest against spec-schema.json and its selftest covers both outcomes. (D13)
 - AC-18. The pilot threshold is recorded and the deferred pilot is an open loop, not a claimed pilot. (D32) (D33)
+- AC-19. A revised draft is re-reviewed by the same cold reviewer with a per-finding disposition and a new-findings section before the freeze. (D38)
 
 ## 8. Performance Targets
 
