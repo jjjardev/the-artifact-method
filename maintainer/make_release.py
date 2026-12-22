@@ -41,6 +41,7 @@ ATTESTED_FILES = (
     "scripts/uitap.py", "scripts/webtap.py", "scripts/gate-check.py",
     "scripts/ac-runner.py",
     "scripts/spec-diff.py", "scripts/verify-spec-outputs.sh",
+    "scripts/scope-check.py",
     "references/scribe-protocol.md", "references/target-bridge.md",
     "assets/stage-0-1-chat.prompt.md",
 )
@@ -56,6 +57,7 @@ EXCLUDES = (
     ":(exclude)docs/case-study-cubbifile.md",
     ":(exclude)docs/independent-case-study.md", ":(exclude)ruff.toml",
     ":(exclude)skills.sh.json", ":(exclude).gitignore",
+    ":(exclude)HANDOFF.md", ":(exclude)handoffs/**",
 )
 
 SWEEP = [
@@ -71,6 +73,7 @@ SWEEP = [
     ("prompt sync", [sys.executable, "tests/prompt_sync_check.py"]),
     ("parity corpus", [sys.executable, "tests/parity_corpus.py"]),
     ("ac-runner selftest", [sys.executable, "scripts/ac-runner.py", "selftest"]),
+    ("scope-check selftest", [sys.executable, "scripts/scope-check.py", "selftest"]),
     ("uitap smoke (fake adb)", [sys.executable, "tests/uitap_smoke.py"]),
     ("webtap smoke (live)", [sys.executable, "tests/webtap_smoke.py"]),
     ("worked reference smoke (live)", [sys.executable, "tests/worked_reference_smoke.py"]),
@@ -94,6 +97,7 @@ RESULT_PATTERNS = [
     ("prompt_sync_check.py", r"prompt sync ok \((\d+) checks\)"),
     ("parity_corpus.py", r"parity corpus ok \((\d+) checks\)"),
     ("ac-runner.py selftest", r"selftest ok \((\d+) checks\)"),
+    ("scope-check.py selftest", r"selftest ok \((\d+) checks\)"),
     ("worked_reference_smoke.py (live)", r"worked reference smoke ok .*"),
     ("verify-spec-outputs.sh selftest", r"verify selftest: (\d+)/(\d+) cases pass"),
     ("webtap_smoke.py (live)", r"webtap smoke ok .*"),

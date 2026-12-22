@@ -234,6 +234,7 @@ locally.
 | `brand/logo-spec/` | The logo's own frozen TAM spec trio |
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files (also `--emit-manifest` for the `tam-spec/1` shape in `references/spec-schema.json`) |
 | `scripts/ac-runner.py` | Stage 7 acceptance runner: AC manifest/coverage/run with evidence verification |
+| `scripts/scope-check.py` | Parallel-build write-scope check: rejects out-of-scope or ambiguous diff paths with a receipt |
 | `maintainer/bump-version.py` | Mechanizes the RELEASE.md §1 version-stamp edits (`--dry-run` first) |
 | `maintainer/make_release.py` / `maintainer/make_demos.py` | One-command release assets from the tag / regenerates `assets/demo/` |
 | `CONTRIBUTING.md` | Contributor on-ramp: the local sweep CI runs |

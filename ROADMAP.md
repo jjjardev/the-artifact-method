@@ -49,6 +49,13 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Next
 
+- **Two-subagent pilot of the parallel build lane.** The lane is documented in
+  `references/parallel-build.md` with its fallback threshold recorded (>2
+  integration defects or >25% rework of merged lines ends the pilot). Why: the
+  lane is specified and selftested, not yet exercised. Done when a real
+  project with seams runs the pilot and meters tokens, wall clock, integration
+  defects and rework against a single-agent baseline.
+
 ## Later
 
 - **Benchmark harness.** Why: no counterfactual exists (§11). Done when the

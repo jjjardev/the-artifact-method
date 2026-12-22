@@ -58,6 +58,10 @@ fix that grows new behavior reclassifies to an extension before building).
   deploy before device test, device test before release.
 - Topology: parallel read-only subagents for audits; single context for
   sequential, stateful, or irreversible work (deployments, releases, secrets).
+  Parallel build is opt-in (single-agent stays the default): if used, the
+  harness is the sole writer/merger, each subagent gets a declared write
+  scope, and `scripts/scope-check.py` receipts every diff
+  (`<SKILL_DIR>/references/parallel-build.md`).
 - Freeze the contract before Stage 2 and before release. Never build from a
   DRAFT spec or with OPEN questions outstanding unless the Oracle has recorded
   an explicit waiver. If reality contradicts a frozen spec, record a deliberate

@@ -148,6 +148,9 @@ check(_sections(_tbody) == _sections(template)
 # SKILL stubs must point at the extracted references.
 check("MUST READ `references/scribe-protocol.md`" in skill, "scribe stub is a MUST-load")
 check("MUST READ `references/target-bridge.md`" in skill, "target stub is a MUST-load")
+check("MUST READ `references/lanes.md`" in skill, "lanes stub is a MUST-load")
+check("MUST READ `references/parallel-build.md`" in skill,
+      "parallel-build stub is a MUST-load")
 
 # The freeze imperative lives in the protocol now, not only in a list.
 check("Before declaring FROZEN, run" in scribe and "verify-spec-outputs.sh" in scribe,

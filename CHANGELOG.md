@@ -28,6 +28,48 @@ consolidation-era additions.)
 
 ## [0.8.0] - 2026-12-22
 
+### Added
+- Lanes: one pipeline with explicit greenfield, brownfield-fix,
+  brownfield-extension, and legacy single-file shapes
+  (`references/lanes.md`), a Lane field in `AGENTS.template.md`, and a
+  README line for new and existing apps.
+- Stage 0/1 practice: a chat-only pre-freeze abstract per lane, one cold
+  read-only spec review before every freeze, and a `HANDOFF.md` template
+  (`assets/HANDOFF.template.md`) written at gates and session end.
+- Context fitting (`references/context-fitting.md`): two rules adapted from
+  jjjardev/Context-Fitted (pick the context state on purpose; defensive
+  reset), kept as a hypothesis.
+- Parallel build lane (`references/parallel-build.md`, opt-in; single-agent
+  default) with the proposer/integrator model, the partition gate, and
+  `scripts/scope-check.py` write-scope receipts. Pilot deferred; threshold
+  recorded (>2 integration defects or >25% rework falls back).
+- `references/gate-matrix.json`: the gate-to-failure-class matrix as data,
+  read by `gate-check.py`; the human reference explains and links it.
+
+### Changed
+- One public version line: the method/skill/driver version triple and the
+  `1.<minor+1>.<patch>` coupling are retired; everything reports 0.8.0.
+- The install zip is curated (repo-only surfaces excluded) and `SHA256SUMS`
+  is a full manifest of every shipped file; README links to excluded files
+  are absolute.
+- Maintainer scripts moved to `maintainer/`.
+- The chat edition is assembled from marked verbatim blocks of the protocol
+  sources, not paraphrased; `prompt_sync_check.py` proves the blocks match.
+- `verify-spec-outputs.sh --emit-manifest` validates against
+  `references/spec-schema.json` and refuses to write an invalid manifest.
+- `ac-runner.py` distinguishes executed PASS from declared-only
+  (`PASS-DECLARED`) and reports executed/manual/waived counts.
+- Frozen example trios keep their historical `Skill version` stamp.
+
+### Removed
+- Hand-quoted selftest counts from README, quickstart, CONTRIBUTING, and the
+  Method ledger; counts live in test output only.
+- The duplicated manual zip-exclusion list in RELEASE.md.
+
+### Process
+- Oracle override recorded 2026-12-22: all phases ran without stopping at
+  each gate; nothing was pushed.
+
 ## [0.7.2] - 2026-12-13
 
 ### Fixed

@@ -38,6 +38,7 @@ jobs:
           python3 scripts/gate-check.py selftest
           python3 scripts/spec-diff.py selftest
           python3 scripts/ac-runner.py selftest
+          python3 scripts/scope-check.py selftest
           python3 tests/parity_corpus.py
           python3 tests/uitap_smoke.py
       - name: Prompt sync and verifier selftest

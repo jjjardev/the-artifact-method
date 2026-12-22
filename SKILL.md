@@ -153,6 +153,8 @@ Greenfield (no artifact), brownfield-fix (existing artifact, no new behavior), b
 
 Starting (any lane): run Stages 0/1 with this skill ("interview me for a spec: <idea>"; compressed by stakes for brownfield), review the draft with `NOTE:` lines, and freeze. It writes `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md` (no-install alternative: `assets/stage-0-1-chat.prompt.md`). Keep the spec at `spec/spec.md`; it is the asset. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill the placeholders (`<PROJECT>`, `<SPEC_FILE>`, `<ANALYZE_CMD>`, `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` = the installed skill folder). Issue the one-shot brief only when the contract is FROZEN with no open questions (or recorded waivers) and the Freeze Gate's `verify-spec-outputs.sh` PASS is confirmed, not just the status line. Never ship the first artifact; never push until the pre-push sweep passes.
 
+**Parallel build (opt-in, single-agent default):** before partitioning work across subagents, **MUST READ `references/parallel-build.md`** (proposers/integrator model, partition gate, scope receipts via `scripts/scope-check.py`).
+
 ## Gates & evidence rules
 
 - Zero-issue static analysis is a precondition, not a goal.
