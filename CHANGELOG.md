@@ -66,6 +66,11 @@ consolidation-era additions.)
   Method ledger; counts live in test output only.
 - The duplicated manual zip-exclusion list in RELEASE.md.
 
+### Fixed
+- README and RELEASE.md still carried the retired 1.x reference version and
+  listed the frozen trios as bump targets (found by the subagent
+  spec-vs-tree check; `prompt_sync_check.py` now guards both).
+
 ### Process
 - Oracle override recorded 2026-12-22: all phases ran without stopping at
   each gate; nothing was pushed.

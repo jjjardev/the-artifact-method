@@ -17,19 +17,18 @@ the sweep instead of shipping.
 - `references/scribe-protocol.md`: draft-header `skill version X.Y.Z`
 - `assets/stage-0-1-chat.prompt.md`: `skill version X.Y.Z`
 - `references/spec-template.md`: `| Skill version | X.Y.Z |` row
-- `examples/minimal-spec/spec.md` + `decisions.md`: `Skill version`
-- `brand/logo-spec/spec.md` + `decisions.md`: `Skill version` (tracks current)
-- `README.md`: reference version in the file table + the "v0.6.0 through …" range
-- `The_Artifact_Method.md`: Version / Date / Tooling lines + fact-ledger
-  Releases range, Tags range, driver-version mirrors (header Tooling line
-  and ledger Tools line), the "at vX.Y.Z" tag, and selftest counts
+- `README.md`: the "v0.6.0 through …" self-hosted range
+- `The_Artifact_Method.md`: Version / Date lines + fact-ledger
+  Releases range and Tags range
 - `CHANGELOG.md`: rename `[Unreleased]` to `[X.Y.Z] - <date>`; open a fresh
   `[Unreleased]` stub above it
-- `examples/worked-reference/spec/spec.md` + `decisions.md`: `Skill version`
-- Driver versions only if a driver changed: `grep -n VERSION scripts/*.py`
-  (`tests/prompt_sync_check.py` pins every stamp above plus the Method/README
-  stamps, driver mirrors, and live selftest counts — a missed stamp fails
-  the sweep; the list here remains the human-readable spec of the script)
+- Both drivers' `VERSION` constants (`scripts/uitap.py`, `scripts/webtap.py`)
+  move with the same number; there is no separate driver version
+  (`tests/prompt_sync_check.py` pins every stamp above and a missed stamp
+  fails the sweep; the list here remains the human-readable spec of the
+  script)
+- NOT stamped: frozen trios keep the version they were frozen under
+  (repo spec D37)
 
 ## 2. Pre-push sweep
 

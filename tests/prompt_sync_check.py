@@ -206,6 +206,15 @@ _defs = set(re.findall(r"(?m)^\[(\d+\.\d+\.\d+)\]: ", _changelog))
 check(_headings == _defs and bool(_headings),
       "CHANGELOG headings == link defs (compare links maintained)")
 
+# Retired stamps must not creep back (D4/D37).
+check("(v1." not in readme, "README carries no 1.x reference version")
+_release_list = read("RELEASE.md").split("## 2.", 1)[0]
+for _retired in ("reference version", "examples/minimal-spec",
+                 "examples/worked-reference", "brand/logo-spec",
+                 "Driver versions only if"):
+    check(_retired not in _release_list,
+          f"RELEASE.md section 1 does not re-list a retired stamp ({_retired})")
+
 # Extracted files must still carry their load-bearing sections.
 check("### Freeze Gate" in scribe, "scribe-protocol keeps the Freeze Gate section")
 check("Verb / flag" in read("references/target-bridge.md"),
