@@ -363,7 +363,7 @@ The first separate-project public case study is written up in
 to a signed GitHub release (`v1.0.0`) — spike-gated Python runtime,
 five recorded amendment rows, swarm findings, and device-evidence
 acceptance, with honest open loops. Its successor **CubbiFile**
-([docs/case-study-cubbifile.md](docs/case-study-cubbifile.md)) carries the
+([docs/case-study-cubbifile.md](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-cubbifile.md)) carries the
 same contract forward through a full-wipeout identity rebrand, brownfield
 crash/hardening fixes, migration of 12 real apps from Monofile, a frozen
 revision 28 spec, a new release keystore, and a public GitHub `v1.0.0`
