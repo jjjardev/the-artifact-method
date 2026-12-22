@@ -24,6 +24,19 @@ import re
 import sys
 
 
+def _private_open(path):
+    """Owner-only receipt file (0600), like the drivers' evidence writers."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    except OSError:
+        return open(path, "w", encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return os.fdopen(fd, "w", encoding="utf-8")
+
+
 def norm(path):
     p = str(path).strip().replace("\\", "/")
     while p.startswith("./"):
@@ -187,7 +200,7 @@ def main(argv=None):
             parent = os.path.dirname(receipt_path)
             if parent:
                 os.makedirs(parent, exist_ok=True)
-            with open(receipt_path, "w", encoding="utf-8") as fh:
+            with _private_open(receipt_path) as fh:
                 json.dump(receipt, fh, ensure_ascii=False, indent=2)
         except OSError as exc:
             print(f"ERROR: cannot write receipt: {exc}", file=sys.stderr)

@@ -162,7 +162,7 @@ through your browser session, third-party web content, MCP config), not
 malware findings — read the linked report and decide, and never pass
 `--bypass-audit` to skip those ratings. For reproducible installs, copy
 the exact tagged release folder you reviewed instead of tracking latest;
-you can verify that folder's core files against the `SHA256SUMS` in the
+you can verify that folder's every shipped file against the `SHA256SUMS` in the
 same release's test-evidence zip (unzip both, then from the skill folder
 run `sha256sum -c <path-to-unzipped-evidence>/SHA256SUMS`).
 
@@ -178,7 +178,7 @@ global. Manual zip install: from the Releases page download
 `the-artifact-method.zip` (not the test-evidence zip), unzip it, and move the
 inner `the-artifact-method` folder itself into `.agents/skills/` so `SKILL.md`
 sits at `.agents/skills/the-artifact-method/SKILL.md`. (The zip excludes the
-logo PNG exports — spec D49; the SVGs carry all function, and `npx`/git
+logo PNG exports — brand/logo-spec D49; the SVGs carry all function, and `npx`/git
 installs include the PNGs.)
 
 ## Troubleshooting
@@ -379,7 +379,7 @@ method still owes its readers (participant kit:
 Maintained by jjjardev, in the open. Issues, reviews, and pull requests are
 welcome; response times are best-effort. If jjjardev is unresponsive, fork
 from the latest tagged release (MIT): tagged releases are self-contained
-and verifiable offline against their `SHA256SUMS`.
+and verifiable offline against their `SHA256SUMS` (integrity only: the checksum is not signed, so it detects corruption, not replacement).
 
 ## License
 

@@ -43,7 +43,10 @@ ATTESTED_FILES = (
     "scripts/spec-diff.py", "scripts/verify-spec-outputs.sh",
     "scripts/scope-check.py",
     "references/scribe-protocol.md", "references/target-bridge.md",
-    "assets/stage-0-1-chat.prompt.md",
+    "references/gate-matrix.json", "references/spec-schema.json",
+    "assets/stage-0-1-chat.prompt.md", "assets/AGENTS.template.md",
+    "assets/HANDOFF.template.md", "LICENSE",
+    "docs/uitap.md", "docs/webtap.md", "docs/flow.md", "docs/quickstart.md",
 )
 
 # Repo-only surfaces excluded from the install zip (the skill payload is
@@ -245,6 +248,7 @@ def main(argv=None):
         return 1
 
     # --- skill zip (curated install payload) ---
+    out.mkdir(parents=True, exist_ok=True)
     skill_zip = out / "the-artifact-method.zip"
     r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
              f"-o{skill_zip}", tag, "--", ".", *EXCLUDES])
@@ -255,7 +259,7 @@ def main(argv=None):
                          if not n.endswith("/"))
     pngs = [n for n in shipped if n.endswith(".png")]
     if pngs:
-        return fail2(f"skill zip contains PNGs (spec D49): {pngs[:3]}")
+        return fail2(f"skill zip contains PNGs (brand/logo-spec D49): {pngs[:3]}")
     missing_core = [f for f in ATTESTED_FILES if f not in shipped]
     if missing_core:
         return fail2(f"required core file missing from the install zip: {missing_core}")

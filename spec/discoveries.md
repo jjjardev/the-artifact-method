@@ -49,6 +49,7 @@ review loop.
 | T-08 | versioning | Hand-quoted selftest counts drifted (CONTRIBUTING said 54/62; actual 60/76). | 0.8.0 upgrade | Delete counts from prose; numbers live in test output. | amended (0.8.0, D5) |
 | T-09 | freeze | Frozen example trios were re-stamped on every release, falsifying their "frozen under version X" record. | bump-version plan | Frozen trios keep their stamp; only an amendment updates it. | amended (0.8.0, D37) |
 | T-10 | packaging | The release zip was the whole repo (context tax, tests and maintainer tooling shipped). | 0.4 curation | Curate the install payload; keep repo-only surfaces out. | amended (0.8.0, D7) |
+| T-11 | packaging | Deferred from the 2026-12-23 packaging lens: shipped-doc references to repo-only files (same class as T-05), `--from-sweep-log` ignores exit markers, missing Playwright/Pillow pins, webtap state paths outside the project, `sweep.log` permissions, CONTRIBUTING sweep-list drift, denylist curation, and main-vs-tag doc links. | swarm audit 2026-12-23 (packaging lens) | Fix the doc-link check and the sweep-log parsing first; the rest are design items. | open |
 
 ## Parallel build lane
 
