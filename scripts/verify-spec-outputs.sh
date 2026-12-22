@@ -182,7 +182,9 @@ PY
     exit 2
     ;;
 esac
-if [ "$#" -eq 3 ] && [ "$2" = "--emit-manifest" ]; then
+if [ "$#" -eq 1 ] && [ "$1" = "--emit-manifest" ]; then
+  echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]" >&2; exit 2
+elif [ "$#" -eq 3 ] && [ "$2" = "--emit-manifest" ]; then
   dir="$1"; emit_file="$3"
 elif [ "$#" -eq 2 ] && [ "$1" = "--emit-manifest" ]; then
   dir="spec"; emit_file="$2"
@@ -471,7 +473,7 @@ for w in warnings:
 for e in errors:
     print(f"FAIL: {e}")
 print(f"result: {'FAIL' if errors else 'PASS'}")
-if len(sys.argv) > 2 and sys.argv[2]:
+if len(sys.argv) > 2 and sys.argv[2] and not errors:
     manifest = {
         "tool": "tam-spec/1",
         "spec": {"status": status_val, "path": str(spec_p)},

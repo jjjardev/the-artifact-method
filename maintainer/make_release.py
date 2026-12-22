@@ -208,7 +208,12 @@ def main(argv=None):
         ev.mkdir(parents=True, exist_ok=True)
         chunks = []
         for name, cmd in SWEEP:
-            proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
+            try:
+                proc = subprocess.run(cmd, cwd=ROOT, capture_output=True,
+                                      text=True, check=False)
+            except OSError as exc:
+                print(f"ERROR: cannot run sweep step {name}: {exc}", file=sys.stderr)
+                return 2
             chunks.append(f"=== {name} (exit {proc.returncode}) ===\n"
                           f"{proc.stdout}{proc.stderr}")
             print(f"  {name}: exit {proc.returncode}")

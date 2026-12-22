@@ -55,6 +55,8 @@ def parse_partition(data):
         raise ValueError("partition must be a JSON object")
     if data.get("tool") != "tam-partition/1":
         raise ValueError('partition tool must be "tam-partition/1"')
+    if not str(data.get("lane") or "").strip():
+        raise ValueError("partition lane must be a non-empty string")
     subs = data.get("subagents")
     if not isinstance(subs, list) or not subs:
         raise ValueError("partition subagents must be a non-empty list")
@@ -247,6 +249,8 @@ def selftest():
                "overlapping scopes violate")
         for bad in ({"tool": "x", "subagents": []},
                     {"tool": "tam-partition/1"},
+                    {"tool": "tam-partition/1", "lane": "x"},  # no lane on this one below
+                    {"tool": "tam-partition/1", "subagents": [{"id": "A", "write_scope": ["a"]}]},
                     {"tool": "tam-partition/1",
                      "subagents": [{"id": "", "write_scope": ["a"]}]},
                     {"tool": "tam-partition/1",

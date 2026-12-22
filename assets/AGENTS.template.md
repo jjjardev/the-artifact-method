@@ -60,7 +60,7 @@ fix that grows new behavior reclassifies to an extension before building).
   sequential, stateful, or irreversible work (deployments, releases, secrets).
   Parallel build is opt-in (single-agent stays the default): if used, the
   harness is the sole writer/merger, each subagent gets a declared write
-  scope, and `scripts/scope-check.py` receipts every diff
+  scope, and `<SKILL_DIR>/scripts/scope-check.py` receipts every diff
   (`<SKILL_DIR>/references/parallel-build.md`).
 - Freeze the contract before Stage 2 and before release. Never build from a
   DRAFT spec or with OPEN questions outstanding unless the Oracle has recorded

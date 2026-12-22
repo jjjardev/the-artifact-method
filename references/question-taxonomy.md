@@ -17,7 +17,7 @@ Concern groups for the interview loop, with fixed meter weights. Default target:
 | 9 | Performance and observability | 0.8 | Speed targets, capacity, logging, metrics, debuggability |
 | 10 | Distribution, licensing, and future-proofing | 0.7 | Packaging, update channel, license, extensibility, what is explicitly out of scope |
 
-Weights are fixed defaults (legacy decision ids D58/D63 from the merged artifact-spec spec, retained for traceability). Bounded 0.5 to 1.5. They are ratios, not percentages; normalize by dividing each by the total when computing the meter.
+Weights are fixed defaults (legacy decision ids from the merged artifact-spec spec, retained for traceability in that repo). Bounded 0.5 to 1.5. They are ratios, not percentages; normalize by dividing each by the total when computing the meter.
 
 ## Meter Computation
 

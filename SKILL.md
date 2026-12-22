@@ -226,7 +226,8 @@ flags, agents read `<driver> --help`.
 - `assets/stage-0-1-chat.prompt.md` — no-install Stage 0/1 chat edition.
 - `scripts/verify-spec-outputs.sh <spec-dir>` — structural check of the three
   outputs (prose normative statements outside the checked forms are the
-  Scribe's manual audit, not this script's).
+  Scribe's manual audit, not this script's; the `--emit-manifest` shape is
+  `references/spec-schema.json`).
 - `scripts/gate-check.py FINDINGS` — refuses auto-accept when no independent
   gate covers a finding's class.
 - `scripts/spec-diff.py [SPEC_DIR] --since N` — amendment citation check

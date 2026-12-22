@@ -381,7 +381,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                "results": results,
                "summary": {"pass": npass, "manual": nmanual, "waived": nwaived,
                            "executed": executed, "bad": [r["ac"] for r in bad]},
-               "verdict": verdict}
+               "verdict": label if verdict == "PASS" else verdict}
     return _emit(payload, as_json, lines, label + suffix)
 
 

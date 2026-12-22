@@ -22,6 +22,7 @@ review loop.
 | S-05 | traceability | The normative-line grammar is implicit, and "every rule is covered by an AC" is circular if ACs count as rules. | outbound-agent spec, S-01/Q-03 | Document the grammar and the coverage relation; rules are §1–§5/§9 lines, ACs are coverage, `(manual)` covers hands-on rules. | open |
 | S-06 | ACs | Renumbering ACs orphans decision pointers (`D100 says AC-4` but the fix landed in AC-9). | outbound-agent spec, Q-01 | AC numbers are append-only; pointers are corrected by appended entries. | open |
 | S-07 | decisions | A log entry acquired two source suffixes from tooling and had to be corrected by a later entry. | outbound-agent spec, U-01/D121 | A cheap log lint: one `source:` per entry. | open |
+| S-08 | error matrix | The §4 matrix omits resource exhaustion, external-dependency loss, malformed inputs and empty/loading states; expanding it is deferred (repo spec D67) because each row needs a behavior decision. | swarm audit 2026-12-23 (testability lens) | Add rows with exit codes and state guarantees once the behavior is decided. | open |
 
 ## Review loop
 
