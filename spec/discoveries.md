@@ -56,6 +56,8 @@ review loop.
 | P-01 | parallel | A single-file engine is ONE write scope, so the partition gate correctly refuses to fan out engine work. | outbound-agent architecture (HoardCore-style single file) | State the seam rule for single-file projects: the harness owns the file; fan-out covers tests, fixtures, docs, tools. | open |
 | P-02 | parallel | The pilot threshold is recorded but no pilot has run; the lane is specified, not measured. | references/parallel-build.md | Run the two-subagent pilot on the first real project with seams. | open |
 | P-03 | adapters | MCP tools live in the harness, not in the engine, so a "MCP adapter" is really harness-collected JSON ingested by the CLI. | outbound-agent spec, D14/D69 | Target-bridge guidance says this explicitly. | open |
+| P-04 | parallel | The partition artifact must be committed BEFORE worktrees are cut: worktrees created from an earlier commit cannot see `PARTITION.md`. | 5-agent stress run (3 of 5 subagents reported it missing) | Commit the partition table first, then create worktrees. | open |
+| P-05 | parallel | Interface requests from subagents (8 in the stress run: 6 code gaps, 2 doc gaps) are the lane's most valuable output, and they are not integration defects for the fallback threshold. | 5-agent stress run: 0 scope violations, 0 merge conflicts, 2 fix commits | Separate "integration defects" (merge/scope/duplicate) from "declared interface gaps" when applying the pilot threshold. | open |
 
 ## Context and session
 
