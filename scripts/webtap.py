@@ -91,9 +91,10 @@ it would silently enable blind acceptance for every run in that checkout.
 
 Config: optional .webtap.json in the working directory
   {"base_url", "browser", "viewport": [W, H], "state_file", "evidence_dir",
-   "timeout_default", "dialog"}
+   "timeout_default", "dialog", "mobile"}
 Precedence: CLI flags override the WEBTAP_BASE_URL, WEBTAP_BROWSER,
-WEBTAP_STATE, and WEBTAP_DIALOG environment variables, which override config.
+WEBTAP_STATE, WEBTAP_DIALOG, and WEBTAP_MOBILE environment variables, which
+override config.
 
 Evidence: state-changing commands (goto, tap, text, clear, key, scroll,
 scroll-to, http) write a JSON receipt to the evidence directory, plus a
@@ -353,6 +354,7 @@ def load_config(cwd=None, env=None):
     warnings = []
     env = os.environ if env is None else env
     path = os.path.join(cwd or os.getcwd(), ".webtap.json")
+    file_keys = set()
     if os.path.isfile(path):
         try:
             with open(path, encoding="utf-8") as fh:
@@ -365,6 +367,7 @@ def load_config(cwd=None, env=None):
                         warnings.append(f"{path}: unknown key {key!r}; ignored")
                         continue
                     cfg[key] = value
+                    file_keys.add(key)
         except (OSError, json.JSONDecodeError) as exc:
             warnings.append(f"{path}: cannot read config ({exc}); using defaults")
     if env.get("WEBTAP_BASE_URL"):
@@ -391,16 +394,26 @@ def load_config(cwd=None, env=None):
                         "submits will be accepted blindly — keep this local only, "
                         "never commit it")
     _base = os.path.abspath(cwd or os.getcwd())
+    _outside_file = []
     for _key in ("state_file", "evidence_dir"):
         _val = cfg.get(_key)
-        if _val:
-            _dest = os.path.abspath(os.path.join(_base, str(_val)))
-            try:
-                _outside = os.path.commonpath((_base, _dest)) != _base
-            except ValueError:
-                _outside = True
-            if _outside:
-                warnings.append(f"{_key} {_val!r} points outside the project directory")
+        if not _val:
+            continue
+        _dest = os.path.abspath(os.path.join(_base, str(_val)))
+        try:
+            _outside = os.path.commonpath((_base, _dest)) != _base
+        except ValueError:
+            _outside = True
+        if not _outside:
+            continue
+        _explicit = _key == "state_file" and bool(env.get("WEBTAP_STATE"))
+        if _key in file_keys and not _explicit:
+            # A cloned project's .webtap.json must not redirect state or
+            # evidence outside the project; only an explicit CLI/env value may.
+            _outside_file.append(f"{_key}={_val!r}")
+        else:
+            warnings.append(f"{_key} {_val!r} points outside the project directory")
+    cfg["_outside_file_keys"] = _outside_file
     viewport = cfg.get("viewport")
     if not (
         isinstance(viewport, (list, tuple))
@@ -2388,6 +2401,9 @@ def cmd_text(args, s):
         if is_date and date_value is None:
             raise WebtapError(
                 "date value must look like yyyy-mm-dd or MM/DD/YYYY")
+        if getattr(args, "append", False):
+            print("warning: --append only applies to focused typing; "
+                  "--into fills replace", file=sys.stderr)
         try:
             loc.click(timeout=int(s.cfg["timeout_default"] * 1000))
             if is_date:
@@ -3027,18 +3043,20 @@ def write_flow_summary(root, index, steps_total, duration, flow_path, env=None):
 
 def _flow_fail(s, root, failed, total, started, flow_file, verdict, env=None):
     """Write the step receipt + flow summary for an early (pre-run) failure."""
-    os.makedirs(os.path.join(root, f"step-{failed['step']:02d}"), exist_ok=True)
-    try:
-        with _private_open(os.path.join(root, f"step-{failed['step']:02d}", "receipt.json")) as fh:
-            json.dump(failed, fh, ensure_ascii=False, indent=2)
-    except OSError:
-        pass
+    if s.cfg.get("evidence_enabled", True):
+        os.makedirs(os.path.join(root, f"step-{failed['step']:02d}"), exist_ok=True)
+        try:
+            with _private_open(os.path.join(root, f"step-{failed['step']:02d}", "receipt.json")) as fh:
+                json.dump(failed, fh, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
     if s.cfg.get("evidence_enabled", True):
         try:
             write_flow_summary(root, [failed], total, time.monotonic() - started, flow_file, env=env)
         except OSError as exc:
             print(f"warning: flow summary failed: {first_line(exc)}", file=sys.stderr)
-    _point_latest(root)
+    if s.cfg.get("evidence_enabled", True):
+        _point_latest(root)
     where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
     print(verdict + where)
     s.log.write(verdict)
@@ -3051,8 +3069,10 @@ def cmd_flow(args, s):
     root = os.path.join(s.cfg["evidence_dir"], unique_dirname(s.cfg["evidence_dir"], stamp))
     # Create the root up front: if the flow file itself is bad, the summary
     # must still be writable and the printed evidence path must exist.
+    evidence_on = s.cfg.get("evidence_enabled", True)
     try:
-        os.makedirs(root, exist_ok=True)
+        if evidence_on:
+            os.makedirs(root, exist_ok=True)
     except OSError as exc:
         raise WebtapError(f"cannot create evidence dir {root!r}: {exc}")
     started = time.monotonic()
@@ -3236,7 +3256,8 @@ def cmd_flow(args, s):
             f"flow FAILED at step {failed_at} of {len(steps)} "
             f"({passed}/{ran} run steps passed)"
         )
-    _point_latest(root)
+    if s.cfg.get("evidence_enabled", True):
+        _point_latest(root)
     where = f" | evidence: {root}" if s.cfg.get("evidence_enabled", True) else ""
     print(verdict + where)
     s.log.write(f"{verdict}")
@@ -3396,6 +3417,12 @@ def main(argv=None):
         cfg, warnings = load_config()
         for warning in warnings:
             print(f"warning: {warning}", file=sys.stderr)
+        _refused = cfg.pop("_outside_file_keys", [])
+        if _refused:
+            print(f"ERROR: .webtap.json points outside the project: "
+                  f"{', '.join(_refused)} (pass --state or WEBTAP_STATE "
+                  f"explicitly to allow it)", file=sys.stderr)
+            return 2
         if any(w.startswith("unknown dialog action") for w in warnings):
             # Fail closed: a typo'd dialog action must not silently downgrade
             # to dismiss (confirm-gated submits would fail green).

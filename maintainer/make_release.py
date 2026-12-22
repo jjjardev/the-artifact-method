@@ -22,6 +22,7 @@ Exit codes: 0 ok, 1 sweep/verification failed, 2 usage/preflight error.
 Unknown options are errors (never silently ignored); value flags accept
 both `--flag value` and `--flag=value`.
 """
+import os
 import re
 import subprocess
 import sys
@@ -90,30 +91,81 @@ SWEEP = [
     ("verify examples/worked-reference/spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/worked-reference/spec"]),
     ("spec-diff examples/worked-reference/spec", [sys.executable, "scripts/spec-diff.py", "examples/worked-reference/spec"]),
     ("demo assets check", [sys.executable, "maintainer/make_demos.py", "--check"]),
+    ("make_release check", [sys.executable, "tests/make_release_check.py"]),
+    ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
 ]
 
-RESULT_PATTERNS = [
-    ("uitap.py selftest", r"selftest ok \((\d+) checks\)"),
-    ("webtap.py selftest", r"selftest ok \((\d+) checks\)"),
-    ("gate-check.py selftest", r"selftest ok \((\d+) checks\)"),
-    ("spec-diff.py selftest", r"selftest ok \((\d+) checks\)"),
-    ("prompt_sync_check.py", r"prompt sync ok \((\d+) checks\)"),
-    ("parity_corpus.py", r"parity corpus ok \((\d+) checks\)"),
-    ("ac-runner.py selftest", r"selftest ok \((\d+) checks\)"),
-    ("scope-check.py selftest", r"selftest ok \((\d+) checks\)"),
-    ("worked_reference_smoke.py (live)", r"worked reference smoke ok .*"),
-    ("verify-spec-outputs.sh selftest", r"verify selftest: (\d+)/(\d+) cases pass"),
-    ("webtap_smoke.py (live)", r"webtap smoke ok .*"),
-    ("verify brand/logo-spec", r"result: PASS"),
-    ("verify examples/minimal-spec", r"result: PASS"),
-    ("verify spec/", r"result: PASS"),
-    ("spec-diff brand/logo-spec", r"result: PASS .*"),
-    ("spec-diff examples/minimal-spec", r"result: PASS .*"),
-    ("spec-diff spec/", r"result: PASS .*"),
-    ("verify examples/worked-reference/spec", r"result: PASS"),
-    ("spec-diff examples/worked-reference/spec", r"result: PASS .*"),
-    ("demo assets check", r"demo check ok .*"),
-]
+STEP_RESULT = {
+    "uitap selftest": r"selftest ok \(\d+ checks\)",
+    "webtap selftest": r"selftest ok \(\d+ checks\)",
+    "gate-check selftest": r"selftest ok \(\d+ checks\)",
+    "spec-diff selftest": r"selftest ok \(\d+ checks\)",
+    "prompt sync": r"prompt sync ok \(\d+ checks\)",
+    "parity corpus": r"parity corpus ok \(\d+ checks\)",
+    "ac-runner selftest": r"selftest ok \(\d+ checks\)",
+    "scope-check selftest": r"selftest ok \(\d+ checks\)",
+    "uitap smoke (fake adb)": r"uitap smoke ok",
+    "webtap smoke (live)": r"webtap smoke ok",
+    "worked reference smoke (live)": r"worked reference smoke ok",
+    "verifier selftest": r"verify selftest: \d+/\d+ cases pass",
+    "verify brand/logo-spec": r"result: PASS",
+    "verify examples/minimal-spec": r"result: PASS",
+    "verify spec/": r"result: PASS",
+    "verify examples/worked-reference/spec": r"result: PASS",
+    "spec-diff brand/logo-spec": r"result: PASS",
+    "spec-diff examples/minimal-spec": r"result: PASS",
+    "spec-diff spec/": r"result: PASS",
+    "spec-diff examples/worked-reference/spec": r"result: PASS",
+    "demo assets check": r"demo check ok",
+    "make_release check": r"make_release check ok",
+    "shipped links check": r"shipped links check ok",
+}
+
+BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
+
+
+def parse_sweep_log(log_text, sweep_names):
+    """(ok_step_names, problems): each step judged on its OWN output block.
+
+    A missing or duplicated block, a non-zero exit, or a missing expected line
+    is a problem - a sibling step's output can never satisfy another step.
+    """
+    marks = list(BLOCK_RE.finditer(log_text))
+    blocks = {}
+    for i, m in enumerate(marks):
+        body = log_text[m.end():marks[i + 1].start() if i + 1 < len(marks)
+                        else len(log_text)]
+        blocks.setdefault(m.group(1), []).append((int(m.group(2)), body))
+    problems = []
+    missing = [n for n in sweep_names if n not in blocks]
+    extra = [n for n in blocks if n not in sweep_names]
+    if missing:
+        problems.append("missing step(s): " + ", ".join(missing))
+    if extra:
+        problems.append("unknown step(s) in the log: " + ", ".join(extra))
+    ok = []
+    for name in sweep_names:
+        runs = blocks.get(name) or []
+        if not runs:
+            continue
+        code, body = runs[-1]
+        if code != 0:
+            problems.append(f"{name}: exit {code}")
+            continue
+        pattern = STEP_RESULT.get(name)
+        if pattern and not re.search(pattern, body):
+            problems.append(f"{name}: output does not match {pattern!r}")
+            continue
+        if pattern:
+            ok.append(name)
+    return ok, problems
+
+
+def _write_private(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 
 def run(cmd, **kw):
@@ -221,31 +273,29 @@ def main(argv=None):
                           f"{proc.stdout}{proc.stderr}")
             print(f"  {name}: exit {proc.returncode}")
             if proc.returncode != 0:
-                (ev / "sweep.log").write_text("\n".join(chunks), encoding="utf-8")
+                _write_private(ev / "sweep.log", "\n".join(chunks))
                 print(f"ERROR: sweep step failed: {name} (see {ev}/sweep.log)",
                       file=sys.stderr)
                 return 1
         log_text = "\n".join(chunks)
-        (ev / "sweep.log").write_text(log_text, encoding="utf-8")
+        _write_private(ev / "sweep.log", log_text)
 
-    # --- extract result lines ---
+    # --- extract result lines (per step, from that step's own block) ---
     lines = [f"release {tag} pre-push sweep - {date.today().isoformat()}"]
-    missing = []
-    for label, pat in RESULT_PATTERNS:
-        m = re.findall(pat, log_text)
-        if not m:
-            missing.append(label)
-        else:
-            lines.append(f"{label}: ok")
-    smoke_matches = re.findall(r"flow passed: (\d+)/(\d+) steps", log_text)
-    if smoke_matches:
-        # Last match is the webtap smoke (uitap fake-adb smoke runs earlier
-        # in the sweep and also prints a flow-passed line).
-        lines.append(f"webtap smoke flow: {smoke_matches[-1][0]}/{smoke_matches[-1][1]} steps")
-    if missing:
-        print(f"ERROR: sweep output missing results for: {', '.join(missing)}",
+    ok_names, problems = parse_sweep_log(log_text, [n for n, _ in SWEEP])
+    if problems:
+        print("ERROR: sweep log is not clean: " + "; ".join(problems),
               file=sys.stderr)
         return 1
+    lines += [f"{name}: ok" for name in ok_names]
+    smoke_block = ""
+    for m in BLOCK_RE.finditer(log_text):
+        if m.group(1) == "webtap smoke (live)":
+            nxt = BLOCK_RE.search(log_text, m.end())
+            smoke_block = log_text[m.end():nxt.start() if nxt else len(log_text)]
+    flow = re.search(r"flow passed: (\d+)/(\d+) steps", smoke_block)
+    if flow:
+        lines.append(f"webtap smoke flow: {flow.group(1)}/{flow.group(2)} steps")
 
     # --- skill zip (curated install payload) ---
     out.mkdir(parents=True, exist_ok=True)

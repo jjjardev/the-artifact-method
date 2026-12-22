@@ -39,7 +39,7 @@ def main():
         {"cmd": "tap", "label": "Save", "expect": "Saved"},
         {"cmd": "wait-gone", "label": "Loading fixture"},
         {"cmd": "notifications", "package": "com.example.fixture"},
-        {"cmd": "swipe", "coords": ["up"]},
+        {"cmd": "swipe", "direction": "up"},  # shared step key, aliased to coords
         {"cmd": "wait", "label": "ATBOTTOM fixture"},
         {"cmd": "shot", "name": "smoke", "scale": 0.5},
     ]

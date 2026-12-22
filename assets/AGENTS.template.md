@@ -86,7 +86,7 @@ fix that grows new behavior reclassifies to an extension before building).
 ## Target acceptance tools
 
 - Android: `uitap.py` (needs python3 3.10+ and adb)
-- Web: `webtap.py` (needs `pip install playwright` — tested with
+- Web: `webtap.py` (needs `pip install playwright==1.64.0` — tested with
   playwright==1.64.0 — and `playwright install chromium`)
 - These live in the installed skill folder, not this repo. Resolve the path
   (e.g. `.agents/skills/the-artifact-method/scripts/`) and use it here:

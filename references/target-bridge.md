@@ -63,7 +63,7 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   default (`--append` opts out). True mobile emulation is `--mobile`
   (is_mobile + has_touch) plus `--viewport WxH` — a narrow desktop window
   keeps a fine pointer and does not exercise coarse-pointer rules. Needs python3 3.10+ and
-  `pip install playwright && playwright install chromium`
+  `pip install playwright==1.64.0 && playwright install chromium`
   (tested with playwright==1.64.0).
 - Treat flow JSON files as executable code (they can tap, type, and make
   raw HTTP requests): review a flow before running it, never run an

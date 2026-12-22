@@ -6,21 +6,10 @@ source of truth is `SWEEP` in `maintainer/make_release.py` (run it with
 `--dry-run` to print the list). In full:
 
 ```sh
-python3 -m pip install "ruff==0.17.6" "playwright==1.64.0"
+python3 -m pip install "ruff==0.17.6" "playwright==1.64.0" "pillow==10.2.0"
 python3 -m playwright install chromium   # only for the live smoke fixture
-ruff check scripts maintainer tests
-python3 -m py_compile scripts/*.py maintainer/*.py tests/*.py
-python3 scripts/uitap.py selftest        # expect: selftest ok
-python3 scripts/webtap.py selftest       # expect: selftest ok
-python3 scripts/gate-check.py selftest   # expect: selftest ok
-python3 scripts/spec-diff.py selftest    # expect: selftest ok
-python3 scripts/ac-runner.py selftest    # expect: selftest ok
-python3 tests/prompt_sync_check.py       # expect: prompt sync ok
-python3 tests/parity_corpus.py           # expect: parity corpus ok
-python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
-bash scripts/verify-spec-outputs.sh selftest   # expect: all cases pass
-python3 tests/webtap_smoke.py            # live Chromium; needs Playwright
-python3 tests/worked_reference_smoke.py  # live Chromium; needs Playwright
+python3 maintainer/make_release.py --dry-run   # prints the exact SWEEP list
+# then run each printed step, or X.Y.Z --from-sweep-log with a saved log
 ```
 
 Notes:

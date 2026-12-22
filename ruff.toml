@@ -1,4 +1,4 @@
-# Ruff gate (CI: `ruff check scripts tests`).
+# Ruff gate (CI: `ruff check scripts maintainer tests`).
 # Selected: pyflakes (F) + syntax errors (E9) + explicit subprocess check=
 # (PLW1510) + capture_output (UP022) + regex flag aliases (FURB167).
 # Deliberately NOT selected: BLE001/S110/S112 (blind except / try-except-pass

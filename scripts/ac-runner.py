@@ -304,7 +304,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
     for ac in manifest["acceptance_criteria"]:
         case = by_ac.get(ac["id"])
         if case is None:
-            verdict = "UNMAPPED" if ac["id"] not in allow_unmapped else "WAIVED"
+            verdict = "UNMAPPED" if ac["id"] not in allow_unmapped else "UNMAPPED-ALLOWED"
             results.append({"ac": ac["id"], "verdict": verdict, "driver": driver,
                             "flow": None, "steps": None, "evidence": None, "error": None})
             continue
@@ -536,6 +536,10 @@ def selftest():
                 contextlib.redirect_stdout(io.StringIO()):
             rc_e = coverage(spec_dir, mpath, set(), False, False, io.StringIO())
         expect(rc_e == 2, "unknown AC in mapping exits 2")
+    with contextlib.redirect_stderr(io.StringIO()):
+        expect(main(["run", "spec-dir", "--strict"]) == 2, "run rejects --strict")
+        expect(main(["manifest", "spec-dir", "--allow-unmapped", "AC-1"]) == 2,
+               "manifest rejects --allow-unmapped")
     if failures:
         for f in failures:
             print(f"selftest FAILED: {f}", file=sys.stderr)
@@ -579,6 +583,13 @@ def main(argv=None):
     rest = _expanded
     as_json = "--json" in rest
     strict = "--strict" in rest
+    if mode == "run" and strict:
+        print("ERROR: --strict applies to coverage only", file=sys.stderr)
+        return 2
+    if mode == "manifest" and any(
+            a == "--allow-unmapped" or a.startswith("--allow-unmapped=") for a in rest):
+        print("ERROR: --allow-unmapped applies to coverage/run only", file=sys.stderr)
+        return 2
     spec_dir = "spec"
     mapping = None
     driver_path = None

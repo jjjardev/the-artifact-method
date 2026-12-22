@@ -2523,6 +2523,9 @@ def step_argv(step):
     positional = FLOW_POSITIONAL.get(cmd)
     if cmd == "tap" and positional not in step and "target" in step:
         positional = "target"  # friendly alias for the label positional
+    if cmd == "swipe" and "coords" not in step and "direction" in step:
+        step = dict(step, coords=[step["direction"]])  # shared step-reference key
+        step.pop("direction", None)
     for key, value in step.items():
         if key == "cmd" or key.startswith("_") or key in ("note", "comment"):
             continue
