@@ -19,11 +19,15 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
 ### Changed
 - README documents the shipped lanes, session practice (handoff, pre-freeze
   abstract, cold spec review, context fitting), and the opt-in parallel build
   lane as existing features. Its CubbiFile case-study link is absolute (that
   file is excluded from the install zip).
+
+## [0.8.0] - 2026-12-22
 
 ### Added
 - `docs/case-study-cubbifile.md`: follow-up separate-project case study for
@@ -31,10 +35,6 @@ consolidation-era additions.)
   hardening fixes, 12 transferred apps, frozen spec revision 28, and public
   GitHub v1.0.0 release; README/SKILL/POSITIONING/reference updated to cite
   it and the archived Monofile repository.
-
-## [0.8.0] - 2026-12-22
-
-### Added
 - Lanes: one pipeline with explicit greenfield, brownfield-fix,
   brownfield-extension, and legacy single-file shapes
   (`references/lanes.md`), a Lane field in `AGENTS.template.md`, and a
@@ -775,7 +775,8 @@ First official release of the unified skill under jjjardev.
 - Repo ownership and authorship consolidated under jjjardev; the prior case
   study was removed.
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.0...v0.7.1

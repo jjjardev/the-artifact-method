@@ -352,7 +352,7 @@ them with evidence verification — see
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.8.0). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.8.1). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.
