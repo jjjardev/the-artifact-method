@@ -31,3 +31,26 @@ Disposition is the last column (`D<n>` = addressed by that decision).
 Totals: 1 blocker, 4 majors, 9 minors, 7 nits. Adjudication: 17 addressed, 3 deferred with reasons (D60), 1 blocker closed by this file (D53).
 
 Round 2 (dispositions on revision 5) is requested from the same reviewer session.
+
+## Round 2 (revision 5) - dispositions
+
+| id | disposition | note |
+|---|---|---|
+| B1 | addressed | This file exists and 3.43 names it (D53). |
+| M1 | addressed | D49 supersedes D19; 3.40/AC-19 say "reviewer session". |
+| M2 | addressed | D50; §2 corrected. |
+| M3 | partially → addressed | D62: the stated command yields -23 (spec/ excluded), -27 with brand/logo-spec too; the receipt records -23. |
+| M4 | partially → addressed | D52/D63: the abstract and cold-review waivers for revisions 3-4 are recorded under the Oracle's delegation. |
+| m1 | addressed | D49. |
+| m2, m3 | addressed | D54; AC-2/AC-5 scoped by D64. |
+| m4 | deferred | Reason: the abstract and cold review are protocol rules covered by the chat edition's verbatim-block equality check; the AGENTS lines (Lane, comment, handoff, context fitting) are individually pinned by prompt_sync_check. A split AC would duplicate both. |
+| m5, m6, N2, N3, N4, N5, N7 | addressed | D48, D55, D56, D57, D59. |
+| m7 | addressed | D57 (AC-4 uses EXCLUDES). |
+| m8 | addressed | D57 (AC-18 cites the Pilot section). |
+| m9 | deferred | Reason: no registry distinguishes a foreign decision number from a local one when they collide; the prose-only rule (D43) is the enforceable part. |
+| N1 | partially → addressed | D58; the §10 text was reworded to avoid OQ tokens (the verifier's sync rule). |
+| N6 | deferred | Reason: HANDOFF.md is a session artifact excluded from the zip; a hard hash gate would fail after every spec edit. The hash is refreshed at gates. |
+
+## Round 3 (revision 6)
+
+Y-01 addressed (D61: rules use the shared stamp, not a literal; frozen target trios vs this repo's contract distinguished). Y-02 addressed (D62). Y-03/Y-04 addressed (D64). Y-05 addressed (D63). Y-06 addressed: the status stayed REVIEW through this round and freezes only when it closes clean.

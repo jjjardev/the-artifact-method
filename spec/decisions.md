@@ -4,8 +4,8 @@ Project: The Artifact Method (the-artifact-method repo)
 Started: 2026-12-22
 Skill version: 0.8.1
 Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
-Status: FROZEN
-Decisions: 60 total, 0 OPEN
+Status: REVIEW
+Decisions: 64 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -67,3 +67,7 @@ Decisions: 60 total, 0 OPEN
 - D58 [DECIDED] Section 10 reads "None (OQ-1..OQ-4 resolved by D8/D13/D32/D33)" and open-questions.md mirrors it. — source: cold review of rev 4, N1
 - D59 [DECIDED] Correction: D8 amends D7's keep list (SECURITY.md is shipped). — source: cold review of rev 4, N3
 - D60 [DECIDED] Deferred with reasons: splitting AC-11 (its template lines are already pinned by prompt_sync_check), a mechanical foreign-decision-number check (no registry distinguishes a foreign number from a local one), and a hard handoff-hash gate (the handoff is a session artifact) - the hash is refreshed at gates instead. — source: cold review of rev 4, m4/m9/N6
+- D61 [DECIDED] Version rules use the shared stamp, not a literal: 3.1, §2 and AC-2 require every stamp to read the same version (SKILL.md frontmatter is the source), and 3.4's keep-stamp rule applies to frozen TARGET trios while this repo's own contract is stamped current. — source: cold review of rev 5, Y-01
+- D62 [DECIDED] Correction: the Phase 0 LOC command yields -23 with spec/ excluded (brand/logo-spec lines remain); it is -27 with brand/logo-spec also excluded. Both are negative; the receipt records -23. — source: cold review of rev 5, Y-02
+- D63 [DECIDED] The cold review of revisions 3-4 was waived under the Oracle's 2026-12-22 delegation; the round-1 review of revision 4 and this round are the record, and only a delegation that names the review step can waive 3.21 in future. — source: cold review of rev 5, Y-05
+- D64 [DECIDED] Deferred with reasons recorded in the findings file: the AC-11 split, a mechanical foreign-number check, and a hard handoff-hash gate; AC-2/AC-5 are scoped like 3.2/3.8, and 3.50 covers any deferred finding, not only cap deferrals. — source: cold review of rev 5, Y-03/Y-04/m4/m9/N6
