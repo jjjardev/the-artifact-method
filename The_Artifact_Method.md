@@ -203,6 +203,22 @@ drafted normative specification), and `spec/open-questions.md` (unresolved
 items). Every later stage traces authority to them; Stage 1 is the review and
 freeze.
 
+**Session practice (the operative details live in `references/`).** The
+interview runs in one of four lanes (greenfield, brownfield-fix,
+brownfield-extension, legacy single-file; `references/lanes.md`), which sets the
+entry and how much ceremony the stakes earn. Before every freeze the Scribe
+shows a chat-only non-normative abstract and logs the Oracle's confirmation,
+then runs the cold spec review: a fresh reviewer's first pass, followed by
+disposition rounds in the same session until no blocker or major remains (cap
+3, Oracle may extend; `references/scribe-protocol.md`). Findings and
+dispositions stay in a file next to the spec. Long sessions carry state in
+`HANDOFF.md` (read at start, verify the hash, write at gates) and follow the
+context-fitting rules (cold for review, grounded for implementation; reset
+after three failed fixes). When work fans out, the opt-in parallel build lane
+(`references/parallel-build.md`) applies: the harness owns the skeleton and
+shared surfaces, subagents get declared write scopes, and receipts prove the
+partition.
+
 ### Stage 1, The Contract (Normative Specification)
 The spec must contain, at minimum:
 - Goals and **explicit non-goals** (scope discipline is a feature list of refusals)
@@ -575,6 +591,12 @@ time, hardware, and infrastructure.
     Stage 2 expects. The former sister skill is archived and no longer
     required; the no-install chat edition ships in `assets/`.
 
+12. **Lanes, session practice, and the opt-in parallel lane.**
+    `references/lanes.md` (project classification), `references/context-fitting.md`
+    (cold/grounded, defensive reset), `references/parallel-build.md` plus
+    `scripts/scope-check.py` (write-scope receipts), and
+    `assets/HANDOFF.template.md` (session state at gates).
+
 **Method v2.0 candidates:** the automated acceptance-runner
 (`scripts/ac-runner.py`: AC manifest/coverage, then flow execution with
 evidence verification) and the worked example (`examples/worked-reference/`)
@@ -615,6 +637,8 @@ piloting the sustained adversarial security axis
 - **Platform scope is Android plus web at driver level.** `uitap.py` covers
   Android through accessibility labels; `webtap.py` is at driver-smoke level;
   use `flow` for form interactions. iOS and other frameworks are untested.
+
+- **The parallel build lane is unpiloted.** It is specified and selftested; the two-subagent pilot against a single-agent baseline has not run (repo spec D32/D33).
 
 ---
 

@@ -240,8 +240,11 @@ locally.
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/worked-reference/` | A complete tiny TAM run: frozen trio + single-file app + per-AC flows (walkable end-to-end) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
+| `AGENTS.md` | Repo-level agent rules for working in this repository (lane, commands, context rules) |
+| `spec/` | This repo's own frozen TAM contract, the discovery ledger, the acceptance mapping, and the swarm-audit record |
 | `tests/webtap_smoke.py` | Committed live smoke fixture for the web driver |
 | `tests/prompt_sync_check.py` | Pins the chat edition to the file-based protocol (versions, caps, weights, forms) |
+| `tests/spec_traceability.py` · `tests/shipped_links_check.py` · `tests/make_release_check.py` | Mechanical contract checks: rule-to-AC traceability, shipped-doc links, per-step release evidence |
 | `RELEASE.md` | Maintainer release checklist |
 | `brand/logo-spec/` | The logo's own frozen TAM spec trio |
 | `scripts/verify-spec-outputs.sh` | Structural check of the three Stage 0/1 output files (also `--emit-manifest` for the `tam-spec/1` shape in `references/spec-schema.json`) |
