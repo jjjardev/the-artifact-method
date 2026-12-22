@@ -4,7 +4,7 @@ Project: The Artifact Method (the-artifact-method repo)
 Started: 2026-12-22
 Skill version: 0.8.1
 Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
-Status: REVIEW
+Status: FROZEN
 Decisions: 64 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22

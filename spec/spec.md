@@ -3,7 +3,7 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | REVIEW (revision 6) |
+| Status | FROZEN (revision 6) |
 | Decisions | 64 (D1 to D64), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.1 |

@@ -43,7 +43,7 @@ Round 2 (dispositions on revision 5) is requested from the same reviewer session
 | M4 | partially → addressed | D52/D63: the abstract and cold-review waivers for revisions 3-4 are recorded under the Oracle's delegation. |
 | m1 | addressed | D49. |
 | m2, m3 | addressed | D54; AC-2/AC-5 scoped by D64. |
-| m4 | deferred | Reason: the abstract and cold review are protocol rules covered by the chat edition's verbatim-block equality check; the AGENTS lines (Lane, comment, handoff, context fitting) are individually pinned by prompt_sync_check. A split AC would duplicate both. |
+| m4 | deferred | Reason: the abstract and cold review are protocol rules covered by the chat edition's verbatim-block equality check; the AGENTS lines (Lane, comment, handoff, context fitting) are checked by review, not mechanically. The AC-11 split is low value (Z-02 corrected this reason). |
 | m5, m6, N2, N3, N4, N5, N7 | addressed | D48, D55, D56, D57, D59. |
 | m7 | addressed | D57 (AC-4 uses EXCLUDES). |
 | m8 | addressed | D57 (AC-18 cites the Pilot section). |
@@ -54,3 +54,12 @@ Round 2 (dispositions on revision 5) is requested from the same reviewer session
 ## Round 3 (revision 6)
 
 Y-01 addressed (D61: rules use the shared stamp, not a literal; frozen target trios vs this repo's contract distinguished). Y-02 addressed (D62). Y-03/Y-04 addressed (D64). Y-05 addressed (D63). Y-06 addressed: the status stayed REVIEW through this round and freezes only when it closes clean.
+
+## Round 3 (revision 6) - final
+
+0 blockers, 0 majors, 2 minors (Z-01, Z-02), 0 nits: converged.
+
+- Z-01 deferred: D4's literal version and D51's number are historical append-only entries; the normative rules (3.1, 3.36) already carry the shared-stamp rule and -23, so implementing from the contract is correct. Appending corrections would itself add entries needing citations and reopen the loop.
+- Z-02 addressed: the m4 deferral reason above was corrected.
+
+Freeze: revision 6, closed at the loop cap under the Oracle's 2026-12-22 delegation ("do the best decision"), with both minors recorded.
