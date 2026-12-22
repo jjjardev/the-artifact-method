@@ -4,8 +4,8 @@
 
 For complete, real runs of the pipeline — frozen spec, spike gate, swarm
 findings, amendments, device acceptance, and signed GitHub release — see
-[`docs/case-study-monofile.md`](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-monofile.md) and its
-successor [`docs/case-study-cubbifile.md`](https://github.com/jjjardev/the-artifact-method/blob/main/docs/case-study-cubbifile.md)
+[`docs/case-study-monofile.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.8.1/docs/case-study-monofile.md) and its
+successor [`docs/case-study-cubbifile.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.8.1/docs/case-study-cubbifile.md)
 (rebrand, brownfield fix round, legacy app transfer, public v1.0.0 release).
 The entries below are illustrative teaching examples; Monofile and CubbiFile
 are the evidence.

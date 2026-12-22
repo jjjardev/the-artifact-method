@@ -120,6 +120,11 @@ def main(argv=None):
         ]),
     ]
 
+    # Multi-occurrence rewrites: absolute doc links carry the version tag.
+    multi = [
+        (rel, r"/v" + re.escape(old) + r"/", "/v{new}/", "absolute doc links")
+        for rel in ("README.md", "examples/README.md")
+    ]
     fmt = {"new": new, "old": old, "date": date_str}
     planned = {}
     problems = []
@@ -137,6 +142,12 @@ def main(argv=None):
             else:
                 text = text2
         planned[rel] = text
+    for rel, pat, repl, label in multi:
+        if rel not in planned:
+            continue
+        planned[rel], n = re.subn(pat, repl.format(**fmt), planned[rel])
+        if n < 1:
+            problems.append(f"{rel}: {label}: expected at least 1 match, found {n}")
     if problems:
         print("ERROR: stamp plan incomplete, nothing written:", file=sys.stderr)
         for p in problems:

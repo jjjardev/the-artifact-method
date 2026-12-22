@@ -2,7 +2,7 @@
 
 - Lane: `brownfield-extension` (Phases 0-1 fix work, Phases 2-3 extension increments; repo spec D1)
 - Stage and gate status: Stages 0/1 compressed amendment `FROZEN`; Phases 0-3 implemented / gate pending Oracle acceptance
-- Contract: `spec/spec.md` - SHA-256: `23d8dd233318d5ab64654072116a48891dd1a3ce1eb0017b2ac5a640442bfa66`
+- Contract: `spec/spec.md` - SHA-256: `4c38388172513a68f44f05590021e656c2d1ede68d099ac02242665ba6a3acc1`
 - Baseline pin (fix/extension): the 23-step sweep in `maintainer/make_release.py` `SWEEP`; spec trio verified by `verify-spec-outputs.sh` + `spec-diff.py`
 - Open items: none OPEN in the contract; the two-subagent pilot is deferred (D32) with its threshold recorded (D33); AC-14's LOC clause resolved - the Phase 0 commit was split out and reproduces +247/-270 = -23 LOC by 3.36's command (D62); its receipt artifact is deferred (D67)
 - Next brief: accept the Phases 0-3 gate report, then release the next version (`0.9.0` per the version policy; `v0.8.0` and `v0.8.1` already exist) - all human gates

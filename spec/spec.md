@@ -3,8 +3,8 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 10) |
-| Decisions | 71 (D1 to D71), 0 OPEN |
+| Status | FROZEN (revision 11) |
+| Decisions | 72 (D1 to D72), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.1 |
 | Author | jjjardev |
@@ -214,6 +214,7 @@ One line per decision; full entries live in decisions.md.
 - D69 open-questions file stays empty when nothing is open
 - D70 abstract waiver covers revision 6
 - D71 process-only rules are marked manual and traced
+- D72 AC-11 split into four ACs
 
 ## 7. Acceptance Criteria
 
@@ -227,7 +228,11 @@ One line per decision; full entries live in decisions.md.
 - AC-8. gate-check reads the JSON matrix, the prose-edit test passes, and every selftest is green. (D12)
 - AC-9. The chat edition contains the verbatim protocol text and the sync check is green. (D14)
 - AC-10. Lane wording exists in SKILL/references, AGENTS.template carries a Lane field, and README states TAM works for new and existing apps. (D15)
-- AC-11. Abstract, comment rule, HANDOFF, cold review, and Context-Fitted are documented and wired into the templates. (D16) (D17) (D18) (D19) (D20)
+- AC-11. The pre-freeze abstract is required by the protocol for each lane. (D16) (D72)
+- AC-23. The comment rule appears in the AGENTS template and the design-swarm brief. (D17)
+- AC-24. The HANDOFF template carries its fields and the AGENTS template requires reading it and verifying the hash. (D18)
+- AC-25. The cold review loop is in the protocol with the fixed finding shape. (D19)
+- AC-26. The two Context-Fitted rules are in references/context-fitting.md with attribution and in the law text. (D20)
 - AC-12. references/parallel-build.md, its SKILL stub, the AGENTS line, and scripts/scope-check.py exist; scope-check emits a receipt and rejects an out-of-scope path. (D23) (D31)
 - AC-13. The partition gate and never-parallel list are documented and a failed gate states the single-agent fallback. (D28)
 - AC-14. Every phase gate has a green sweep receipt and Phase 0's LOC delta is negative. (D35)

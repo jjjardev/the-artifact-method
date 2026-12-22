@@ -61,7 +61,7 @@ EXCLUDES = (
     ":(exclude)docs/case-study-cubbifile.md",
     ":(exclude)docs/independent-case-study.md", ":(exclude)ruff.toml",
     ":(exclude)skills.sh.json", ":(exclude).gitignore",
-    ":(exclude)HANDOFF.md", ":(exclude)handoffs/**",
+    ":(exclude)HANDOFF.md", ":(exclude)handoffs/**", ":(exclude)AGENTS.md",
 )
 
 SWEEP = [
