@@ -13,10 +13,10 @@ with columns id, class, author, gate, evidence, decision (case-insensitive,
 any order). Each finding needs id, class, author (or --author), and decision
 in {auto-accept, fix, defer}; gate and evidence are optional.
 
-The matrix defaults to the table in The_Artifact_Method.md §5, searched in
-$TAM_REFERENCE, the current directory, its parent, or beside this script.
---matrix accepts a markdown
-file containing that table or a JSON {"classes": {"<class>": ["<gate>", ...]}}.
+The matrix defaults to references/gate-matrix.json (the data file the human
+reference links to), searched in $TAM_REFERENCE, the current directory, its
+parent, or beside this script. --matrix accepts a gate matrix JSON file or a
+markdown file containing the old §5 table.
 
 Exit codes: 0 pass, 1 a violation, 2 usage/IO/schema error.
 """
@@ -136,33 +136,50 @@ def parse_matrix_json(path):
     classes = data.get("classes", data)
     if not isinstance(classes, dict):
         raise ValueError("matrix 'classes' must be an object mapping class -> gate list")
+    non_gates_raw = data.get("non_gates", {})
+    if not isinstance(non_gates_raw, dict):
+        raise ValueError("matrix 'non_gates' must be an object mapping class -> actor list")
     matrix = {}
     for k, v in classes.items():
         if not isinstance(v, (list, tuple)) or not all(isinstance(g, str) and g.strip() for g in v):
             raise ValueError(f"matrix class {k!r}: gates must be a list of non-empty strings")
-        matrix[normalize_class(k)] = {"label": k, "gates": list(v), "non_gates": set()}
+        ng = non_gates_raw.get(k, [])
+        if not isinstance(ng, (list, tuple)) or not all(isinstance(x, str) and x.strip() for x in ng):
+            raise ValueError(f"matrix class {k!r}: non_gates must be a list of non-empty strings")
+        matrix[normalize_class(k)] = {"label": k, "gates": list(v),
+                                      "non_gates": {normalize_class(x) for x in ng}}
     return matrix
+
+
+def _load_matrix_file(path):
+    if path.lower().endswith(".json"):
+        return parse_matrix_json(path)
+    with open(path, encoding="utf-8-sig") as fh:
+        return parse_matrix_md(fh.read())
 
 
 def load_matrix(path):
     if path:
-        if path.lower().endswith(".json"):
-            return parse_matrix_json(path)
-        with open(path, encoding="utf-8-sig") as fh:
-            return parse_matrix_md(fh.read())
+        return _load_matrix_file(path)
     candidates = []
     env = os.environ.get("TAM_REFERENCE")
     if env:
-        candidates.append(env)
-    for base in (".", ".."):
-        candidates.append(os.path.join(base, "The_Artifact_Method.md"))
-    # Beside the script (installed-skill layout: <skill>/scripts/../The_Artifact_Method.md)
+        # Accept either the skill folder or a file inside it (the old
+        # TAM_REFERENCE pointed at The_Artifact_Method.md).
+        base = env if os.path.isdir(env) else os.path.dirname(env)
+        candidates.append(os.path.join(base, "references", "gate-matrix.json"))
+        candidates.append(env)  # legacy: a matrix file passed directly
+    for sub in (".", ".."):
+        candidates.append(os.path.join(sub, "references", "gate-matrix.json"))
+    # Beside the script (installed-skill layout: <skill>/scripts/../references/)
     candidates.append(os.path.join(os.path.dirname(os.path.realpath(__file__)),
-                                   "..", "The_Artifact_Method.md"))
+                                   "..", "references", "gate-matrix.json"))
     for cand in candidates:
         if os.path.isfile(cand):
-            with open(cand, encoding="utf-8-sig") as fh:
-                matrix = parse_matrix_md(fh.read())
+            try:
+                matrix = _load_matrix_file(cand)
+            except (ValueError, OSError, json.JSONDecodeError):
+                continue
             if matrix:
                 return matrix
     return None
@@ -267,7 +284,7 @@ def run(findings_path, matrix_path, default_author, strict, as_json):
             return fail(f"no gate-to-failure-class table found in --matrix {matrix_path!r} "
                         "(expected the §5 matrix heading from The_Artifact_Method.md)")
         return fail("no gate matrix found (searched $TAM_REFERENCE, ./, ../, and beside "
-                    "this script; pass --matrix <path/to/The_Artifact_Method.md>)")
+                    "this script for references/gate-matrix.json; pass --matrix <path>)")
     try:
         findings = load_findings(findings_path)
     except (OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError) as exc:
@@ -456,11 +473,11 @@ def selftest():
     expect(r["verdict"] == "FAIL", "morphology variant of the gate is still self")
     _real = load_matrix(None)
     expect(_real is not None,
-           "real The_Artifact_Method.md matrix loads beside the script (required)")
+           "real references/gate-matrix.json loads beside the script (required)")
     if _real:
         expect(len(_real) == 10 and "concurrency race" in _real
                and "audit swarm" in _real["concurrency race"]["non_gates"],
-               "real The_Artifact_Method.md matrix parses (10 classes)")
+               "real gate matrix parses (10 classes, not-a-gate notes)")
 
     # Argparse errors with --json still emit a parseable envelope
     out = io.StringIO()
@@ -469,16 +486,39 @@ def selftest():
     expect(rc == 2 and "error" in json.loads(out.getvalue()),
            "argparse --json error envelope")
 
+    # Prose cannot change gate semantics: with an edited reference table and
+    # the data file both present, only the data file is read.
+    with tempfile.TemporaryDirectory() as td:
+        os.makedirs(os.path.join(td, "references"))
+        with open(os.path.join(td, "references", "gate-matrix.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"classes": {"Omission": ["Stage 3 use"]}}, fh)
+        with open(os.path.join(td, "The_Artifact_Method.md"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("**Gate-to-failure-class matrix**\n\n"
+                     "| Failure class | Primary gate |\n|---|---|\n"
+                     "| Omission | A prose gate that must not win |\n")
+        _cwd = os.getcwd()
+        _env = os.environ.pop("TAM_REFERENCE", None)
+        try:
+            os.chdir(td)
+            _prose = load_matrix(None)
+        finally:
+            os.chdir(_cwd)
+            if _env is not None:
+                os.environ["TAM_REFERENCE"] = _env
+        expect(_prose is not None and _prose["omission"]["gates"] == ["Stage 3 use"],
+               "edited prose cannot change gate semantics (data file wins)")
+
     # Beside-script matrix search resolves through a file symlink
     import subprocess
     with tempfile.TemporaryDirectory() as td:
         skill_dir = os.path.join(td, "skill")
         os.makedirs(os.path.join(skill_dir, "scripts"))
-        with open(os.path.join(skill_dir, "The_Artifact_Method.md"), "w",
+        os.makedirs(os.path.join(skill_dir, "references"))
+        with open(os.path.join(skill_dir, "references", "gate-matrix.json"), "w",
                   encoding="utf-8") as fh:
-            fh.write("**Gate-to-failure-class matrix**\n\n"
-                     "| Failure class | Primary gate |\n|---|---|\n"
-                     "| Omission | Stage 3 use |\n")
+            json.dump({"classes": {"Omission": ["Stage 3 use"]}}, fh)
         link = os.path.join(td, "gate-check-link.py")
         # The script beside the matrix is a copy in <skill>/scripts so that
         # realpath(<skill>/scripts/../The_Artifact_Method.md) exists.

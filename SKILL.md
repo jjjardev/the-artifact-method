@@ -206,8 +206,8 @@ money semantics earn the full lane.
 - Before auto-accepting swarm findings, run `scripts/gate-check.py` on the
   findings file (JSON list or markdown table; each finding needs `id`,
   `class`, `author`, and `decision` ∈ {auto-accept, fix, defer} — see its
-  `--help`; it finds the §5 matrix via `$TAM_REFERENCE`, `./`, `../`, or
-  beside the script, or pass `--matrix <skill>/The_Artifact_Method.md`): a
+  `--help`; it finds the matrix via `$TAM_REFERENCE`, `./`, `../`, or
+  beside the script (`references/gate-matrix.json`), or pass `--matrix <file>`): a
   finding whose class no independent gate covers is fixed or deferred,
   never auto-accepted. An executed reproduction (a failing test or flow
   rerun on the same target, recorded as evidence) is a first-class gate

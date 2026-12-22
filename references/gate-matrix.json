@@ -1,0 +1,19 @@
+{
+  "tool": "gate-matrix/1",
+  "description": "Gate-to-failure-class matrix for TAM auto-accept (The_Artifact_Method.md §5/§7). Read by scripts/gate-check.py; the reference explains the rule and links here. A finding's class is normalized (case, /, -, _) before lookup.",
+  "classes": {
+    "Omission": ["Stage 3 use", "Stage 7 acceptance walk"],
+    "Concurrency or race": ["A deterministic test", "Stage 7 reproduction"],
+    "Over-strict validation": ["Spec language", "codec and unit tests", "Stage 7"],
+    "Labeling or UX drift": ["Stage 3", "design swarm", "Stage 7"],
+    "Gesture over-trigger": ["Stage 7 field use", "regression test after fix"],
+    "Layout occlusion": ["Stage 7 screenshots"],
+    "Harness complacency": ["Stage 3/7 hands-on use", "receipts reviewed by someone other than the agent that produced them"],
+    "Context loss on long tasks": ["Milestone checkpoints", "staged review of committed diffs"],
+    "Environment OOM": ["Build and CI logs"],
+    "Stale source metadata": ["Repository regression test after a field fix"]
+  },
+  "non_gates": {
+    "Concurrency or race": ["audit swarm"]
+  }
+}

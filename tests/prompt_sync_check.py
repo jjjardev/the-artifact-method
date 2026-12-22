@@ -114,12 +114,36 @@ check(waiver in scribe and waiver in chat, "freeze waiver form identical in both
 check("sum of resolved area weights" in scribe and "sum of resolved area weights" in chat,
       "meter formula present in both copies")
 
-# Spec section order: template headings 0..10, chat drafting list in order.
-check([int(n) for n in re.findall(r"(?m)^## (\d+)\.", template)] == list(range(11)),
-      "spec-template sections are 0..10 in order")
-pos = [chat.find(f"Section {n}:") for n in range(11)]
-check(all(p >= 0 for p in pos) and pos == sorted(pos),
-      "chat drafting list covers Sections 0..10 in order")
+# The chat edition is assembled from verbatim source blocks (marked in the
+# file), not paraphrased: each block must be an exact excerpt, the protocol
+# block the whole protocol body, and the section block the template order.
+BLOCK_RE = re.compile(r"<!-- verbatim:begin (\S+) -->\n(.*?)<!-- verbatim:end -->",
+                      re.DOTALL)
+blocks = BLOCK_RE.findall(chat)
+check([src for src, _ in blocks] == ["references/scribe-protocol.md",
+                                    "references/question-taxonomy.md",
+                                    "references/spec-template.md"],
+      "chat edition carries the three verbatim blocks in order")
+for _src, _body in blocks:
+    _src_text = read(_src)
+    _lines = [ln for ln in _body.splitlines() if ln.strip()]
+    check(bool(_lines) and all(ln in _src_text for ln in _lines),
+          f"chat verbatim block lines appear in {_src}")
+_pbody = next((b for src, b in blocks if src == "references/scribe-protocol.md"), "")
+_pi = scribe.find("## Stages 0/1: the Scribe")
+check(_pi >= 0 and _pbody.strip() == scribe[_pi:].strip(),
+      "chat protocol block == scribe-protocol body verbatim")
+_tbody = next((b for src, b in blocks if src == "references/spec-template.md"), "")
+
+
+def _sections(text):
+    return [(int(m.group(1)), m.group(2).strip())
+            for m in re.finditer(r"(?m)^## (\d+)\. (.+)$", text)]
+
+
+check(_sections(_tbody) == _sections(template)
+      and [n for n, _ in _sections(_tbody)] == list(range(11)),
+      "chat section order == template headings 0..10")
 
 # SKILL stubs must point at the extracted references.
 check("MUST READ `references/scribe-protocol.md`" in skill, "scribe stub is a MUST-load")

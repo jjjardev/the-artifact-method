@@ -383,20 +383,9 @@ or credentials):
 - Lockout behavior: throttled, fail-closed (e.g. a PIN cooldown).
 
 **Gate-to-failure-class matrix** (which gate covers which class from §7,
-the working basis for auto-accept):
-
-| Failure class | Primary gate |
-|---|---|
-| Omission (missing element) | Stage 3 use, Stage 7 acceptance walk |
-| Concurrency or race | A deterministic test, or Stage 7 reproduction (the audit swarm is not a gate: it reports the finding) |
-| Over-strict validation | Spec language, codec and unit tests, Stage 7 |
-| Labeling or UX drift | Stage 3, design swarm, Stage 7 |
-| Gesture over-trigger | Stage 7 field use; regression test after fix |
-| Layout occlusion | Stage 7 screenshots |
-| Harness complacency | Stage 3/7 hands-on use, plus receipts reviewed by someone other than the agent that produced them |
-| Context loss on long tasks | Milestone checkpoints; staged review of committed diffs |
-| Environment OOM | Build and CI logs |
-| Stale source metadata | Repository regression test after a field fix |
+the working basis for auto-accept): the matrix is data,
+`references/gate-matrix.json`, read by `scripts/gate-check.py` (a markdown
+table passed with `--matrix` still parses). The rule it encodes:
 
 Auto-accept a swarm finding only when an **independent** gate lists its class.
 A finding's own author is not a gate, and "looks obviously fine" is not one

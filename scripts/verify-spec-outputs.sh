@@ -22,7 +22,7 @@ case "${1:-}" in
   selftest)
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     exec python3 - "$0" <<'PY'
-import re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 script = sys.argv[1]
@@ -130,6 +130,20 @@ with tempfile.TemporaryDirectory() as td:
         _eok = False
     print(f"{'ok' if _eok else 'FAIL'}: emit-manifest writes tam-spec/1 JSON")
     fails += 0 if _eok else 1
+    # Schema enforcement: an unsatisfiable schema must refuse the write (exit
+    # 2, no manifest). TAM_SPEC_SCHEMA is the documented test seam.
+    _bad_schema = Path(td) / "bad-schema.json"
+    _bad_schema.write_text('{"type": "object", "required": ["not_a_real_key"]}',
+                           encoding="utf-8")
+    _mpath2 = Path(td) / "manifest2.json"
+    _eproc2 = subprocess.run(
+        ["bash", script, str(_mdir), "--emit-manifest", str(_mpath2)],
+        capture_output=True, text=True,
+        env={**os.environ, "TAM_SPEC_SCHEMA": str(_bad_schema)})
+    _eok2 = (_eproc2.returncode == 2 and not _mpath2.exists()
+             and "spec-schema" in _eproc2.stderr)
+    print(f"{'ok' if _eok2 else 'FAIL'}: emit-manifest refuses a schema violation")
+    fails += 0 if _eok2 else 1
     for name, (dec, spec, oq), want in CASES:
         case_dir = Path(td) / name.replace(" ", "_")
         case_dir.mkdir()
@@ -144,7 +158,7 @@ with tempfile.TemporaryDirectory() as td:
         ok = rc == want and (want == 0 or "FAIL:" in proc.stdout)
         print(f"{'ok' if ok else 'FAIL'}: {name} (exit {rc}, want {want})")
         fails += 0 if ok else 1
-print(f"verify selftest: {len(CASES) + 1 - fails}/{len(CASES) + 1} cases pass")
+print(f"verify selftest: {len(CASES) + 2 - fails}/{len(CASES) + 2} cases pass")
 sys.exit(1 if fails else 0)
 PY
     ;;
@@ -162,7 +176,11 @@ else
 fi
 
 dir="${1:-spec}"
-python3 - "$dir" "$emit_file" <<'PY'
+script_dir="$(cd "$(dirname "$0")" && pwd -P)"
+# TAM_SPEC_SCHEMA is a test seam (selftest points it at a deliberately
+# unsatisfiable schema to prove enforcement); production uses the bundled one.
+schema="${TAM_SPEC_SCHEMA:-$script_dir/../references/spec-schema.json}"
+python3 - "$dir" "$emit_file" "$schema" <<'PY'
 import json
 import re
 import sys
@@ -448,6 +466,52 @@ if len(sys.argv) > 2 and sys.argv[2]:
         "open": open_nums,
         "waived": sorted(waived_nums),
     }
+
+    def _schema_errors(value, schema, where, out):
+        """Validate the JSON-Schema subset used by spec-schema.json
+        (type/const/pattern/minimum/required/properties/items); stdlib only."""
+        kinds = {"object": dict, "array": list, "string": str,
+                 "integer": int, "number": (int, float), "boolean": bool}
+        want = schema.get("type")
+        if want in kinds:
+            ok = isinstance(value, kinds[want])
+            if want in ("integer", "number") and isinstance(value, bool):
+                ok = False
+            if not ok:
+                out.append(f"{where}: expected {want}, got {type(value).__name__}")
+                return
+        if "const" in schema and value != schema["const"]:
+            out.append(f"{where}: must be {schema['const']!r}")
+        if isinstance(value, str) and "pattern" in schema \
+                and not re.search(schema["pattern"], value):
+            out.append(f"{where}: {value!r} does not match {schema['pattern']!r}")
+        if isinstance(value, int) and not isinstance(value, bool) \
+                and "minimum" in schema and value < schema["minimum"]:
+            out.append(f"{where}: {value} < minimum {schema['minimum']}")
+        if isinstance(value, dict):
+            for key in schema.get("required", []):
+                if key not in value:
+                    out.append(f"{where}: missing required {key!r}")
+            for key, sub in schema.get("properties", {}).items():
+                if key in value:
+                    _schema_errors(value[key], sub, f"{where}.{key}", out)
+        if isinstance(value, list) and "items" in schema:
+            for i, item in enumerate(value):
+                _schema_errors(item, schema["items"], f"{where}[{i}]", out)
+
+    schema_path = Path(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else None
+    if schema_path is not None:
+        try:
+            schema_doc = json.loads(schema_path.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"ERROR: cannot read spec schema {schema_path}: {exc}", file=sys.stderr)
+            sys.exit(2)
+        _verrs = []
+        _schema_errors(manifest, schema_doc, "manifest", _verrs)
+        if _verrs:
+            for _e in _verrs:
+                print(f"ERROR: manifest violates spec-schema.json: {_e}", file=sys.stderr)
+            sys.exit(2)
     try:
         Path(sys.argv[2]).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                                      encoding="utf-8")
