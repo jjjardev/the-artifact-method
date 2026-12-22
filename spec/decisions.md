@@ -5,7 +5,7 @@ Started: 2026-12-22
 Skill version: 0.8.1
 Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
 Status: FROZEN
-Decisions: 70 total, 0 OPEN
+Decisions: 71 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -77,3 +77,4 @@ Decisions: 70 total, 0 OPEN
 - D68 [DECIDED] The D38 review rounds and the pre-freeze abstract for revisions 7-8 (D65-D67) are waived: the Oracle directed direct fixes "without subagents" on 2026-12-23, which excludes the subagent review step; the swarm audit reports are the review record for those revisions. — source: Oracle instruction 2026-12-23; swarm lens A-01/A-02/A-07
 - D69 [DECIDED] open-questions.md stays a bare header when nothing is open (the verifier treats any non-heading line as an item); D58's "mirrors" claim is corrected to "section 10 states the resolutions, the file stays empty". — source: swarm lens A-09
 - D70 [DECIDED] The pre-freeze abstract waiver covers revision 6 as well; its basis for all revisions is the Oracle's 2026-12-22 delegation of the run ('just continue', 'do the best decision'), and the no-subagent direction is cited only for the review rounds. — source: swarm audit 2026-12-23 (consistency lens) A-01
+- D71 [DECIDED] Process-only rules are classified, not silently uncovered: 3.23, 3.24, 3.26-3.29, 3.31, 3.32, 3.38 and 3.41-3.48 carry the literal `(manual)` marker, a traceability test (tests/spec_traceability.py) reports every rule as AC-covered or manual, and AC-22 accepts it. — source: swarm audit 2026-12-23 (testability/consistency lenses) T-05/S-05

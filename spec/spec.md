@@ -3,8 +3,8 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 9) |
-| Decisions | 70 (D1 to D70), 0 OPEN |
+| Status | FROZEN (revision 10) |
+| Decisions | 71 (D1 to D71), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.1 |
 | Author | jjjardev |
@@ -86,16 +86,16 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 
 ### 3.5 Parallel build lane (Phase 3)
 
-3.23. Parallel build MUST be opt-in, MUST default to single-agent, and MUST run parallel proposers with one serial integrator where the harness is the sole writer to shared state and the sole merger. (D21)
-3.24. The skeleton and seams MUST be pinned before fan-out, and work MUST NOT be parallelized when no clean seams exist. (D22)
+3.23. Parallel build MUST be opt-in, MUST default to single-agent, and MUST run parallel proposers with one serial integrator where the harness is the sole writer to shared state and the sole merger. (D21) (manual)
+3.24. The skeleton and seams MUST be pinned before fan-out, and work MUST NOT be parallelized when no clean seams exist. (D22) (manual)
 3.25. Write scopes MUST be declared, published as a partition table, and mechanically checked; an out-of-scope diff MUST be rejected with a receipt. (D23)
-3.26. Shared surfaces MUST be harness-only; subagents MUST request changes instead of editing them. (D24)
-3.27. Interfaces MUST be frozen in the contract before fan-out. (D25)
-3.28. Work MUST run in git worktrees with serial merges, an analyzer after each merge, the full sweep at the end, and recorded per-file authorship. (D26)
-3.29. Every subagent receipt MUST carry lane, diff/ref, files touched, scoped analyzer/test output, interface requests, declared gaps, and evidence per claim. (D27)
+3.26. Shared surfaces MUST be harness-only; subagents MUST request changes instead of editing them. (D24) (manual)
+3.27. Interfaces MUST be frozen in the contract before fan-out. (D25) (manual)
+3.28. Work MUST run in git worktrees with serial merges, an analyzer after each merge, the full sweep at the end, and recorded per-file authorship. (D26) (manual)
+3.29. Every subagent receipt MUST carry lane, diff/ref, files touched, scoped analyzer/test output, interface requests, declared gaps, and evidence per claim. (D27) (manual)
 3.30. The partition gate MUST be applied before fan-out, and the never-parallel list MUST hold; a failed gate MUST fall back to single-agent and say so. (D28)
-3.31. A subagent MUST receive the full frozen contract, AGENTS.md, and its assignment, and its repo reads MUST be restricted to its scope plus declared interfaces. (D29)
-3.32. Heavy builds and full suites MUST be serialized by the harness, and Stage 7 acceptance MUST be serial. (D30)
+3.31. A subagent MUST receive the full frozen contract, AGENTS.md, and its assignment, and its repo reads MUST be restricted to its scope plus declared interfaces. (D29) (manual)
+3.32. Heavy builds and full suites MUST be serialized by the harness, and Stage 7 acceptance MUST be serial. (D30) (manual)
 3.33. The lane's surface MUST be references/parallel-build.md, a SKILL.md stub, one AGENTS.template line, and scripts/scope-check.py, with no new mode or CLI. (D31)
 3.34. The pilot MUST run at two subagents on the first real project with seams, and MUST fall back to single-agent if more than 2 integration defects occur or rework exceeds 25% of merged diff lines; tokens and wall clock are recorded but not gating. (D32) (D33)
 
@@ -104,19 +104,20 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.35. Each phase MUST end with the full local sweep green, prompt_sync_check green, driver selftests green, and verifier plus spec-diff green on all spec fixtures including this repo's spec/. (D35)
 3.36. Phase 0 MUST be net-negative LOC, measured by `git diff --numstat -M <parent> <phase-0 commit> -- . ':(exclude)spec/'` summed as added-minus-deleted (-23 at def4827 with spec/ excluded; -27 if brand/logo-spec is also excluded); spec/ is excluded because the work order creates the contract before Phase 0 begins, even though it is committed with it; if not net-negative, the work MUST stop with the reason reported. (D35) (D51) (D62) (D65)
 3.37. Each phase gate report MUST show files changed, LOC delta, what was deleted, the drift class each change kills, lane impact, and open loops. (D35)
-3.38. The work MUST stop at each phase gate for the Oracle and MUST NOT push unless the Oracle asks. (D36)
+3.38. The work MUST stop at each phase gate for the Oracle and MUST NOT push unless the Oracle asks. (D36) (manual)
 3.39. No CUT-list item MAY appear in the tree in any form, including scaffolding or "preparation". (D34)
 3.40. The cold review MUST loop: after a revision round the same reviewer session re-checks every finding (addressed, partially, or not) and hunts new ones, until no blocker or major remains or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits MAY be deferred with a reason. (D38) (D49)
-3.41. The first review pass MUST be cold, and disposition rounds MUST reuse the same reviewer session; the roles are named that way. (D39)
-3.42. A blocker finding MUST name the AC or spec statement it breaks, or it is at most a major. (D40)
-3.43. Review findings and their dispositions MUST be saved as a non-normative file next to the spec (spec/review-findings.md here), referenced at the freeze. (D41) (D53)
+3.41. The first review pass MUST be cold, and disposition rounds MUST reuse the same reviewer session; the roles are named that way. (D39) (manual)
+3.42. A blocker finding MUST name the AC or spec statement it breaks, or it is at most a major. (D40) (manual)
+3.43. Review findings and their dispositions MUST be saved as a non-normative file next to the spec (spec/review-findings.md here), referenced at the freeze. (D41) (D53) (manual)
 3.44. A spec trio is "green" only when both the verifier and spec-diff pass; index-only citations are not normative. (D42)
-3.45. A spec MUST NOT cite another spec's decision numbers; it names the other spec in prose. (D43)
-3.46. The pilot threshold MUST count integration defects (merge conflicts, scope violations, duplicated or missing work) separately from declared interface gaps, with rework as harness fix lines over delivered lines. (D44)
-3.47. The partition table MUST be committed before worktrees are created. (D45)
-3.48. `main` MUST be pushed before the release tag, never both in one command. (D46)
+3.45. A spec MUST NOT cite another spec's decision numbers; it names the other spec in prose. (D43) (manual)
+3.46. The pilot threshold MUST count integration defects (merge conflicts, scope violations, duplicated or missing work) separately from declared interface gaps, with rework as harness fix lines over delivered lines. (D44) (manual)
+3.47. The partition table MUST be committed before worktrees are created. (D45) (manual)
+3.48. `main` MUST be pushed before the release tag, never both in one command. (D46) (manual)
 3.49. `verify-spec-outputs.sh --emit-manifest FILE` MUST accept the default spec directory. (D47)
 3.50. A deferred finding MUST be recorded with its reason in the findings file or the discovery ledger. (D38) (D60) (D64) (D67)
+3.51. A process-only rule is marked `(manual)` and covered by inspection; the traceability test MUST treat it as covered, and it MUST report every rule as AC-covered or manual. (D57) (D71)
 
 ## 4. Error-Handling Matrix
 
@@ -212,6 +213,7 @@ One line per decision; full entries live in decisions.md.
 - D68 review/abstract waived for revisions 7-8 (no-subagent direction)
 - D69 open-questions file stays empty when nothing is open
 - D70 abstract waiver covers revision 6
+- D71 process-only rules are marked manual and traced
 
 ## 7. Acceptance Criteria
 
@@ -236,6 +238,7 @@ One line per decision; full entries live in decisions.md.
 - AC-19. A revised draft is re-reviewed by the same reviewer session with a per-finding disposition and a new-findings section before the freeze. (D38) (D49)
 - AC-20. A trio that passes the verifier but fails spec-diff is reported as not green. (D42)
 - AC-21. `verify-spec-outputs.sh --emit-manifest FILE` writes a manifest with the default spec directory. (D47)
+- AC-22. The traceability report classifies every normative rule as AC-covered or `(manual)`, with none unclassified. (D57) (D71)
 
 ## 8. Performance Targets
 

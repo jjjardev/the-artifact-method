@@ -208,6 +208,10 @@ _headings = set(re.findall(r"(?m)^## \[(\d+\.\d+\.\d+)\]", _changelog))
 _defs = set(re.findall(r"(?m)^\[(\d+\.\d+\.\d+)\]: ", _changelog))
 check(_headings == _defs and bool(_headings),
       "CHANGELOG headings == link defs (compare links maintained)")
+_versions = [tuple(int(x) for x in v.split("."))
+             for v in re.findall(r"(?m)^## \[(\d+\.\d+\.\d+)\]", _changelog)]
+check(_versions == sorted(_versions, reverse=True),
+      "CHANGELOG sections are newest-first")
 
 # Retired stamps must not creep back (D4/D37).
 check("(v1." not in readme, "README carries no 1.x reference version")

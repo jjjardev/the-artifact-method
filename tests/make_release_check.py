@@ -63,6 +63,14 @@ ok, problems = mr.parse_sweep_log(
     GOOD + "\n=== stray step (exit 0) ===\nhello\n", NAMES)
 check(any("unknown step" in p for p in problems), "unknown block fails")
 
+# The post-build denylist rejects repo-only and credential files.
+check(mr.denied_shipped(["SKILL.md", "scripts/uitap.py"]) == [],
+      "denylist passes the real payload")
+for bad in ("HANDOFF.md", ".webtap/state.json", "outbound_data/vault.db",
+            "evidence/sweep.log", "sub/.env.local"):
+    check(mr.denied_shipped(["SKILL.md", bad]) == [bad],
+          f"denylist rejects {bad}")
+
 if failures:
     print("make_release check FAILED:")
     for f in failures:

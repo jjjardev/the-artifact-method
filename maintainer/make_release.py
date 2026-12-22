@@ -93,6 +93,7 @@ SWEEP = [
     ("demo assets check", [sys.executable, "maintainer/make_demos.py", "--check"]),
     ("make_release check", [sys.executable, "tests/make_release_check.py"]),
     ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
+    ("spec traceability", [sys.executable, "tests/spec_traceability.py"]),
 ]
 
 STEP_RESULT = {
@@ -119,9 +120,23 @@ STEP_RESULT = {
     "demo assets check": r"demo check ok",
     "make_release check": r"make_release check ok",
     "shipped links check": r"shipped links check ok",
+    "spec traceability": r"spec traceability ok",
 }
 
 BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
+
+# Belt-and-braces on top of EXCLUDES: a force-added repo-only or credential
+# file must never ship just because the denylist did not name its dir (P17).
+DENY_SHIPPED = (
+    r"(^|/)(\.env(\..*)?|\.webtap\.json|state\.json|last\.json|audit\.jsonl|"
+    r"vault\.db|HANDOFF\.md|sweep\.log)$",
+    r"(^|/)(\.webtap|\.uitap|outbound_data|handoffs)/",
+)
+
+
+def denied_shipped(names):
+    return [n for n in names
+            if any(re.search(pat, n) for pat in DENY_SHIPPED)]
 
 
 def parse_sweep_log(log_text, sweep_names):
@@ -310,6 +325,9 @@ def main(argv=None):
     pngs = [n for n in shipped if n.endswith(".png")]
     if pngs:
         return fail2(f"skill zip contains PNGs (brand/logo-spec D49): {pngs[:3]}")
+    denied = denied_shipped(shipped)
+    if denied:
+        return fail2(f"skill zip ships repo-only/credential files: {denied[:3]}")
     missing_core = [f for f in ATTESTED_FILES if f not in shipped]
     if missing_core:
         return fail2(f"required core file missing from the install zip: {missing_core}")
