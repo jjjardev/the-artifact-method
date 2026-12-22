@@ -77,6 +77,8 @@ for _drv in ("uitap", "webtap"):
     _dv = rx(r'(?m)^VERSION = "(\d+\.\d+\.\d+)"$', read(f"scripts/{_drv}.py"),
              f"{_drv} VERSION")
     check(_dv == version, f"{_drv} VERSION == SKILL version ({version})")
+check(len(skill.splitlines()) <= 280,
+      f"SKILL.md is at or below the 280-line cap ({len(skill.splitlines())})")
 check(f"through `v{version}`" in method,
       "Method ledger releases range ends at the version")
 check(f"v0.6.0`\u2013`v{version}`" in method or f"v0.6.0`-`v{version}`" in method,

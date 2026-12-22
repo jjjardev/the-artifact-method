@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-22 |
 | Status | FROZEN (revision 7) |
-| Decisions | 65 (D1 to D65), 0 OPEN |
+| Decisions | 67 (D1 to D67), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.1 |
 | Author | jjjardev |
@@ -116,7 +116,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.47. The partition table MUST be committed before worktrees are created. (D45)
 3.48. `main` MUST be pushed before the release tag, never both in one command. (D46)
 3.49. `verify-spec-outputs.sh --emit-manifest FILE` MUST accept the default spec directory. (D47)
-3.50. A deferred finding MUST be recorded with its reason in the findings file. (D38) (D60) (D64)
+3.50. A deferred finding MUST be recorded with its reason in the findings file or the discovery ledger. (D38) (D60) (D64) (D67)
 
 ## 4. Error-Handling Matrix
 
@@ -207,15 +207,17 @@ One line per decision; full entries live in decisions.md.
 - D63 cold-review waiver for rev 3-4 recorded
 - D64 deferrals and AC scoping recorded
 - D65 supersession corrections for D4/D51
+- D66 testability fixes (live stamps, AC-6, cap assertion, split counts, handoff hash)
+- D67 deferred: matrix rows, coverage grammar, AC mapping, receipt format, AC-11
 
 ## 7. Acceptance Criteria
 
 - AC-1. `verify-spec-outputs.sh spec` and `spec-diff.py spec` both PASS on this trio at freeze. (D2) (D57)
-- AC-2. Every version stamp reads the same version and no synced document carries a selftest count. (D4) (D5) (D61) (D64)
+- AC-2. Every LIVE version stamp reads the same version (frozen target trios keep their historical stamp, 3.4) and no synced document carries a selftest count. (D4) (D5) (D61) (D64) (D66)
 - AC-3. prompt_sync_check is green and covers CONTRIBUTING, AGENTS.template, and README. (D6)
 - AC-4. The install zip matches maintainer/make_release.py's EXCLUDES and README links to excluded files are absolute. (D7) (D57)
 - AC-5. Maintainer scripts live in maintainer/ and no live document references the old paths. (D9) (D54) (D64)
-- AC-6. brand/logo-spec verifies with no OPEN-count warning. (D10)
+- AC-6. brand/logo-spec passes both verify-spec-outputs.sh and spec-diff.py with no OPEN-count warning; DELEGATED advisories are tolerated. (D10) (D66)
 - AC-7. ac-runner with zero executed flows never prints a bare PASS and its selftest covers the case. (D11)
 - AC-8. gate-check reads the JSON matrix, the prose-edit test passes, and every selftest is green. (D12)
 - AC-9. The chat edition contains the verbatim protocol text and the sync check is green. (D14)

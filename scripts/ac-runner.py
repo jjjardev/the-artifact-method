@@ -364,7 +364,8 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
     verdict = "PASS" if not bad else "FAIL"
     executed = sum(1 for r in results if r["verdict"] in ("PASS", "FAIL", "ERROR"))
     npass = sum(1 for r in results if r["verdict"] == "PASS")
-    nother = sum(1 for r in results if r["verdict"] in ("MANUAL", "WAIVED"))
+    nmanual = sum(1 for r in results if r["verdict"] == "MANUAL")
+    nwaived = sum(1 for r in results if r["verdict"] == "WAIVED")
     lines = ["| AC | Verdict | Driver / flow | Steps | Evidence | Error |",
              "|---|---|---|---|---|---|"]
     for r in results:
@@ -374,11 +375,11 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
     # A PASS with zero executed flows is a declared-only result (every AC
     # manual or waived): say so, never print a bare PASS.
     label = "PASS-DECLARED" if verdict == "PASS" and executed == 0 else verdict
-    suffix = (f" ({npass} pass, {nother} manual/waived, {executed} executed "
-              f"of {len(results)})")
+    suffix = (f" ({npass} pass, {nmanual} manual, {nwaived} waived, "
+              f"{executed} executed of {len(results)})")
     payload = {"tool": "ac-runner/1", "mode": "run", "driver": driver,
                "results": results,
-               "summary": {"pass": npass, "manual_or_waived": nother,
+               "summary": {"pass": npass, "manual": nmanual, "waived": nwaived,
                            "executed": executed, "bad": [r["ac"] for r in bad]},
                "verdict": verdict}
     return _emit(payload, as_json, lines, label + suffix)
@@ -519,8 +520,10 @@ def selftest():
             outs.append(io.StringIO())
             with contextlib.redirect_stdout(outs[-1]):
                 rc_d = run_cases(spec_dir, mpath, fake, [], 30, set(), None, as_json)
-        expect(rc_d == 0 and json.loads(outs[0].getvalue())["summary"]["executed"] == 0,
-               "run: declared-only summary counts zero executed")
+        _sum = json.loads(outs[0].getvalue())["summary"]
+        expect(rc_d == 0 and _sum["executed"] == 0 and _sum["manual"] == 1
+               and _sum["waived"] == 1,
+               "run: declared-only summary splits manual/waived with zero executed")
         expect("PASS-DECLARED" in outs[1].getvalue()
                and "result: PASS " not in outs[1].getvalue(),
                "run: zero executed prints PASS-DECLARED, not a bare PASS")
