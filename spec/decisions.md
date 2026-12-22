@@ -5,7 +5,7 @@ Started: 2026-12-22
 Skill version: 0.8.1
 Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
 Status: FROZEN
-Decisions: 64 total, 0 OPEN
+Decisions: 65 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -71,3 +71,4 @@ Decisions: 64 total, 0 OPEN
 - D62 [DECIDED] Correction: the Phase 0 LOC command yields -23 with spec/ excluded (brand/logo-spec lines remain); it is -27 with brand/logo-spec also excluded. Both are negative; the receipt records -23. — source: cold review of rev 5, Y-02
 - D63 [DECIDED] The cold review of revisions 3-4 was waived under the Oracle's 2026-12-22 delegation; the round-1 review of revision 4 and this round are the record, and only a delegation that names the review step can waive 3.21 in future. — source: cold review of rev 5, Y-05
 - D64 [DECIDED] Deferred with reasons recorded in the findings file: the AC-11 split, a mechanical foreign-number check, and a hard handoff-hash gate; AC-2/AC-5 are scoped like 3.2/3.8, and 3.50 covers any deferred finding, not only cap deferrals. — source: cold review of rev 5, Y-03/Y-04/m4/m9/N6
+- D65 [DECIDED] Corrections that complete the supersession chain: D61 supersedes D4's literal version and D62 supersedes D51's -27; both old entries are historical, and the normative rules (3.1, 3.36) carry the corrected values. — source: cold review of rev 6, Z-01

@@ -63,3 +63,5 @@ Y-01 addressed (D61: rules use the shared stamp, not a literal; frozen target tr
 - Z-02 addressed: the m4 deferral reason above was corrected.
 
 Freeze: revision 6, closed at the loop cap under the Oracle's 2026-12-22 delegation ("do the best decision"), with both minors recorded.
+
+Post-freeze: Z-01 addressed by D65 (revision 7); Z-02 was already corrected above.

@@ -3,8 +3,8 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 6) |
-| Decisions | 64 (D1 to D64), 0 OPEN |
+| Status | FROZEN (revision 7) |
+| Decisions | 65 (D1 to D65), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.1 |
 | Author | jjjardev |
@@ -52,7 +52,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 
 ### 3.1 Version and counts (Phase 0)
 
-3.1. SKILL.md frontmatter, The_Artifact_Method.md header, and both driver VERSION constants MUST carry the same single public version, bumped in lockstep; the frontmatter is the source. (D4) (D61)
+3.1. SKILL.md frontmatter, The_Artifact_Method.md header, and both driver VERSION constants MUST carry the same single public version, bumped in lockstep; the frontmatter is the source. (D4) (D61) (D65)
 3.2. No synced document (README, quickstart, CONTRIBUTING, SKILL, Method) MAY quote a selftest count; counts appear only in command output, and historical documents such as CHANGELOG are exempt. (D5) (D54)
 3.3. tests/prompt_sync_check.py MUST also check CONTRIBUTING.md, assets/AGENTS.template.md, README version and scope statements, and lane wording wherever duplicated. (D6)
 3.4. A frozen TARGET spec trio (examples, brand) MUST keep the Skill version stamp it was frozen under and MUST NOT be re-stamped by a version bump; this repo's own contract is stamped current because amendments touch it. (D37) (D56) (D61)
@@ -102,7 +102,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 ### 3.6 Phase gates
 
 3.35. Each phase MUST end with the full local sweep green, prompt_sync_check green, driver selftests green, and verifier plus spec-diff green on all spec fixtures including this repo's spec/. (D35)
-3.36. Phase 0 MUST be net-negative LOC, measured by `git diff --numstat -M <parent> <phase-0 commit> -- . ':(exclude)spec/'` summed as added-minus-deleted (-23 at def4827 with spec/ excluded; -27 if brand/logo-spec is also excluded); spec/ is excluded because the work order creates the contract before Phase 0 begins, even though it is committed with it; if not net-negative, the work MUST stop with the reason reported. (D35) (D51) (D62)
+3.36. Phase 0 MUST be net-negative LOC, measured by `git diff --numstat -M <parent> <phase-0 commit> -- . ':(exclude)spec/'` summed as added-minus-deleted (-23 at def4827 with spec/ excluded; -27 if brand/logo-spec is also excluded); spec/ is excluded because the work order creates the contract before Phase 0 begins, even though it is committed with it; if not net-negative, the work MUST stop with the reason reported. (D35) (D51) (D62) (D65)
 3.37. Each phase gate report MUST show files changed, LOC delta, what was deleted, the drift class each change kills, lane impact, and open loops. (D35)
 3.38. The work MUST stop at each phase gate for the Oracle and MUST NOT push unless the Oracle asks. (D36)
 3.39. No CUT-list item MAY appear in the tree in any form, including scaffolding or "preparation". (D34)
@@ -206,6 +206,7 @@ One line per decision; full entries live in decisions.md.
 - D62 Phase 0 LOC receipt is -23 (command-correct)
 - D63 cold-review waiver for rev 3-4 recorded
 - D64 deferrals and AC scoping recorded
+- D65 supersession corrections for D4/D51
 
 ## 7. Acceptance Criteria
 
