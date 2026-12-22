@@ -4,6 +4,10 @@ The specification file `<SPEC_FILE>` is the source of truth. Read it before any
 implementation work. If reality contradicts it, stop and ask, spec amendments
 are deliberate and attributed, never silent.
 
+Lane: `<greenfield | brownfield-fix | brownfield-extension | legacy single-file>`
+(`<SKILL_DIR>/references/lanes.md`; a lane change is a recorded decision, and a
+fix that grows new behavior reclassifies to an extension before building).
+
 ## Non-negotiables
 
 - **Analyzer loop.** Run the Analyze command below after every few files. Zero issues
@@ -22,6 +26,9 @@ are deliberate and attributed, never silent.
   directory). A claim about Android behavior needs a numbered `uitap.py shot`
   plus the command's stdout (and `--log FILE` when you want an audit trail);
   single uitap.py commands have no JSON receipt writer (flow steps do).
+- **Comments earn their place.** Keep why, invariants, contracts, decision
+  citations, and traps; no narration, commented-out code, or
+  changelog-in-comments.
 
 ## Commands
 
@@ -31,6 +38,15 @@ are deliberate and attributed, never silent.
 - Run/lint/format: `<OTHER_CMDS>`
 
 ## Workflow expectations
+
+- Read `HANDOFF.md` at session start and verify its contract hash; write a
+  fresh one after each gate, at session end, and before any context reset
+  (template: `<SKILL_DIR>/assets/HANDOFF.template.md`). Archive old handoffs
+  instead of appending forever.
+- Pick the context state on purpose: cold for review and spec checks,
+  grounded for implementation. After three failed fixes, growing workarounds,
+  or rationalizing a failing case, write the verified state to files and reset
+  instead of pushing on (`<SKILL_DIR>/references/context-fitting.md`).
 
 - Before announcing a freeze, run the skill's structural verifier
   (`<SKILL_DIR>/scripts/verify-spec-outputs.sh spec`) and do not announce

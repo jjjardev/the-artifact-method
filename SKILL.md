@@ -89,7 +89,10 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
 1. Context Law: swarm for read-mostly analysis; solo for stateful,
    irreversible work (deploy, release, secrets). If the harness has no
    subagents, run the audit and design passes sequentially in one context
-   and say so; the law is about mutex safety, not agent count.
+   and say so; the law is about mutex safety, not agent count. Pick the
+   context state on purpose (cold for review, grounded for implementation);
+   after three failed fixes or growing workarounds, write the verified state
+   to files and reset (`references/context-fitting.md`).
 2. Sequencing Law: correctness → design → package → test → fix → release.
    Never polish pre-audit code, and never publish before acceptance.
 3. Gate Law: auto-accept agent output only when an independent gate is strong.
@@ -136,47 +139,19 @@ working as owned.
   swarm, record the waiver (Oracle override) and name the substitute
   independent gates — self-review is not one.
 - Design swarm: "review the design/UI/UX for where it can be better overall;
-  use subagents" (same schema/deconfliction rules as the audit brief)
+  use subagents" (same schema/deconfliction rules as the audit brief; the
+  comment rule applies too: flag narration, commented-out code, and
+  changelog-in-comments, keep why/invariants/traps)
 - Target test: "start testing the app" (load `references/target-bridge.md` first)
 - Fix: "diagnose and fix it" (with the user-observed symptom)
 - Release: "bump to <version>, create a release with description notes, attach
   debug and test evidence too"
 
-## Starting a new TAM project
+## Lanes (one pipeline, four shapes)
 
-1. Run Stages 0/1 with this skill: seed the idea, answer the forced-choice
-   rounds until fixpoint, review the draft with `NOTE:` lines, and freeze. It
-   writes `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md`.
-   The no-install alternative is `assets/stage-0-1-chat.prompt.md`.
-2. Keep the spec at `spec/spec.md`; it is the asset and every later stage
-   points at it.
-3. Copy `assets/AGENTS.template.md` from this skill folder to the repo root as
-   `AGENTS.md`; fill the placeholders (`<PROJECT>`, `<SPEC_FILE>`, `<ANALYZE_CMD>`,
-   `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, and `<UITAP_CMD>` /
-   `<WEBTAP_CMD>` — absolute paths to the bundled `scripts/` drivers if this
-   project will do device or web acceptance; `<SKILL_DIR>` = the installed
-   skill folder, so AGENTS.md sessions can load its `references/`).
-4. Issue the one-shot brief. The contract MUST be FROZEN with no open questions
-   (or with recorded waivers) before Stage 2 begins — confirm the Freeze
-   Gate's `verify-spec-outputs.sh` PASS, not just the status line.
-5. Never ship the first artifact. Never push until the pre-push sweep passes.
+Greenfield (no artifact), brownfield-fix (existing artifact, no new behavior), brownfield-extension (existing artifact + new behavior), and legacy single-file specs (old dated in-place amendment form). A lane scales ceremony and sets what the contract is; it never changes the stages or laws. **MUST READ `references/lanes.md` before classifying a project.** The lane is recorded in AGENTS.md, the handoff, and any parallel partition; a fix that grows new behavior stops, reclassifies as an extension, and amends before building.
 
-**Brownfield lane (existing app, no frozen spec).** When the target already
-exists and the work is fixing what's broken, do not fabricate a Stage 0/1
-ceremony. The contract is the audit findings plus the existing test suite
-pinned as acceptance: run Stages 4/5 (swarm audit/design on the current
-code), treat each reproduced finding as a scoped fix item, and verify with
-Stage 7 flows. Freeze Law governs new builds; brownfield fixes cite the
-finding/repro instead of a decision number. If the work grows new behavior,
-that part re-enters at Stage 0/1. On legacy single-file specs (dated
-in-place amendments), that discipline stays manual — the layout scripts
-(`verify-spec-outputs.sh`, `spec-diff.py`) target the three-file `spec/`
-layout and are N/A unless the spec is migrated; say so rather than forcing
-the layout. A compressed amendment (a few forced-choice questions recorded
-as dated, numbered decisions in the existing spec) is the sanctioned
-brownfield form — the full 15–30-per-round interview is for new specs.
-Scale ceremony to stakes: a copy tweak needs fix + target test; payroll/
-money semantics earn the full lane.
+Starting (any lane): run Stages 0/1 with this skill ("interview me for a spec: <idea>"; compressed by stakes for brownfield), review the draft with `NOTE:` lines, and freeze. It writes `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md` (no-install alternative: `assets/stage-0-1-chat.prompt.md`). Keep the spec at `spec/spec.md`; it is the asset. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill the placeholders (`<PROJECT>`, `<SPEC_FILE>`, `<ANALYZE_CMD>`, `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` = the installed skill folder). Issue the one-shot brief only when the contract is FROZEN with no open questions (or recorded waivers) and the Freeze Gate's `verify-spec-outputs.sh` PASS is confirmed, not just the status line. Never ship the first artifact; never push until the pre-push sweep passes.
 
 ## Gates & evidence rules
 

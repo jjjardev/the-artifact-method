@@ -404,7 +404,11 @@ These are §2's philosophy turned into decision rules; the terse operative form 
 1. **The Context Law.** Solo context for obvious, sequential, stateful,
    irreversible work (deploy, polish, integration). Swarm for independent,
    read-mostly, parallel-safe analysis (audits). If parallel agents would touch
-   the same mutable state, it is a solo task.
+   the same mutable state, it is a solo task. Pick the context state on
+   purpose (cold for review and spec checks, grounded for implementation), and
+   after three failed fixes, growing workarounds, or rationalizing a failing
+   case, write the verified state to files and reset rather than pushing on
+   (`references/context-fitting.md`).
 2. **The Sequencing Law.** Correctness → design → package → test → fix →
    release. Never reorder, never polish pre-audit code, never publish before
    acceptance. The sequence is a

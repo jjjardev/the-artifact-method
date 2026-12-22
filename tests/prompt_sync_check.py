@@ -177,6 +177,16 @@ for _kw in ("Android", "web", "iOS"):
 check("iOS" in readme and "untested" in readme and "untested" in method,
       "iOS stays explicitly untested in README and Method")
 
+# Lane wording agrees wherever the lanes are listed.
+_LANES = ("greenfield", "brownfield-fix", "brownfield-extension", "legacy single-file")
+for _name, _text in (("SKILL", skill),
+                     ("lanes reference", read("references/lanes.md")),
+                     ("AGENTS.template", agents), ("README", readme)):
+    _low = _text.lower()
+    _missing_lanes = [ln for ln in _LANES if ln not in _low]
+    check(not _missing_lanes,
+          f"{_name}: all four lanes named (missing: {_missing_lanes})")
+
 # ATTESTED_FILES in make_release.py: every path exists and ac-runner is attested.
 _mr = read("maintainer/make_release.py")
 _att_block = re.search(r"ATTESTED_FILES = \((.*?)\)\n", _mr, re.DOTALL)

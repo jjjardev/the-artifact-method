@@ -140,6 +140,26 @@ ambiguous or contradictory. Log every revision as a new numbered decision and
 increment the revision counter while status is REVIEW. When no notes remain,
 propose freezing.
 
+### Pre-freeze abstract (chat only, no file)
+
+Before EVERY freeze (the first spec and every amendment), show the Oracle in chat a short abstract labelled non-normative ("the contract governs; this is a summary for human review"):
+
+- Greenfield: 150-250 words on the artifact - what it is, who it is for, the core flows, non-goals, risks, and what success looks like.
+- Brownfield-fix: the change abstract - what changes, what does NOT change, how acceptance proves it, and the risk.
+- Brownfield-extension: the increment abstract plus the baseline pin (which regression baseline the increment builds on).
+
+Ask for confirmation, then log `abstract shown, Oracle confirmed` as a decision row (`source: pre-freeze abstract, round <r>`). Never write the abstract to a file.
+
+### Cold spec review (before every freeze)
+
+Run one read-only review pass in a COLD context - a fresh reader with the draft contract and none of the conversation that produced it (a new subagent or chat), not the Scribe re-reading itself:
+
+- Greenfield: review the draft `spec.md` against the decision log.
+- Brownfield-fix: review the amendment, the pinned acceptance, and the reproduced findings.
+- Brownfield-extension: review the increment contract and the baseline regression plan.
+
+Findings use a fixed shape: `id | severity | where (section/line) | finding | why it matters | suggested resolution`. One pass only: answer every finding, revise or log a decision, keep unresolved items as OPEN. The Oracle freezes.
+
 ### Freeze Gate
 
 Freeze only when `open-questions.md` is empty (or absent), or with an explicit

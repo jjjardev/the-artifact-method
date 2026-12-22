@@ -15,6 +15,10 @@ and the device testing. It has been used to build and upgrade projects for
 jjjardev. The push is the payment; the sweep is the price (you publish only after
 the full pre-push sweep — analyze + tests + secret audit — passes).
 
+TAM works for new and existing apps: one pipeline with explicit lanes
+(greenfield, brownfield-fix, brownfield-extension, legacy single-file) that
+scale ceremony to stakes, documented in `references/lanes.md`.
+
 **Who it is for:** a solo developer (or solo founder) working with an agent,
 who doesn't write most of the code but can judge the result hands-on and
 answer forced-choice spec questions — and who wants the agent's output checked
