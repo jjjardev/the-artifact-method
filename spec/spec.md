@@ -3,8 +3,8 @@
 | Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
 |---|---|
 | Date | 2026-12-22 |
-| Status | FROZEN (revision 8) |
-| Decisions | 69 (D1 to D69), 0 OPEN |
+| Status | FROZEN (revision 9) |
+| Decisions | 70 (D1 to D70), 0 OPEN |
 | Completeness at draft | brownfield amendment (meter not applicable) |
 | Skill version | 0.8.1 |
 | Author | jjjardev |
@@ -78,10 +78,10 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.15. The pipeline MUST be documented as one pipeline with the lanes greenfield, brownfield-fix, brownfield-extension, and legacy single-file. (D15)
 3.16. The lane MUST be recorded in AGENTS.md, the handoff, and any parallel partition table. (D15) (D18) (D23)
 3.17. A fix that grows new behavior MUST stop, reclassify as an extension, and amend the contract before building. (D1) (D15)
-3.18. Before every freeze, the Scribe MUST show a chat-only non-normative abstract shaped per lane and log "abstract shown, Oracle confirmed" (waived for revisions 3-5 under the Oracle's delegation and for revisions 7-8 under the explicit no-subagent direction, recorded not fabricated). (D16) (D52) (D68)
+3.18. Before every freeze, the Scribe MUST show a chat-only non-normative abstract shaped per lane and log "abstract shown, Oracle confirmed" (waived for revisions 3-8 under the Oracle's delegations, recorded not fabricated). (D16) (D52) (D68) (D70)
 3.19. Source comments MUST keep why, invariants, contracts, decision citations, and traps, and MUST NOT carry narration, commented-out code, or changelog-in-comments. (D17)
 3.20. HANDOFF.md MUST be written at session end, after each gate, and before reset, with the fields in §2, and old handoffs MUST be archived. (D18)
-3.21. At least one read-only cold-context spec review MUST run before every freeze, followed by the D38 loop; findings use `id | severity | where | finding | why it matters | suggested resolution`. (D19) (D38) (D49) (D55) (D63)
+3.21. At least one read-only cold-context spec review MUST run before every freeze, followed by the D38 loop; findings use `id | severity | where | finding | why it matters | suggested resolution`. (D19) (D38) (D49) (D55) (D63) (D68)
 3.22. The two Context-Fitted rules MUST be adopted with attribution to jjjardev/Context-Fitted, hypothesis status, and no claimed measured gain. (D20)
 
 ### 3.5 Parallel build lane (Phase 3)
@@ -211,6 +211,7 @@ One line per decision; full entries live in decisions.md.
 - D67 deferred: matrix rows, coverage grammar, AC mapping, receipt format, AC-11
 - D68 review/abstract waived for revisions 7-8 (no-subagent direction)
 - D69 open-questions file stays empty when nothing is open
+- D70 abstract waiver covers revision 6
 
 ## 7. Acceptance Criteria
 

@@ -5,7 +5,7 @@ Started: 2026-12-22
 Skill version: 0.8.1
 Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22
 Status: FROZEN
-Decisions: 69 total, 0 OPEN
+Decisions: 70 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -76,3 +76,4 @@ Decisions: 69 total, 0 OPEN
 - D67 [DECIDED] Deferred with reasons: the error-matrix expansion (needs per-row behavior decisions for device loss, OOM, adapter/network loss and malformed inputs), the MUST-to-AC coverage grammar and the acceptance-flows mapping for TAM's own 21 ACs (the discovery ledger's S-05 item; needs an Oracle decision on the grammar), the phase-receipt artifact format, and the AC-11 split - each is recorded in spec/discoveries.md rather than silently frozen. — source: swarm audit 2026-12-23 (testability lens) T-03/T-05/T-06/T-07/T-10
 - D68 [DECIDED] The D38 review rounds and the pre-freeze abstract for revisions 7-8 (D65-D67) are waived: the Oracle directed direct fixes "without subagents" on 2026-12-23, which excludes the subagent review step; the swarm audit reports are the review record for those revisions. — source: Oracle instruction 2026-12-23; swarm lens A-01/A-02/A-07
 - D69 [DECIDED] open-questions.md stays a bare header when nothing is open (the verifier treats any non-heading line as an item); D58's "mirrors" claim is corrected to "section 10 states the resolutions, the file stays empty". — source: swarm lens A-09
+- D70 [DECIDED] The pre-freeze abstract waiver covers revision 6 as well; its basis for all revisions is the Oracle's 2026-12-22 delegation of the run ('just continue', 'do the best decision'), and the no-subagent direction is cited only for the review rounds. — source: swarm audit 2026-12-23 (consistency lens) A-01

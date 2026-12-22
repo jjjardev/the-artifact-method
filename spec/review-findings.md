@@ -1,4 +1,6 @@
-# Cold review findings (TAM spec, revision 4)
+# Cold review findings (TAM spec)
+
+> Round 1 was a cold single pass on revision 4; rounds 2-3 reused the same reviewer session (D39), and revisions 7-9 were waived for review under D68/D70. The swarm-audit findings (five lenses, 2026-12-23) are summarized in the discovery ledger and the decision log; their full tables are in the session record.
 
 One read-only cold-context pass, 2026-12-22. Shape:
 `id | severity | where | finding | why it matters | suggested resolution`.

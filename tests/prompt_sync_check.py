@@ -186,7 +186,8 @@ check("iOS" in readme and "untested" in readme and "untested" in method,
 _LANES = ("greenfield", "brownfield-fix", "brownfield-extension", "legacy single-file")
 for _name, _text in (("SKILL", skill),
                      ("lanes reference", read("references/lanes.md")),
-                     ("AGENTS.template", agents), ("README", readme)):
+                     ("AGENTS.template", agents), ("README", readme),
+                     ("HANDOFF.template", read("assets/HANDOFF.template.md"))):
     _low = _text.lower()
     _missing_lanes = [ln for ln in _LANES if ln not in _low]
     check(not _missing_lanes,
