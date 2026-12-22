@@ -1,0 +1,28 @@
+{
+  "tool": "ac-mapping/1",
+  "driver": "webtap",
+  "cases": [
+    {"ac": "AC-1", "kind": "manual", "reason": "process: both tools run on spec/ in the sweep; no driver flow applies"},
+    {"ac": "AC-2", "kind": "manual", "reason": "process: live version stamps are checked by prompt_sync_check"},
+    {"ac": "AC-3", "kind": "manual", "reason": "process: prompt_sync_check covers CONTRIBUTING/AGENTS/README/lane wording"},
+    {"ac": "AC-4", "kind": "manual", "reason": "process: zip curation is checked by shipped_links_check and the release dry run"},
+    {"ac": "AC-5", "kind": "manual", "reason": "process: old-path references are grepped at review"},
+    {"ac": "AC-6", "kind": "manual", "reason": "process: the brand trio runs through both tools in the sweep"},
+    {"ac": "AC-7", "kind": "manual", "reason": "process: ac-runner selftest covers the declared-only label"},
+    {"ac": "AC-8", "kind": "manual", "reason": "process: gate-check selftest covers the data matrix and prose-edit regression"},
+    {"ac": "AC-9", "kind": "manual", "reason": "process: prompt_sync_check verifies the chat verbatim blocks"},
+    {"ac": "AC-10", "kind": "manual", "reason": "process: lane wording is checked by prompt_sync_check"},
+    {"ac": "AC-11", "kind": "manual", "reason": "process: template lines are reviewed by hand (D60)"},
+    {"ac": "AC-12", "kind": "manual", "reason": "process: scope-check selftest covers the write-scope receipt"},
+    {"ac": "AC-13", "kind": "manual", "reason": "process: the partition gate is a judgment recorded in the partition table"},
+    {"ac": "AC-14", "kind": "manual", "reason": "process: phase receipts are deferred (D67)"},
+    {"ac": "AC-15", "kind": "manual", "reason": "process: the CUT list is verified by inspection"},
+    {"ac": "AC-16", "kind": "manual", "reason": "process: prompt_sync_check asserts the 280-line cap"},
+    {"ac": "AC-17", "kind": "manual", "reason": "process: the verifier selftest covers schema refusal through the seam"},
+    {"ac": "AC-18", "kind": "manual", "reason": "process: the pilot is deferred with its threshold recorded (D32/D33)"},
+    {"ac": "AC-19", "kind": "manual", "reason": "process: re-review rounds are run by the Oracle with a subagent"},
+    {"ac": "AC-20", "kind": "manual", "reason": "process: not-green is demonstrated by running both tools on a draft trio"},
+    {"ac": "AC-21", "kind": "manual", "reason": "process: the verifier selftest covers the default-dir manifest"},
+    {"ac": "AC-22", "kind": "manual", "reason": "process: tests/spec_traceability.py runs in the sweep"}
+  ]
+}

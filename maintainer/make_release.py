@@ -94,6 +94,7 @@ SWEEP = [
     ("make_release check", [sys.executable, "tests/make_release_check.py"]),
     ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
     ("spec traceability", [sys.executable, "tests/spec_traceability.py"]),
+    ("spec AC coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "spec"]),
 ]
 
 STEP_RESULT = {
@@ -121,6 +122,7 @@ STEP_RESULT = {
     "make_release check": r"make_release check ok",
     "shipped links check": r"shipped links check ok",
     "spec traceability": r"spec traceability ok",
+    "spec AC coverage": r"result: PASS",
 }
 
 BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
