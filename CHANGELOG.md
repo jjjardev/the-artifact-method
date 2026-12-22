@@ -19,6 +19,44 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+### Added
+- Spec review as a subagent loop (D38-D43): a cold first pass, disposition
+  rounds in the same reviewer session, blockers that must name what they
+  break, a findings file next to the spec, "green" defined as both tools
+  passing, and no foreign decision numbers.
+- Discovery promotions from the outbound-agent run: the pilot threshold
+  separates integration defects from declared interface gaps, the partition
+  table is committed before worktrees, `main` is pushed before the tag, and
+  `--emit-manifest` accepts the default spec dir (D44-D47).
+- Mechanical traceability for TAM's own contract (D71): `tests/spec_traceability.py`
+  in the sweep, `(manual)` markers for process rules, AC-22, and an AC
+  acceptance mapping (`spec/acceptance-flows.json`, 26 ACs).
+- Repo `AGENTS.md` carrying the lane, `spec/swarm-audit-2026-12-23.md`, and
+  `spec/review-findings.md`.
+
+### Changed
+- Sweep evidence is parsed per step (no cross-step aliasing), `sweep.log` is
+  0600, and a missing tool is a clean error instead of a traceback.
+- Shipped docs link to excluded files by absolute tag permalink, and
+  `bump-version.py` rewrites them on each bump.
+- The install zip is guarded post-build by a credential/repo-only denylist;
+  its attested core now covers the templates, runtime reference data,
+  LICENSE and the driver walkthroughs.
+- `CHANGELOG.md` is newest-first (guarded) and prompt sync is total
+  (72 checks, lane wording included).
+- TAM's own contract is at revision 11 (72 decisions) and reviewed by its own
+  loop.
+
+### Fixed
+- `uitap.py` flow steps accept `swipe`'s shared `direction` key.
+- `ac-runner.py` rejects mode-inapplicable flags and never labels an
+  allowed-unmapped AC as waived.
+- `webtap.py` honors `--no-evidence` on early failures, refuses a config that
+  redirects state/evidence outside the project, and warns when `--append` is
+  inert with `--into`.
+
 ## [0.8.1] - 2026-12-22
 
 ### Changed
@@ -775,7 +813,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.1...v0.7.2
