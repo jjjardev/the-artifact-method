@@ -211,6 +211,9 @@ flags, agents read `<driver> --help`.
 
 - `references/scribe-protocol.md` — **read in full before any Stage 0/1 work.**
 - `references/target-bridge.md` — **read before Stage 6b/7 work.**
+- `references/lanes.md` — read before classifying a project (lane router).
+- `references/parallel-build.md` — read before partitioning work across subagents.
+- `references/context-fitting.md` — read when choosing a context state or resetting.
 - `references/question-taxonomy.md` — read before composing the first batch.
 - `references/expert-defaults.md` — read before Round 1.
 - `references/spec-template.md` — read at drafting time.

@@ -29,7 +29,7 @@ migration is its own decision, not a side effect of a fix.
 - **Pre-freeze abstract** (chat only, no file): every lane shows one before
   freezing, shaped for the lane (artifact abstract, change abstract,
   increment abstract + baseline pin) and labelled non-normative.
-- **Cold spec review:** one read-only cold-context pass before the freeze,
+- **Cold spec review:** one cold first pass before the freeze, then the disposition loop (D38),
   reviewing the draft spec, the amendment + pinned acceptance + repros, or
   the increment + baseline regression plan.
 - **Handoff:** the lane is a field in `HANDOFF.md`; a reset without a written

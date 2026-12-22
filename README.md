@@ -112,7 +112,7 @@ Comparison as of Dec 2026, author's reading.
   brownfield-extension, and legacy single-file specs share one pipeline, with
   ceremony scaled to stakes and lane drift reclassified before building.
 - A session practice that survives long builds: `HANDOFF.md` at every gate, a
-  pre-freeze abstract, one cold spec review before each freeze, and context
+  pre-freeze abstract, a cold spec review before each freeze (looped until dispositions settle), and context
   fitting (cold for review, grounded for implementation; reset after three
   failed fixes or growing workarounds).
 - An opt-in parallel build lane, single-agent by default: proposer subagents
