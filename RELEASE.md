@@ -24,6 +24,10 @@ the sweep instead of shipping.
   `[Unreleased]` stub above it
 - Both drivers' `VERSION` constants (`scripts/uitap.py`, `scripts/webtap.py`)
   move with the same number; there is no separate driver version
+- `spec/spec.md`: `| Skill version | X.Y.Z |` row and `spec/decisions.md`:
+  `Skill version: X.Y.Z` header, because this repo's own contract is stamped
+  current (D56/D61/D111); both are already at the target version when an
+  increment froze for it, and `bump-version.py` accepts that pre-stamp
   (`tests/prompt_sync_check.py` pins every stamp above and a missed stamp
   fails the sweep; the list here remains the human-readable spec of the
   script)
@@ -35,27 +39,43 @@ the sweep instead of shipping.
 The sweep's single source of truth is `SWEEP` in `maintainer/make_release.py`
 (run it with `--dry-run` to print the list; CI mirrors it). In full:
 
+Exact executable runner (all 28 steps, exit status propagated):
+
 ```sh
-python3 -m py_compile scripts/*.py tests/*.py
-ruff check scripts tests
+python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release; sys.exit(int(any(subprocess.run(c).returncode for _,c in make_release.SWEEP)))"
+```
+
+Equivalent step list (generated from `SWEEP`; `maintainer/make_release.py --dry-run` prints it):
+
+```sh
+python3 -m py_compile scripts/*.py maintainer/*.py tests/*.py
+ruff check scripts maintainer tests
 python3 scripts/uitap.py selftest
 python3 scripts/webtap.py selftest
 python3 scripts/gate-check.py selftest
 python3 scripts/spec-diff.py selftest
-python3 scripts/ac-runner.py selftest
 python3 tests/prompt_sync_check.py
 python3 tests/parity_corpus.py
+python3 scripts/ac-runner.py selftest
+python3 scripts/scope-check.py selftest
 python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
 python3 tests/webtap_smoke.py            # needs Playwright + Chromium
 python3 tests/worked_reference_smoke.py  # needs Playwright + Chromium
-scripts/verify-spec-outputs.sh selftest
-scripts/verify-spec-outputs.sh brand/logo-spec
-scripts/verify-spec-outputs.sh examples/minimal-spec
-scripts/verify-spec-outputs.sh examples/worked-reference/spec
+bash scripts/verify-spec-outputs.sh selftest
+bash scripts/verify-spec-outputs.sh brand/logo-spec
+bash scripts/verify-spec-outputs.sh examples/minimal-spec
+bash scripts/verify-spec-outputs.sh spec
 python3 scripts/spec-diff.py brand/logo-spec
 python3 scripts/spec-diff.py examples/minimal-spec
+python3 scripts/spec-diff.py spec
+bash scripts/verify-spec-outputs.sh examples/worked-reference/spec
 python3 scripts/spec-diff.py examples/worked-reference/spec
 python3 maintainer/make_demos.py --check
+python3 tests/make_release_check.py
+python3 tests/shipped_links_check.py
+python3 tests/spec_traceability.py
+python3 tests/whats_next_check.py
+python3 scripts/ac-runner.py coverage spec
 git add -A                               # stage first: the sweep must see untracked files too
 git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}"  # expect nothing
 ```

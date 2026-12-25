@@ -87,34 +87,39 @@ def valid_table():
 
 
 def selftest():
-    checks = 0
+    """Use explicit check() + exit 1 so -O cannot strip the assertions."""
+    failures = []
+
+    def check(cond, label):
+        if not cond:
+            failures.append(label)
+
     h, r = parse_table(valid_table())
-    checks += 1
-    assert not problems(h, r), "valid table rejected"
+    check(not problems(h, r), "valid table rejected")
 
     # Wrong headers are not even recognized as the canonical table (AC-27).
-    checks += 1
     try:
         parse_table(valid_table().replace("| checkpoint |", "| phase |", 1))
     except ValueError:
-        pass
+        check(True, "wrong headers")
     else:
-        print("selftest FAILED: wrong headers accepted")
-        return 1
+        check(False, "wrong headers accepted")
 
     _, r = parse_table(valid_table().replace("phase-gate-3", "phase-gate-9"))
-    checks += 1
-    assert problems(EXPECTED_HEADERS, r), "wrong checkpoint ID accepted"
+    check(bool(problems(EXPECTED_HEADERS, r)), "wrong checkpoint ID accepted")
 
     _, r = parse_table(valid_table().replace("cell-4", "", 1))
-    checks += 1
-    assert problems(EXPECTED_HEADERS, r), "blank required cell accepted"
+    check(bool(problems(EXPECTED_HEADERS, r)), "blank required cell accepted")
 
     _, r = parse_table(valid_table().replace("phase-gate-3", "1"))
-    checks += 1
-    assert problems(EXPECTED_HEADERS, r), "duplicate ID accepted"
+    check(bool(problems(EXPECTED_HEADERS, r)), "duplicate ID accepted")
 
-    print(f"selftest ok ({checks} checks)")
+    if failures:
+        print("selftest FAILED:")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print("selftest ok (5 checks)")
     return 0
 
 

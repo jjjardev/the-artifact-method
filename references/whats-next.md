@@ -10,6 +10,8 @@ boundary and on every no-prompt invocation.
   on demand, create no file and write nothing (D77, D90, D91).
 - Every suggestion cites its governing decision number or acceptance criterion
   (D83). Never auto-advance a gate; the human owns gates (D74, D101).
+  Angle-bracket placeholders in commands and receipts MUST be substituted
+  before execution; never paste `<...>` verbatim into a shell (D106).
 - Every role closes its stage or gate output with a distinct labelled
   `## What's next?` section in terse imperative: checkpoint ID, one primary
   next step, at most two alternatives, exact brief, required gate or receipt,
@@ -31,7 +33,7 @@ shown in the phase-gate rows (D35).
 
 | checkpoint | next step | alternatives | exact brief | gate or receipt | command | decision citation |
 |---|---|---|---|---|---|---|
-| 0 | Run forced-choice rounds (15-30), log decisions, halt at fixpoint |  | `interview me for a spec: <idea>` | decision log appended; Context completeness displayed | n/a - manual gate (D75) | (D78) (D79) (D108) |
+| 0 | Run forced-choice rounds (15-30), log decisions, halt at fixpoint |  | `interview me for a spec: <idea>` | decision log appended; Context completeness displayed | n/a - manual gate (D118) | (D78) (D79) (D108) |
 | 1 | Resolve NOTE lines, show pre-freeze abstract, cold review, freeze | `go deeper` adversarial round; `draft now` with OPEN gaps | `freeze the spec` | FROZEN trio, 0 OPEN, cold review loop closed | `bash scripts/verify-spec-outputs.sh spec && python3 scripts/spec-diff.py spec` | (D16) (D19) (D42) (D110) |
 | 2 | Implement the FROZEN contract in one pass; commit locally, never push | `diagnose and fix it` if broken | `create this application from spec/spec.md; do not push it yet` | local commit; full SWEEP green | `python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release; sys.exit(int(any(subprocess.run(c).returncode for _,c in make_release.SWEEP)))"` | (D3) (D35) (D36) |
 | 3 | Use the app, fix obvious defects only, no scope growth | `reclassify as extension and amend` if behavior grows | `diagnose and fix it` | regression suite green; no scope growth | n/a - manual gate (test command from AGENTS.md) | (D1) (D15) |

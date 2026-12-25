@@ -157,9 +157,9 @@ check("MUST READ `references/target-bridge.md`" in skill, "target stub is a MUST
 check("MUST READ `references/lanes.md`" in skill, "lanes stub is a MUST-load")
 check("MUST READ `references/parallel-build.md`" in skill,
       "parallel-build stub is a MUST-load")
-check("MUST READ" in skill and "references/whats-next.md" in skill
-      and "## What's next?" in skill,
-      "SKILL.md carries the whats-next stub, stub link and '## What's next?' stub")
+check(re.search(r"references/whats-next\.md`[^\n]*\*\*MUST READ\*\*", skill)
+      is not None and "## What's next?" in skill,
+      "SKILL.md carries the whats-next MUST-read stub and '## What's next?' stub")
 check("No-prompt / primer" in skill and "references/whats-next.md" in skill,
       "SKILL.md carries the no-prompt/primer brief line")
 

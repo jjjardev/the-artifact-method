@@ -5,10 +5,11 @@ Usage: bump-version.py <X.Y.Z> [--date YYYY-MM-DD] [--dry-run]
 
 One public version line (repo spec D4): the skill frontmatter, the Method
 header, both driver VERSION constants, the Scribe/chat/template stamps,
-README's self-hosted range, and the CHANGELOG section rename move together.
-Frozen example trios are never re-stamped (D37); selftest counts are not
-stamped anywhere (D5) - prose says "selftest ok" and test output carries the
-numbers.
+README's self-hosted range, the CHANGELOG section rename, and this repo's own
+contract headers (spec/spec.md and spec/decisions.md; already at the target
+when an increment froze for it) move together. Frozen example trios are never
+re-stamped (D37); selftest counts are not stamped anywhere (D5) - prose says
+"selftest ok" and test output carries the numbers.
 
 All expected stamps must be found before anything is written; a missing
 stamp aborts with exit 2 and no partial edits. --dry-run prints the plan
