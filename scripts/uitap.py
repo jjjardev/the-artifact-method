@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 

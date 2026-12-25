@@ -71,6 +71,10 @@ for label, pat, text in [
     ("spec-template version row", r"\| Skill version \| (\d+\.\d+\.\d+) \|", template),
     ("Method header version", r"(?m)^\*\*Version:\*\* (\d+\.\d+\.\d+)$", method),
     ("README self-hosted range", r"through v(\d+\.\d+\.\d+)\)", readme),
+    ("spec.md version row", r"\|\s*Skill version\s*\|\s*(\d+\.\d+\.\d+)\s*\|",
+     read("spec/spec.md")),
+    ("decisions.md version header", r"(?m)^Skill version:\s*(\d+\.\d+\.\d+)\s*$",
+     read("spec/decisions.md")),
 ]:
     check(rx(pat, text, label) == version, f"{label} == SKILL version ({version})")
 for _drv in ("uitap", "webtap"):
@@ -153,6 +157,17 @@ check("MUST READ `references/target-bridge.md`" in skill, "target stub is a MUST
 check("MUST READ `references/lanes.md`" in skill, "lanes stub is a MUST-load")
 check("MUST READ `references/parallel-build.md`" in skill,
       "parallel-build stub is a MUST-load")
+check("MUST READ" in skill and "references/whats-next.md" in skill
+      and "## What's next?" in skill,
+      "SKILL.md carries the whats-next stub, stub link and '## What's next?' stub")
+check("No-prompt / primer" in skill and "references/whats-next.md" in skill,
+      "SKILL.md carries the no-prompt/primer brief line")
+
+# The three no-prompt pointers are sync-checked (D99, D114, AC-28).
+for _label, _text in (("README", readme), ("chat edition", chat),
+                      ("AGENTS.template", agents)):
+    check("What's next?" in _text and "no prompt" in _text.lower(),
+          f"{_label}: pins the no-prompt / What's next? pointer")
 
 # The freeze imperative lives in the protocol now, not only in a list.
 check("Before declaring FROZEN, run" in scribe and "verify-spec-outputs.sh" in scribe,

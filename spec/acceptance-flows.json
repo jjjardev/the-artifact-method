@@ -131,6 +131,56 @@
       "ac": "AC-26",
       "kind": "manual",
       "reason": "process: the context-fitting reference and law text are reviewed by hand"
+    },
+    {
+      "ac": "AC-27",
+      "kind": "manual",
+      "reason": "process: tests/whats_next_check.py asserts the 15 canonical IDs and 7 headers"
+    },
+    {
+      "ac": "AC-28",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check pins the SKILL stub, brief line and three pointers"
+    },
+    {
+      "ac": "AC-29",
+      "kind": "manual",
+      "reason": "process: whats-next check runs in SWEEP alongside prompt_sync_check"
+    },
+    {
+      "ac": "AC-30",
+      "kind": "manual",
+      "reason": "process: no-prompt branches are prose rules marked (manual) per D71/D118"
+    },
+    {
+      "ac": "AC-31",
+      "kind": "manual",
+      "reason": "process: read-only derivation, citations and commands are prose rules marked (manual) per D71/D118"
+    },
+    {
+      "ac": "AC-32",
+      "kind": "manual",
+      "reason": "process: condition precedence and error branches are prose rules marked (manual) per D71/D118"
+    },
+    {
+      "ac": "AC-33",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check pins every live version stamp including the contract headers"
+    },
+    {
+      "ac": "AC-34",
+      "kind": "manual",
+      "reason": "process: emitted block shape is a prose rule marked (manual) per D71/D118"
+    },
+    {
+      "ac": "AC-35",
+      "kind": "manual",
+      "reason": "process: concern-area resolution is recorded in spec/decisions.md D75"
+    },
+    {
+      "ac": "AC-36",
+      "kind": "manual",
+      "reason": "process: full SWEEP and both spec gates run at the 0.10.0 gate with receipt"
     }
   ]
 }

@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.9.0
+  version: 0.10.0
   author: jjjardev
 ---
 
@@ -146,6 +146,9 @@ working as owned.
 - Fix: "diagnose and fix it" (with the user-observed symptom)
 - Release: "bump to <version>, create a release with description notes, attach
   debug and test evidence too"
+- No-prompt / primer: `@the-artifact-method` with no brief (or with an optional
+  `stage 7` argument) concisely explains TAM and states the current next step
+  and exact brief; see `references/whats-next.md`.
 
 ## Lanes (one pipeline, four shapes)
 
@@ -209,6 +212,9 @@ flags, agents read `<driver> --help`.
 
 ## Bundled references (load on demand)
 
+- `references/whats-next.md` — **MUST READ** at every stage/gate checkpoint and
+  on no-prompt invocation: the 15-row next-step decision table, condition
+  precedence, and the `## What's next?` block shape.
 - `references/scribe-protocol.md` — **read in full before any Stage 0/1 work.**
 - `references/target-bridge.md` — **read before Stage 6b/7 work.**
 - `references/lanes.md` — read before classifying a project (lane router).
@@ -243,4 +249,10 @@ flags, agents read `<driver> --help`.
 - Do not expand scope inside fix rounds.
 - Do not start Stage 2 from a DRAFT spec or with OPEN questions outstanding
   (unless waived at the Freeze Gate).
+
+## What's next?
+
+At every stage or gate, close with a distinct labelled `## What's next?`
+section derived from `references/whats-next.md`; with no prompt, give the
+concise TAM primer plus the current next step and exact brief.
 - Do not install or invoke a second Stage 0/1 skill; Stages 0/1 are here.

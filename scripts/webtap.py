@@ -119,7 +119,7 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 
 DEFAULT_CONFIG = {
     "base_url": None,

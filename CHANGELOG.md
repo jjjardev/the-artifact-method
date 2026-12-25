@@ -19,6 +19,19 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
+### Added
+- "What's next?" advisory layer (D73-D135): every stage/gate output closes with
+  a labelled `## What's next?` section carrying the checkpoint ID, one primary
+  next step, alternatives, exact brief, required gate or receipt, exact
+  command and decision citations; invoking the skill with no prompt gives a
+  concise TAM primer and what to do now.
+- `references/whats-next.md` with the 15-row canonical checkpoint table and
+  condition precedence, `tests/whats_next_check.py` in the sweep, and
+  `prompt_sync_check` pins for the three no-prompt pointers plus both contract
+  version headers.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added
@@ -813,7 +826,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.7.2...v0.8.0

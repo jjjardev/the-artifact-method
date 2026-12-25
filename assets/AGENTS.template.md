@@ -43,6 +43,9 @@ fix that grows new behavior reclassifies to an extension before building).
   fresh one after each gate, at session end, and before any context reset
   (template: `<SKILL_DIR>/assets/HANDOFF.template.md`). Archive old handoffs
   instead of appending forever.
+- Close every stage or gate with a `## What's next?` section from
+  `<SKILL_DIR>/references/whats-next.md`; invoking the skill with no prompt
+  gives a concise TAM primer and the current next step and exact brief.
 - Pick the context state on purpose: cold for review and spec checks,
   grounded for implementation. After three failed fixes, growing workarounds,
   or rationalizing a failing case, write the verified state to files and reset

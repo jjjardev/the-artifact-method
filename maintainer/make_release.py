@@ -94,6 +94,7 @@ SWEEP = [
     ("make_release check", [sys.executable, "tests/make_release_check.py"]),
     ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
     ("spec traceability", [sys.executable, "tests/spec_traceability.py"]),
+    ("whats-next check", [sys.executable, "tests/whats_next_check.py"]),
     ("spec AC coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "spec"]),
 ]
 

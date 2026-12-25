@@ -1,24 +1,26 @@
-# The Artifact Method v0.8.0 Upgrade — Normative Specification
+# The Artifact Method v0.8.0 Upgrade and "What's next?" — Normative Specification
 
-| Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades |
+| Artifact | The Artifact Method skill: one pipeline, explicit lanes, scoped upgrades, and "What's next?" guidance |
 |---|---|
-| Date | 2026-12-22 |
-| Status | FROZEN (revision 11) |
-| Decisions | 72 (D1 to D72), 0 OPEN |
-| Completeness at draft | brownfield amendment (meter not applicable) |
-| Skill version | 0.8.1 |
+| Date | 2026-12-25 |
+| Status | FROZEN (revision 15) |
+| Decisions | 135 (D1 to D135), 0 OPEN |
+| Completeness at draft | 100% |
+| Skill version | 0.10.0 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec
 
 Written for the AI Builder that implements this amendment and for the Oracle who freezes it.
 
-- Status FROZEN means this spec is the single source of truth for the upgrade; implementation MUST conform or raise a spec query citing a decision number. (D2)
+- Status FROZEN means this spec is the single source of truth for the upgrade and the "What's next?" increment; implementation MUST conform or raise a spec query citing a decision number. (D2) (D135)
 - Lines beginning `NOTE:` are Oracle review annotations; the Scribe enumerates every NOTE and revises. (D48)
 - OPEN markers are unresolved; do not implement affected areas while OPEN items exist unless the Oracle records a waiver. (D48)
 - MUST, SHOULD, and MAY follow RFC 2119. (D48)
 - This is a brownfield-extension amendment seeded from the 2026-12-22 work order: the work order is tasking, not the contract, and no interview history is fabricated. (D1)
 - The Skill version stamp records the version current at this amendment. (D56)
+- This amendment extends the v0.9.0 contract with the read-only "What's next?" advisory feature; the v0.9.0 full `SWEEP` plus `verify-spec-outputs.sh spec` and `spec-diff.py spec` green, recorded with a receipt, is the baseline pin. (D73) (D112)
+- The D38 cold review loop ran three rounds plus one Oracle-extended verification round; findings and dispositions live in `spec/review-findings.md` (non-normative). (D134)
 
 ## 1. Goals and Non-Goals
 
@@ -29,6 +31,8 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - G-3. State one pipeline with explicit lanes and give each lane its entry, pre-freeze abstract, cold review, and handoff. (D15) (D16) (D18) (D19)
 - G-4. Offer an opt-in parallel build lane with mechanical scope receipts and a partition gate, with single-agent remaining the default. (D21) (D23) (D28)
 - G-5. Keep SKILL.md at or below 280 lines with depth in references/. (D3) (D57)
+- G-6. Every stage and gate output closes with a `## What's next?` section naming one primary next step, the exact brief to issue and the required gate or receipt, with exact commands where mechanical. (D78) (D79) (D92) (D93) (D96) (D106) (D108)
+- G-7. Invoking the skill with no prompt concisely explains TAM, detects the current stage from the read-scope files, and gives the next step and exact brief within roughly 10 lines and under 150 words. (D76) (D80) (D81) (D88) (D90) (D94) (D104)
 
 ### 1.2 Non-Goals
 
@@ -36,6 +40,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - NG-2. No new runtime dependency and no build step for prose. (D3)
 - NG-3. No scope growth in fix rounds and no push without the Oracle. (D3) (D36)
 - NG-4. No full interview for brownfield fixes and no forcing legacy single-file specs into the trio. (D1) (D15)
+- NG-5. "What's next?" never auto-advances a gate, adds a CLI, mode or MCP tool, writes state, or introduces a runtime engine; suggestions are advisory and the human owns gates. (D74) (D101)
 
 ## 2. Data Model
 
@@ -45,8 +50,11 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - Partition table: one row per subagent (id, module, write scope, interfaces, baseline ref) published as an artifact. (D23)
 - Scope-check receipt: JSON carrying lane, diff ref, files checked, violations, and verdict. (D23)
 - Handoff: HANDOFF.md with lane, stage and gate status, contract ref and SHA-256, open items, next brief, environment facts, and open loops. (D18)
-- Version stamps: one number, the same in SKILL.md frontmatter, the Method header, and both driver VERSION constants. (D4) (D61)
+- Version stamps: "live version stamp" is exactly the set pinned by `prompt_sync_check` — SKILL.md frontmatter, references/scribe-protocol.md and assets/stage-0-1-chat.prompt.md draft headers, references/spec-template.md version row, README self-hosted range, The_Artifact_Method.md header and ledger ranges, both driver VERSION constants, and spec/spec.md and spec/decisions.md headers — all one number; frozen target trios are excluded. (D4) (D61) (D111) (D130)
 - Install zip: the curated subset of the tag archive defined by D7 and D8. (D7) (D8)
+- "What's next?" decision table: a markdown table in `references/whats-next.md` with exactly 15 canonical checkpoint IDs — `0`, `1`, `2`, `3`, `4`, `5`, `6`, `6b`, `7`, `8`, `9`, `phase-gate-0`, `phase-gate-1`, `phase-gate-2`, `phase-gate-3` — and exactly 7 columns: `checkpoint | next step | alternatives | exact brief | gate or receipt | command | decision citation`, where `alternatives` is the sole cell allowed blank and the other six are required. (D78) (D83) (D92) (D102) (D106) (D115) (D119) (D131)
+- "What's next?" read scope: HANDOFF.md, AGENTS.md, the spec/ trio and SKILL.md, derived on demand with no new file and no writes; no-prompt primer is TAM's two-sentence core (four ownerships: Intent, Contract, Sequencing, Gates; one pipeline with human-owned gates) followed by the detected-state next step. (D76) (D77) (D90) (D91) (D104)
+- Amendment concern-area table: 7 applicable groups (Data model 1.4, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution/future-proofing 0.7; total 7.3); Privacy, Security and Platform are not applicable with recorded reasons. (D75)
 
 ## 3. Normative Behavior
 
@@ -78,7 +86,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.15. The pipeline MUST be documented as one pipeline with the lanes greenfield, brownfield-fix, brownfield-extension, and legacy single-file. (D15)
 3.16. The lane MUST be recorded in AGENTS.md, the handoff, and any parallel partition table. (D15) (D18) (D23)
 3.17. A fix that grows new behavior MUST stop, reclassify as an extension, and amend the contract before building. (D1) (D15)
-3.18. Before every freeze, the Scribe MUST show a chat-only non-normative abstract shaped per lane and log "abstract shown, Oracle confirmed" (waived for revisions 3-8 under the Oracle's delegations, recorded not fabricated). (D16) (D52) (D68) (D70)
+3.18. Before every freeze, the Scribe MUST show a chat-only non-normative abstract shaped per lane and log "abstract shown, Oracle confirmed" (waived for revisions 3-8 under the Oracle's delegations, recorded not fabricated). (D16) (D52) (D68) (D70) (D110)
 3.19. Source comments MUST keep why, invariants, contracts, decision citations, and traps, and MUST NOT carry narration, commented-out code, or changelog-in-comments. (D17)
 3.20. HANDOFF.md MUST be written at session end, after each gate, and before reset, with the fields in §2, and old handoffs MUST be archived. (D18)
 3.21. At least one read-only cold-context spec review MUST run before every freeze, followed by the D38 loop; findings use `id | severity | where | finding | why it matters | suggested resolution`. (D19) (D38) (D49) (D55) (D63) (D68)
@@ -119,6 +127,21 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.50. A deferred finding MUST be recorded with its reason in the findings file or the discovery ledger. (D38) (D60) (D64) (D67)
 3.51. A process-only rule is marked `(manual)` and covered by inspection; the traceability test MUST treat it as covered, and it MUST report every rule as AC-covered or manual. (D57) (D71)
 
+### 3.7 "What's next?" advisory layer (extension)
+
+3.52. At every checkpoint — each pipeline stage 0-9 including 6b and every numbered phase gate — every role emitting that stage or gate output MUST append a distinct labelled `## What's next?` section with the checkpoint ID, one primary next step, at most two alternatives, the exact brief to issue, the gate or receipt required, the exact command where one exists for a mechanical gate or receipt, and decision or AC citations, in terse imperative. `(manual)` (D78) (D79) (D92) (D93) (D95) (D96) (D106) (D108) (D119) (D122) (D123) (D129)
+3.53. The suggestion MUST be derived on demand from HANDOFF.md, AGENTS.md, the spec/ trio and SKILL.md; it MUST NOT create or write any file, and every suggestion MUST cite its governing decision number or acceptance criterion. `(manual)` (D77) (D83) (D90) (D91)
+3.54. Where a command exists for a mechanical gate or receipt, the section MUST include that exact command, not just its name. `(manual)` (D106) (D120)
+3.55. Invoking the skill with no prompt, or with an optional stage or phase argument such as `stage 7`, MUST concisely explain TAM in two sentences (the four ownerships: Intent, Contract, Sequencing, Gates; one pipeline with human-owned gates), then give the current next step and exact brief within roughly 10 lines and under 150 words, or answer for the named stage when an argument is supplied. `(manual)` (D76) (D80) (D81) (D94) (D104)
+3.56. When no project context exists in the read scope (no spec/, AGENTS.md or HANDOFF.md), the no-prompt spell MUST give the primer plus the `interview me for a spec: <idea>` entry brief; only when context exists but the stage is ambiguous, it MUST state the ambiguity and offer the two most likely stage briefs rather than guessing or refusing. `(manual)` (D88) (D109) (D117)
+3.57. When no-prompt is invoked mid-Stage-0/1 interview on a DRAFT spec with active OPEN questions, it MUST answer with the current blocking question or open item and MUST NOT restart the interview. `(manual)` (D105)
+3.58. The normative stage-to-next-step mapping MUST be the 15-row, 7-column markdown table in `references/whats-next.md` defined in §2, aligned with D78's numbered phase gates and carrying the `alternatives` field (allowed blank); SKILL.md carries the stub, the no-prompt/primer brief line and a stub link, and README.md carries one short 'What's next?' line pointing to it, while the chat edition and AGENTS.template mention the no-prompt spell. (D82) (D98) (D99) (D102) (D107) (D113) (D115) (D119)
+3.59. Verification MUST extend prompt_sync_check to pin the version headers of spec/spec.md and spec/decisions.md and all three no-prompt pointers (README, chat edition, AGENTS.template), and MUST add `tests/whats_next_check.py` to `SWEEP` asserting the exact 15 checkpoint IDs and 7 column headers with only `alternatives` allowed blank; no new runtime dependency or CLI is added. (D74) (D97) (D99) (D101) (D103) (D107) (D111) (D114) (D115) (D118) (D131)
+3.60. This increment MUST ship under version 0.10.0 with all live stamps, including spec/spec.md and spec/decisions.md, bumped in lockstep while frozen target trios keep their historical stamps. (D100) (D111)
+3.61. The condition rows in §4 are normative and bound by the §3.52-3.54 block shape; when multiple conditions hold, the stale-handoff warning (D85) is appended only when a frozen spec exists in the read scope (excluding D88 and D105), then the first matching blocking condition applies in order D105, D88, D84, D86, D87, D89, D109, and otherwise the checkpoint table row (D78) applies. `(manual)` (D85) (D84) (D86) (D87) (D89) (D109) (D116) (D127) (D128) (D133)
+3.62. At the 0.10.0 gate, the full v0.9.0 `SWEEP` plus `verify-spec-outputs.sh spec` and `spec-diff.py spec` MUST be green and recorded as the baseline regression receipt before the increment is offered for Oracle acceptance. (D73) (D112)
+3.63. Every increment decision MUST be cited by a normative rule or acceptance criterion, §7 MUST stay numerically ordered 1..36, and `spec/acceptance-flows.json` MUST map every AC to a flow, manual or waiver so `ac-runner.py coverage spec` is green in `SWEEP`. `(manual)` (D121) (D125) (D126) (D132)
+
 ## 4. Error-Handling Matrix
 
 | Condition | Required behavior | Decision |
@@ -131,6 +154,16 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 | A public path would move | Do not move it; the invariant wins unless the work order names the move | (D3) |
 | A NOTE contradicts a locked decision | Ask before revising; the revision is a new decision | (D2) |
 | An emitted manifest violates the schema | Refuse to write it and exit 2 | (D13) |
+| Spec status is DRAFT or REVIEW with OPEN items or NOTE lines | Cite D84 and the relevant AC, resolve them and freeze, citing the Freeze Gate as prose context | (D83) (D84) (D92) (D124) |
+| Spec status is DRAFT with no OPEN items and no NOTE lines | Cite D84 and request freeze before any build | (D84) (D124) (D128) |
+| Spec status is REVIEW with no OPEN items and no NOTE lines | Cite D84 and confirm readiness to freeze | (D84) (D124) |
+| HANDOFF.md is missing or its contract hash is stale | Flag the drift and, only when a frozen spec exists in the read scope, derive the next step from it; otherwise continue with the matched branch | (D85) (D133) |
+| A stage gate sweep is failing | Name the failing gate, fix inside the phase, re-run the full sweep and stop for the Oracle; never suggest the next stage | (D86) |
+| Audit or design swarm findings are open | Require gate-check, fix/defer and re-verification before advancing | (D87) |
+| Recorded waivers or Oracle overrides exist at the gate | Show them explicitly with their reason and suggest the next stage without re-litigating | (D89) |
+| No project context exists in the read scope | Give the two-sentence primer plus the `interview me for a spec: <idea>` entry brief | (D88) (D117) |
+| No-prompt invoked mid-Stage-0/1 interview | Report the current blocking question or open item; do not restart the interview | (D105) |
+| Context exists but the stage is undetermined from the read-scope files | State the ambiguity and offer the two most likely stage briefs | (D109) (D117) |
 
 ## 5. Architecture
 
@@ -138,6 +171,8 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - Every new reference file gets a SKILL.md stub so progressive disclosure holds. (D3)
 - The install zip is a curated projection of the tag archive, built by make_release's exclusions. (D7)
 - The parallel lane composes proposer subagents under one serial harness-integrator; it adds no mode or CLI. (D21) (D31)
+- `references/whats-next.md` holds the 15-row checkpoint decision table; SKILL.md carries the stub, no-prompt/primer brief line and stub link; README.md carries the one short 'What's next?' line, and the chat edition and AGENTS.template carry sync-checked pointers, all pinned by prompt_sync_check. (D82) (D98) (D99) (D102) (D107) (D111) (D114) (D115)
+- The advisory layer reads only HANDOFF.md, AGENTS.md, spec/ and SKILL.md; it adds no state file, CLI or runtime engine. (D74) (D77) (D90) (D91) (D101)
 
 ## 6. Locked Decisions Log
 
@@ -215,6 +250,69 @@ One line per decision; full entries live in decisions.md.
 - D70 abstract waiver covers revision 6
 - D71 process-only rules are marked manual and traced
 - D72 AC-11 split into four ACs
+- D73 brownfield-extension payload with v0.9.0 baseline pin
+- D74 existing invariants and laws hold
+- D75 seven applicable concern groups, three N/A with reasons
+- D76 no-prompt explains TAM and what can be done now concisely (inferred from seed)
+- D77 derive state on demand
+- D78 checkpoints are stages 0-9, 6b and phase gates
+- D79 distinct labelled section at end of output
+- D80 no-prompt gives primer, next step and exact brief
+- D81 optional stage/phase argument
+- D82 canonical no-prompt/primer brief line
+- D83 cite governing decision or AC
+- D84 unfrozen spec: resolve and freeze
+- D85 flag missing or stale handoff, derive from spec
+- D86 failing sweep: fix inside phase, never next stage
+- D87 open swarm findings: gate-check before advancing
+- D88 no context: primer plus greenfield entry brief
+- D89 show waivers and overrides explicitly
+- D90 bounded read scope
+- D91 read-only, no writes
+- D92 three-field suggestion block
+- D93 one primary plus at most two alternatives
+- D94 ~10 lines / under 150 words cap
+- D95 heading '## What's next?' (preference)
+- D96 terse imperative with citations (preference)
+- D97 prompt_sync_check plus decision-table test
+- D98 references/whats-next.md plus stub and amendment
+- D99 chat edition and AGENTS.template sync
+- D100 ship as 0.10.0
+- D101 contract-only advisory non-goals
+- D102 markdown decision table
+- D103 test asserts complete checkpoint coverage
+- D104 two-sentence primer core
+- D105 mid-interview no-prompt reports blocking item
+- D106 exact mechanical commands in block
+- D107 one sync-checked README line
+- D108 every role emits the block
+- D109 undetermined stage: state ambiguity, offer two briefs
+- D110 pre-freeze abstract shown and Oracle confirmed
+- D111 contract headers are live stamps and sync-checked
+- D112 baseline regression gate with receipt, no brittle step count
+- D113 README owns the 'What's next?' line, SKILL.md has the stub link
+- D114 prompt_sync_check pins all three no-prompt pointers
+- D115 canonical 15 checkpoint IDs and exact column headers
+- D116 §4 rows normative plus condition precedence
+- D117 no-context and ambiguous-stage branches mutually exclusive
+- D118 prose rules `(manual)`, mechanical checks named and in SWEEP
+- D119 full field set including alternatives column
+- D120 single mechanical-command trigger
+- D121 missing increment decision citations added to ACs
+- D122 'distinct labelled section' wording
+- D123 '(preference)' means no expert default, choice is mandatory
+- D124 D84 row citations and clean-REVIEW branch
+- D125 §7 ACs ordered numerically (1..35); corrected to 1..36 by D126
+- D126 acceptance-flows mapping for AC-27..AC-36
+- D127 precedence includes D105 and D88
+- D128 clean-DRAFT freeze-before-build row
+- D129 checkpoint ID in emitted block
+- D130 live version stamp set enumerated
+- D131 alternatives sole blank cell
+- D132 index attribution corrected
+- D133 D85 warning scoped to frozen-spec context
+- D134 Oracle-extended verification round
+- D135 Freeze Gate: revision 15 FROZEN
 
 ## 7. Acceptance Criteria
 
@@ -229,10 +327,6 @@ One line per decision; full entries live in decisions.md.
 - AC-9. The chat edition contains the verbatim protocol text and the sync check is green. (D14)
 - AC-10. Lane wording exists in SKILL/references, AGENTS.template carries a Lane field, and README states TAM works for new and existing apps. (D15)
 - AC-11. The pre-freeze abstract is required by the protocol for each lane. (D16) (D72)
-- AC-23. The comment rule appears in the AGENTS template and the design-swarm brief. (D17)
-- AC-24. The HANDOFF template carries its fields and the AGENTS template requires reading it and verifying the hash. (D18)
-- AC-25. The cold review loop is in the protocol with the fixed finding shape. (D19)
-- AC-26. The two Context-Fitted rules are in references/context-fitting.md with attribution and in the law text. (D20)
 - AC-12. references/parallel-build.md, its SKILL stub, the AGENTS line, and scripts/scope-check.py exist; scope-check emits a receipt and rejects an out-of-scope path. (D23) (D31)
 - AC-13. The partition gate and never-parallel list are documented and a failed gate states the single-agent fallback. (D28)
 - AC-14. Every phase gate has a green sweep receipt and Phase 0's LOC delta is negative. (D35)
@@ -244,12 +338,27 @@ One line per decision; full entries live in decisions.md.
 - AC-20. A trio that passes the verifier but fails spec-diff is reported as not green. (D42)
 - AC-21. `verify-spec-outputs.sh --emit-manifest FILE` writes a manifest with the default spec directory. (D47)
 - AC-22. The traceability report classifies every normative rule as AC-covered or `(manual)`, with none unclassified. (D57) (D71)
+- AC-23. The comment rule appears in the AGENTS template and the design-swarm brief. (D17)
+- AC-24. The HANDOFF template carries its fields and the AGENTS template requires reading it and verifying the hash. (D18)
+- AC-25. The cold review loop is in the protocol with the fixed finding shape. (D19)
+- AC-26. The two Context-Fitted rules are in references/context-fitting.md with attribution and in the law text. (D20)
+- AC-27. references/whats-next.md's markdown table has exactly the 15 canonical checkpoint IDs and 7 column headers of §2, with `alternatives` as the sole cell allowed blank and the other six non-blank. (D78) (D102) (D103) (D115) (D119) (D131)
+- AC-28. SKILL.md carries the stub, the no-prompt/primer brief line and a stub link; README.md carries one short 'What's next?' line, and the chat edition, AGENTS.template and README pointers are sync-checked. (D82) (D95) (D98) (D99) (D107) (D113) (D114)
+- AC-29. `tests/whats_next_check.py` is in `SWEEP` and asserts the exact checkpoint ID set and column headers, and prompt_sync_check pins both contract version headers and all three pointers. (D74) (D97) (D103) (D107) (D111) (D114) (D115) (D118)
+- AC-30. No-prompt invocation without argument, with a stage/phase argument, with no project context, with an ambiguous stage and context present, and mid-Stage-0/1 interview each follow their specified branch within roughly 10 lines and under 150 words, with the two-sentence primer core. (D76) (D80) (D81) (D88) (D94) (D104) (D105) (D109) (D117)
+- AC-31. The feature creates no file and writes nothing, derives from the bounded read scope, cites governing decisions or ACs, and includes exact commands where a command exists for a mechanical gate or receipt. (D77) (D83) (D90) (D91) (D106) (D120)
+- AC-32. DRAFT/REVIEW with and without OPEN/NOTE items, stale handoff, failing sweep, open swarm findings, waivers and the D88/D109 branches each produce their specified suggestion under the §3.61 precedence, with no gate auto-advance; the D85 warning applies only when a frozen spec exists. (D84) (D85) (D86) (D87) (D89) (D101) (D116) (D117) (D124) (D133)
+- AC-33. Every live version stamp, including spec/spec.md and spec/decisions.md, reads 0.10.0 in lockstep while frozen target trios keep their historical stamps. (D100) (D111)
+- AC-34. Every role's stage or gate output ends with a distinct labelled '## What's next?' section carrying the checkpoint ID, one primary next step plus at most two alternatives, the exact brief, gate or receipt, command where applicable, and citations in terse imperative. (D79) (D92) (D93) (D95) (D96) (D108) (D119) (D122) (D123) (D129)
+- AC-35. The 7 applicable concern areas are resolved with 0 OPEN and the 3 N/A areas carry recorded reasons. (D75)
+- AC-36. At the 0.10.0 gate, the full v0.9.0 `SWEEP` plus `verify-spec-outputs.sh spec` and `spec-diff.py spec` are green and recorded as the baseline regression receipt. (D73) (D112)
 
 ## 8. Performance Targets
 
 - PT-1. SKILL.md MUST stay at or below 280 lines. (D3)
 - PT-2. No new runtime dependency MAY be added. (D3)
 - PT-3. Phase 0 MUST be net-negative in LOC. (D35)
+- PT-4. The no-prompt answer stays around 10 lines and under 150 words, and the 'What's next?' section offers one primary step plus at most two alternatives. (D93) (D94)
 
 ## 9. Design Conventions
 
@@ -257,6 +366,7 @@ One line per decision; full entries live in decisions.md.
 - DC-2. One public version line; no method, skill, or driver triple. (D4)
 - DC-3. Audit findings and receipts keep the gate-check shape (id, class, author, gate, evidence, decision). (D35)
 - DC-4. Prose is markdown-first: assemble the chat edition by hand, not with a generator framework. (D14)
+- DC-5. The '## What's next?' section uses the full field set (checkpoint, next step, alternatives, exact brief, gate or receipt, command, decision citation) in terse imperative; the three core fields are next step, exact brief and gate or receipt. (D92) (D95) (D96) (D119)
 
 ## 10. Open Questions
 

@@ -101,6 +101,16 @@ def main(argv=None):
             (r"through v" + re.escape(old) + r"\)", "through v{new})",
              "self-hosted range"),
         ]),
+        # This repo's own contract headers are live stamps (D56/D61/D111),
+        # unlike frozen target trios which keep their historical stamp (D37).
+        ("spec/spec.md", [
+            (r"\|\s*Skill version\s*\|\s*" + re.escape(old) + r"\s*\|",
+             "| Skill version | {new} |", "contract version row"),
+        ]),
+        ("spec/decisions.md", [
+            (r"(?m)^Skill version:\s*" + re.escape(old) + r"\s*$",
+             "Skill version: {new}", "decisions version header"),
+        ]),
         ("The_Artifact_Method.md", [
             (r"(?m)^\*\*Version:\*\* \d+\.\d+\.\d+$", "**Version:** {new}",
              "header version"),
@@ -126,6 +136,10 @@ def main(argv=None):
         for rel in ("README.md", "examples/README.md")
     ]
     fmt = {"new": new, "old": old, "date": date_str}
+    # A contract frozen for an increment may already carry the target version
+    # in its headers (D111): accepting that stamp is not a missed-bump drift.
+    pre_stamped = {("spec/spec.md", "contract version row"),
+                   ("spec/decisions.md", "decisions version header")}
     planned = {}
     problems = []
     for rel, subs in plan:
@@ -137,6 +151,12 @@ def main(argv=None):
         for pat, repl, label in subs:
             repl_f = repl.format(**fmt)
             text2, n = re.subn(pat, repl_f, text, count=1)
+            if n != 1 and (rel, label) in pre_stamped:
+                current, m = re.subn(pat.replace(re.escape(old), re.escape(new)),
+                                     repl_f, text, count=1)
+                if m == 1:
+                    text = current
+                    continue
             if n != 1:
                 problems.append(f"{rel}: {label}: expected 1 match, found {n}")
             else:

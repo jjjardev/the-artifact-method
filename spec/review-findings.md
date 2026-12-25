@@ -28,6 +28,50 @@ Disposition is the last column (`D<n>` = addressed by that decision).
 | N4 | nit | G-5, PT-1, AC-16 | "near 280" vs "at or below 280". | addressed (D57) |
 | N5 | nit | AC-17 | The invalid-manifest case is only tested through the schema seam. | addressed (D57: wording) |
 | N6 | nit | 3.20; HANDOFF.md | The handoff hash is stale and unchecked. | deferred check (D60); hash refreshed at the gate |
+
+## 2026-12-25: "What's next?" increment (cold pass on revision 12 → revision 13)
+
+Cold read-only first pass in a fresh `explore` session (`ses_d52d94cefffeTOH8EUw7yhbrSw`), reviewing the increment contract (§3.7, §4, AC-27..AC-35) and the baseline regression plan. Shape: `id | severity | where | finding | why it matters | suggested resolution`. All 15 findings were accepted; D111–D125 revise revision 13, and the same reviewer session re-dispositions them below.
+
+| id | severity | where (rev 12) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| F1 | blocker | spec.md:9, §3.4, §3.60, AC-33; decisions.md:5 | Contract headers read 0.9.0 while §3.60/AC-33 require every live stamp at 0.10.0; prompt_sync_check does not check them. | Breaks AC-33 and §3.60 directly. | Stamp both headers to 0.10.0 and pin both in prompt_sync_check. | addressed (D111) |
+| F2 | major | §0, AC-1; D73; HANDOFF.md:6 | Baseline regression plan has no normative rule or AC; HANDOFF says 23-step sweep but v0.9.0 SWEEP has 27 steps. | Increment can pass new ACs without running the pinned baseline. | Add normative gate + AC with receipt; drop brittle step count. | addressed (D112; 3.62, AC-36) |
+| F3 | major | §3.58 vs §5, AC-28; D107 | §3.58 puts the README line in SKILL.md, D107/AC-28 put it in README.md. | Contradicts D107 and AC-28. | Reword §3.58 to separate SKILL stub link from README line. | addressed (D113) |
+| F4 | major | §3.59, AC-28; D99 | Only the README pointer is pinned; chat edition and AGENTS.template pointers lack checks. | Two sync-checked pointers can drift undetected. | Pin all three pointers in prompt_sync_check. | addressed (D114) |
+| F5 | major | §3.52, §3.58, AC-27, AC-29; D78, D103 | Phase gates not enumerated; no canonical checkpoint ID set or exact column headers. | Full coverage is untestable. | Define canonical 15 IDs and exact column headers; assert both in the test. | addressed (D115) |
+| F6 | major | §4, §3.7, AC-32; traceability | Five §4 rows have no §3.7 counterpart and no precedence when conditions combine. | AC-32 rests on a table outside normative behavior. | Make §4 rows normative, bind to §3.52-3.54, define precedence. | addressed (D116; 3.61) |
+| F7 | major | §3.56, §4; D88, D109 | No-context and undetermined-stage branches overlap with no precedence; no §4 row for D88. | Conflicting outputs on a clean context-less invocation. | Make branches mutually exclusive; add D88 row. | addressed (D117) |
+| F8 | major | §3.59, AC-30..AC-34; D71, SWEEP | Prose-only rules have no verification path and no `(manual)` marker; new test not in SWEEP. | Prose-only ACs presented as mechanically verified. | Mark prose rules `(manual)`; name mechanical tests and add to SWEEP. | addressed (D118) |
+| F9 | major | §2, §3.52, §3.58, AC-34, PT-4, DC-5; D92, D93 | Six-column decision table has no alternatives column required of every emitted block. | Mapping cannot carry the alternatives. | Add alternatives column (allowed blank) and align DC-5 with full field set. | addressed (D119) |
+| F10 | minor | AC-31 vs §3.54; D106 | Three different triggers for exact mechanical commands. | Weakens a MUST rule in AC-31. | Align to one trigger. | addressed (D120) |
+| F11 | minor | AC-27..AC-33 vs §3.53..§3.59 | D74, D76, D77, D80, D90, D98, D104 cited normatively but in no AC. | Seven increment decisions have no explicit AC coverage. | Add citations to the corresponding ACs. | addressed (D121) |
+| F12 | minor | §3.52, AC-34; D79 | "distinct" section could be read as unique prose per checkpoint. | Untestable interpretation. | Use "distinct labelled section". | addressed (D122) |
+| F13 | minor | D95, D96; §3.52, AC-34, DC-5 | "(preference)" recorded while heading and tone are MUST. | Register and contract disagree on optionality. | Clarify without rewriting immutable entries. | addressed (D123) |
+| F14 | minor | §4; D83, D84 | D84 row lacks a decision citation and is vacuous for a clean REVIEW spec. | Violates universal citation rule. | Cite D84/D83/D92 and add clean-REVIEW branch. | addressed (D124) |
+| F15 | nit | §7 | AC-23..AC-26 sit between AC-11 and AC-12, so §7 is non-monotonic. | Readers and range checks may mistake ordering for a gap. | Reorder §7 numerically 1..36. | addressed (D125) |
+
+### Pass 2 (same reviewer session, revision 13)
+All 15 rev-12 findings: **addressed** (F1-F15; evidence in the session record). Six new findings on revision 13 → D127-D132 (revision 14):
+
+| id | severity | where (rev 13) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| NEW-1 | blocker | §3.61, §3.56, §3.57, §4, AC-30, AC-32 | Precedence omits D88 and D105; D84-first shadows mid-interview branch. | Breaks AC-30 and AC-32. | Add D105 and D88 to ordered precedence. | addressed (D127) |
+| NEW-2 | major | §4, §3.61, AC-32 | Clean-DRAFT status has no row; falls through to checkpoint row despite Freeze Law. | One of four status combinations unspecified. | Add clean-DRAFT freeze-before-build row. | addressed (D128) |
+| NEW-3 | major | §3.52, AC-34 vs DC-5, §2, D119 | Emitted block field list omits `checkpoint`. | Implementation passing AC-34 can fail DC-5. | Add `checkpoint` to §3.52 and AC-34. | addressed (D129) |
+| NEW-4 | minor | §2, §3.60, AC-33, §3.59 | "Live version stamp" set not enumerated in §2. | AC-33 cannot be verified against an undefined set. | Enumerate the prompt_sync_check stamp set. | addressed (D130) |
+| NEW-5 | minor | §2, §3.59, AC-27 | `alternatives` sole blank exemption not explicit in test/AC. | Test must infer the exemption. | State sole exemption in all three. | addressed (D131) |
+| NEW-6 | nit | §6, D125, D126 | D125 index line folds D126's 1..36 correction into D125. | Misattributes the correction. | Attribute 1..35 to D125 and 1..36 to D126. | addressed (D132) |
+
+### Pass 3 (same reviewer session, revision 14)
+All 6 rev-13 findings (NEW-1..NEW-6): **addressed**. One new major → D127-D132 (revision 14):
+
+| id | severity | where (rev 14) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| NEW-7 | major | §3.61, §4 line 159, §3.56, §3.57, AC-30, AC-32; D127 | "D85 warning is always appended" conflicts with D88 (no context) and D105 (mid-interview), where no frozen spec exists. | Contradicts §3.56/§3.57/D127/AC-30. | Append D85 only when a frozen spec exists in read scope. | addressed (D133) |
+
+### Pass 4 (Oracle-extended verification, same reviewer session, revision 15)
+NEW-7: **addressed** (D133; §3.61, §4 D85 row, AC-32). **NO NEW FINDINGS.** D38 loop closed with no blocker or major remaining (D134).
 | N7 | nit | AC-1, 3.44 | AC-1 requires only the verifier, not both tools. | addressed (D57) |
 
 Totals: 1 blocker, 4 majors, 9 minors, 7 nits. Adjudication: 17 addressed, 3 deferred with reasons (D60), 1 blocker closed by this file (D53).

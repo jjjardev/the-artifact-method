@@ -1,8 +1,8 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.9.0
-**Date:** 2026-12-23
+**Version:** 0.10.0
+**Date:** 2026-12-25
 **Practice:** used on jjjardev's projects; the separate-project public case studies (Monofile, `docs/case-study-monofile.md`, and its successor CubbiFile, `docs/case-study-cubbifile.md`) are published — an independent, fully metered one is still owed
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -649,10 +649,10 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0` through `v0.9.0` (GitHub releases with the skill zip
+- Releases: `v0.6.0` through `v0.10.0` (GitHub releases with the skill zip
   and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
   source; this ledger keeps only the anchors below).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.9.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.10.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
   `ac-runner.py` (run each tool's `selftest` for its checks); the Stage 0/1
