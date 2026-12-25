@@ -8,4 +8,5 @@
 - Next brief: accept the Stage 4 gate report, then run Stage 5 design swarm and Stage 7 hands-on use of the skill; no push without the Oracle
 - Environment facts: linux, Python 3.12.3, ruff 0.17.6, playwright 1.64.0 + chromium, no Android device attached; subagent provider hit its free usage limit, so Stage 4 ran both lenses sequentially in one context (Context Law)
 - Open loops: D67 deferrals (error-matrix expansion, MUST-to-AC coverage grammar, phase-receipt artifact format, acceptance-flows mapping for older ACs); B1 deferred (README/examples absolute links now point to `/v0.10.0/` until the Stage 9 tag, per D7/D46 ceremony); no parallel pilot run; no real tagged release build for 0.10.0 yet; earlier audit findings F1-F3 and F4-F7/F9-F11 remain outside this work order
-- Last updated: 2026-12-25 by the opencode agent (Builder, Stage 2 gate)
+- Oracle override (Stage 9, 2026-12-25): the Oracle explicitly directed public GitHub release immediately after Stage 4, waiving Stage 3 hiccup triage, Stage 5 design swarm and Stage 7 hands-on acceptance for this release; the recorded substitute evidence is the 28-step `SWEEP`, both spec gates, the four-pass cold review, the Stage 4 audit findings and `gate-check.py` PASS. Recorded in the v0.10.0 release notes as required by the Ownership Law.
+- Last updated: 2026-12-25 by the opencode agent (Stage 9 release)
