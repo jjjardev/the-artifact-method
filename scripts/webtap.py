@@ -578,6 +578,10 @@ def redact_text(text):
     # Spaced forms: "OTP 123456", "verification code 123456", "password hunter2".
     text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin|cookie)(\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
+    # Contract: scrub root-relative/hash-route _RESET_SEGMENTS in free text (F3-06).
+    _reset_alt = "|".join(re.escape(s) for s in sorted(_RESET_SEGMENTS, key=len, reverse=True))
+    text = re.sub(rf"(?i)(?<![A-Za-z0-9])(?:/|#/)?(?:{_reset_alt})(?:/[^\s\"',;)]+)+",
+                  lambda m: _redact_path_segments(m.group(0)), text)
     return text
 
 
@@ -3396,6 +3400,21 @@ def _parity_hint():
               "references/target-bridge.md", file=sys.stderr)
 
 
+def _parse_args_redacted(parser, argv):
+    """Contract: redact argparse error text so misspelled flags never echo secrets (F3-01)."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(buf):
+            return parser.parse_args(argv)
+    except SystemExit:
+        err = redact_text(buf.getvalue())
+        if err:
+            sys.stderr.write(err)
+        raise
+
+
 def main(argv=None):
     try:
         sys.stdout.reconfigure(line_buffering=True)
@@ -3404,7 +3423,7 @@ def main(argv=None):
     _parity_hint()
     # Contract: --selftest aliases the selftest verb (D169).
     _argv = ["selftest" if a == "--selftest" else a for a in (argv if argv is not None else sys.argv[1:])]
-    args = build_parser().parse_args(_argv)
+    args = _parse_args_redacted(build_parser(), _argv)
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
         print(f"webtap {VERSION}")
@@ -4272,7 +4291,7 @@ def selftest():
         check(index_data is not None and index_data["steps"][0].get("error"),
               "failed index entry records the error")
 
-    # Contract: redaction edges: compound keys, hash routes, unknown flags
+    # Contract: cover compound keys, hash routes and unknown flags in redaction
     check("csvalue" not in redact_text("client_secret=csvalue"),
           "compound client_secret redacted in free text")
     check("acctoken" not in redact_text("access_token=acctoken"),
@@ -4367,7 +4386,7 @@ def selftest():
     except WebtapError:
         check(True, "dump-labels negative limit rejected")
 
-    # Contract: redaction edges: compound keys, spaced equals, reset routes
+    # Contract: cover compound keys, spaced equals and reset routes in redaction
     check("csvalue" not in redact_text("auth_token=csvalue"),
           "auth_token redacted (round-4 battery)")
     for _shape, _secret in (("token = hunter2spaced", "hunter2spaced"),
@@ -4433,7 +4452,7 @@ def selftest():
     check(_vout.index("name='Save'") < _vout.index("Save changes") < _vout.index("name=''"),
           "verbose ranking: exact, substring, then unnamed")
 
-    # Contract: every parser flag must be in LONG_FLAGS, or its value is
+    # Invariant: every parser flag belongs in LONG_FLAGS or its value is
     # redacted as if secret (--limit regression).
     _opts = set()
     _stack = [build_parser()]
@@ -4447,7 +4466,7 @@ def selftest():
     check(redact_argv(["dump-labels", "--limit", "5"]) == ["dump-labels", "--limit", "5"],
           "--limit value not redacted (webtap)")
 
-    # Contract: nested-URL redaction, trailing-word secrets, poll-unknown,
+    # Contract: cover nested-URL redaction and trailing-word secrets
     # single-JSON http envelope, standalone validation
     check("S3CR3TVAL" not in redact_url("http://x/?redirect=http://y/?token=S3CR3TVAL"),
           "nested redirect URL token redacted")
@@ -4533,7 +4552,7 @@ def selftest():
         check(run_command(_sargs, FakeRunSession(), evidence=False) == 2,
               "standalone negative --pixels is a usage error (webtap)")
 
-    # Contract: punctuation keys, upload/assert/swipe/doctor,
+    # Contract: cover punctuation keys, upload, assert, swipe and doctor
     # right-click, latest-flow pointer
     check(normalize_key("/") == "/", "punctuation key / accepted")
     check(normalize_key("Control+,") == "Control+,", "punctuation chord accepted")
@@ -4789,7 +4808,7 @@ def selftest():
           and _cdp.events[-1][1] == "touchEnd",
           "swipe dispatches CDP touchStart..touchEnd")
 
-    # Contract: date fills, count-0 asserts, emoji-exact, focused
+    # Contract: cover date fills, count-0 asserts and emoji-exact matching
     # replace-by-default, select verb, shot --save-to, viewport/mobile
     check(_date_iso("2026-12-25") == "2026-12-25", "ISO date passes through")
     check(_date_iso("12/25/2026") == "2026-12-25", "US date normalizes to ISO")

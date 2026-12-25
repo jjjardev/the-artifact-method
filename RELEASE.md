@@ -37,7 +37,8 @@ a missed stamp fails the sweep instead of shipping.
 ## 2. Pre-push sweep
 
 The sweep's single source of truth is `SWEEP` in `maintainer/make_release.py`
-(run it with `--dry-run` to print the list; CI mirrors it). In full:
+(run `maintainer/make_release.py X.Y.Z --dry-run` with a matching tag to print
+the list; CI mirrors it). In full:
 
 Exact executable runner (all steps in `SWEEP`, exit status propagated):
 
@@ -45,7 +46,7 @@ Exact executable runner (all steps in `SWEEP`, exit status propagated):
 python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release as m; sys.exit(int(any(subprocess.run(c,cwd=m.ROOT).returncode for _,c in m.SWEEP)))"
 ```
 
-Equivalent step list (generated from `SWEEP`; `maintainer/make_release.py --dry-run` prints it):
+Equivalent step list (generated from `SWEEP`; `maintainer/make_release.py X.Y.Z --dry-run` prints it):
 
 ```sh
 python3 -m py_compile scripts/*.py maintainer/*.py tests/*.py
@@ -77,8 +78,8 @@ python3 tests/spec_traceability.py
 python3 tests/whats_next_check.py
 python3 scripts/ac-runner.py coverage spec
 git add -A                               # stage first: the sweep must see untracked files too
-git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"  # expect nothing
-git grep -iEn -e "-----BEGIN [A-Z ]*PRIVATE KEY-----" -e "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}" HEAD -- . ':(exclude)CHANGELOG.md' ':(exclude)spec/'  # expect nothing in the tagged tree
+git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}|[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}|Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"  # expect nothing
+git grep -iEn -e "-----BEGIN [A-Z ]*PRIVATE KEY-----" -e "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}" -e "[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}" -e "Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}" HEAD  # expect nothing in the tagged tree
 ```
 
 ## 3. Commit, tag, push
@@ -121,15 +122,15 @@ mkdir -p /tmp/opencode/release-vX.Y.Z/evidence
 gh release create vX.Y.Z -R jjjardev/the-artifact-method --verify-tag \
   --title "vX.Y.Z — <one line>" --notes-file release-notes.md \
   the-artifact-method.zip tam-vX.Y.Z-test-evidence.zip
-# Download the published assets into a fresh verify/ dir and unzip both zips
-# (SHA256SUMS paths are relative to the unzipped skill folder, so run it
-# from inside that folder):
+# Contract: compare both downloaded zips to the local builds BEFORE extracting
+# any published archive (F3-05); SHA256SUMS paths are relative to the skill folder.
 mkdir -p verify/skill verify/evidence
 gh release download vX.Y.Z -R jjjardev/the-artifact-method --dir verify --clobber
+sha256sum verify/the-artifact-method.zip /tmp/opencode/release-vX.Y.Z/the-artifact-method.zip  # byte-identical
+sha256sum verify/tam-vX.Y.Z-test-evidence.zip /tmp/opencode/release-vX.Y.Z/tam-vX.Y.Z-test-evidence.zip  # byte-identical
 unzip -qo verify/the-artifact-method.zip -d verify/skill
 unzip -qo verify/tam-vX.Y.Z-test-evidence.zip -d verify/evidence
 (cd verify/skill/the-artifact-method && sha256sum -c ../../evidence/SHA256SUMS)
-sha256sum verify/the-artifact-method.zip <local skill zip>   # byte-identical
 ```
 
 Release-notes shape: one-line title paragraph, `### Changes`, `### Install`

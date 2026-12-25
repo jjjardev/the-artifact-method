@@ -229,7 +229,7 @@ _versions = [tuple(int(x) for x in v.split("."))
 check(_versions == sorted(_versions, reverse=True),
       "CHANGELOG sections are newest-first")
 
-# Invariant: retired stamps must not creep back (D4/D37).
+# Contract: structure map, terminology, command inventory and one date source (D162-D167).
 # Structure map, terminology, canonical command inventory and one date source.
 structure = read("docs/STRUCTURE.md")
 check("docs/STRUCTURE.md" in skill and "docs/STRUCTURE.md" in readme
@@ -266,6 +266,7 @@ check("verify-spec-outputs.sh" in skill and "spec-diff.py" in skill
       "freeze precondition pins both verifier and spec-diff (L4-06)")
 
 # Retired stamps must not creep back (D4/D37).
+# Invariant: retired stamps must not creep back (D4/D37).
 check("(v1." not in readme, "README carries no 1.x reference version")
 _release_list = read("RELEASE.md").split("## 2.", 1)[0]
 for _retired in ("reference version", "examples/minimal-spec",

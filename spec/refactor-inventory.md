@@ -102,7 +102,9 @@ fix step during Stage 8.
 Python comment block, plus zero TODO/FIXME/commented-out code and dead imports
 across live Python, shell and docs (`references/*.md`, `docs/*.md`, shipped
 root docs). Exempt: `# noqa`, shebang (`#!/`) and encoding (`# -*-`) lines;
-continuation lines of an already tagged comment block; and historical records
+continuation lines of an already tagged comment block; the single line-scoped
+placeholder exemption for the detection regex construction in
+`tests/hygiene_check.py` (`PLACEHOLDER_RE = re.compile`); and historical records
 (`CHANGELOG.md`, `spec/`, `handoffs/`, `HANDOFF.md`, `AGENTS.md`) per D174.
 
 ## Fix receipts and dispositions (Spotless pass, 2026-12-26)

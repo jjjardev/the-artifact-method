@@ -262,7 +262,7 @@ def main(argv=None):
     out = Path(out_dir) if out_dir else Path(f"/tmp/opencode/release-{tag}")
     ev = out / "evidence"
 
-    # Contract: preflight
+    # Contract: preflight requires a clean tree and matching tag
     skill_m = re.search(r"(?m)^\s+version:\s*(\d+\.\d+\.\d+)\s*$",
                         (ROOT / "SKILL.md").read_text(encoding="utf-8"))
     if not skill_m or skill_m.group(1) != version:
@@ -288,7 +288,7 @@ def main(argv=None):
         print("dry-run: nothing written, nothing run")
         return 0
 
-    # Contract: sweep
+    # Contract: run every SWEEP step from its single source of truth
     log_text = ""
     if sweep_log:
         log_text = Path(sweep_log).read_text(encoding="utf-8", errors="ignore")
@@ -313,7 +313,7 @@ def main(argv=None):
         log_text = "\n".join(chunks)
         _write_private(ev / "sweep.log", log_text)
 
-    # Contract: extract result lines (per step, from that step's own block)
+    # Invariant: each step's result line comes from its own output block
     lines = [f"release {tag} pre-push sweep - {date.today().isoformat()}"]
     ok_names, problems = parse_sweep_log(log_text, [n for n, _ in SWEEP])
     if problems:
@@ -330,7 +330,7 @@ def main(argv=None):
     if flow:
         lines.append(f"webtap smoke flow: {flow.group(1)}/{flow.group(2)} steps")
 
-    # Contract: skill zip (curated install payload)
+    # Contract: build the curated install zip from the tag archive
     out.mkdir(parents=True, exist_ok=True)
     skill_zip = out / "the-artifact-method.zip"
     r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
@@ -350,7 +350,7 @@ def main(argv=None):
     if missing_core:
         return fail2(f"required core file missing from the install zip: {missing_core}")
 
-    # Contract: hash every shipped file from the tag archive (full manifest)
+    # Contract: SHA256SUMS covers every file shipped in the install zip
     import hashlib
     import io
     import tarfile
@@ -395,7 +395,7 @@ def main(argv=None):
         for f in ("SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"):
             z.write(ev / f, f)
 
-    # Contract: release notes skeleton from CHANGELOG
+    # Contract: derive release notes from the matching CHANGELOG section
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(rf"(?m)^## \[{re.escape(version)}\] - .*$", changelog)
     section = ""

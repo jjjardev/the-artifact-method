@@ -70,7 +70,7 @@ def _step_argv(mod, step):
         return f"ERROR {type(exc).__name__}: {exc}"
 
 
-# Contract: redact_url: identical expectations in both drivers
+# Contract: redact_url hides secrets and preserves markers in both drivers
 # Each case: (url, secret_that_must_be_gone, preserved_marker_that_must_remain).
 URL_CASES = [
     ("https://x.test/?token=abc123&ok=1", "abc123", "ok=1"),
@@ -98,17 +98,20 @@ for kept in ("https://x.test/#/dashboard?tab=1",):
     for name, mod in DRIVERS:
         check(mod.redact_url(kept) == kept, f"{name}.redact_url preserves {kept!r}")
 
-# Contract: redact_text: secrets gone in both
+# Contract: redact_text removes secrets in both drivers
 TEXT_CASES = [
     ("go to https://x.test/?token=abc123 now", ("abc123",)),
     ("Authorization: Bearer abc123", ("abc123",)),
     ('{"password": "hunter2"}', ("hunter2",)),
     ("csrf=abc123 and token = spaced99", ("abc123", "spaced99")),
+    ("Location: /reset/Sup3rS3cret9", ("Sup3rS3cret9",)),
+    ("Reset link #/reset-password/Sup3rS3cret9", ("Sup3rS3cret9",)),
+    ("Link: /forgot/Sup3rS3cret9", ("Sup3rS3cret9",)),
 ]
 for text, secrets in TEXT_CASES:
     _parity_case("redact_text", lambda mod, t: mod.redact_text(t), text, secrets=secrets)
 
-# Contract: redact_argv: reset-path and secret values never survive, either driver
+# Contract: redact_argv scrubs reset paths and secret values in both drivers
 ARGV_CASES = [
     (["find", "/reset-password/secret99"], ("secret99",)),
     (["find", "#/reset/SECR6abc"], ("SECR6abc",)),
@@ -122,7 +125,7 @@ ARGV_CASES = [
 for argv, secrets in ARGV_CASES:
     _parity_case("redact_argv", lambda mod, a: mod.redact_argv(list(a)), argv, secrets=secrets)
 
-# Contract: step_argv: common translations must be byte-identical
+# Contract: step_argv produces byte-identical translations in both drivers
 STEP_CASES = [
     {"cmd": "tap", "label": "Save"},
     {"cmd": "tap", "target": "Save"},
@@ -135,7 +138,7 @@ STEP_CASES = [
 for step in STEP_CASES:
     _parity_case("step_argv", _step_argv, step)
 
-# Contract: EXPECTED_DIVERGENCE: intentional per-driver differences, recorded
+# Contract: EXPECTED_DIVERGENCE records intentional per-driver differences
 # Upload positional masking: webtap masks `upload` file values (paths can
 # carry names); uitap has no upload verb (parity table,
 # references/target-bridge.md). Asserted as documented behavior, not parity.
@@ -150,7 +153,7 @@ check(EXPECTED_DIVERGENCE["upload-positional-masking"][0] == ["upload", "REDACTE
 check(EXPECTED_DIVERGENCE["upload-positional-masking"][1] == ["upload", "/tmp/secret99.png"],
       "documented divergence: uitap (no upload verb) passes token through redact_url only")
 
-# Contract: _private_open: owner-only in both drivers
+# Contract: _private_open enforces 0600 in both drivers
 import stat as _stat
 import tempfile as _tempfile
 for _name, _mod in DRIVERS:

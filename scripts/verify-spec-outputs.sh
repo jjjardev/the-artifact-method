@@ -272,7 +272,7 @@ def unfenced(text):
 print(f"verify-outputs: {d}")
 
 entries = []
-# Contract: 2.1 decisions.md
+# Contract: 2.1 validates append-only decision entries and header keys
 err_before_21 = len(errors)
 if dec_text is None:
     errors.append("2.1 decisions.md missing")
@@ -304,7 +304,7 @@ else:
     if len(errors) == err_before_21:
         print(f"  2.1 decisions.md: PASS ({len(entries)} entries, D1..D{nums[-1]}, {open_count} OPEN)")
 
-# Contract: 2.2 spec.md
+# Contract: 2.2 validates spec section order, status and citations
 status_val = ""
 active_text = ""
 if spec_text is None:
@@ -389,7 +389,7 @@ else:
     if not any("2.2" in e for e in errors):
         print(f"  2.2 spec.md: PASS (sections in order, {norm} normative statements traced, status {status_val.split(' ')[0] or '?'})")
 
-# Contract: 2.3 open-questions.md
+# Contract: 2.3 validates open-question format against decision OPEN markers
 err_before_23 = len(errors)
 frozen = status_val.startswith("FROZEN")
 # Waivers are per-decision, canonical form only (SKILL.md Freeze Gate):

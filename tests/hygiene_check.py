@@ -23,15 +23,11 @@ CODE_COMMENT_RE = re.compile(
     r"return\b|raise\s+\w+|print\s*\(|if\s+\S+:|for\s+\S+\s+in\s+|while\s+\S+:)"
 )
 
-# Exemptions are recorded in spec/refactor-inventory.md (D188): lines here are
-# intentional rationale or fixture text, not placeholder or commented-out code.
-EXEMPT_PLACEHOLDER = {
-    "tests/hygiene_check.py",  # this file constructs the marker pattern
-    "tests/parity_corpus.py",  # redaction corpus intentionally contains markers
-}
+# Contract: exemptions are line-scoped and recorded in spec/refactor-inventory.md (D188).
+EXEMPT_PLACEHOLDER_PREFIX = "PLACEHOLDER_RE = re.compile"
 EXEMPT_COMMENTED_CODE = set()
-# Comment tags enforced on new/changed Python comment lines (D170/D188);
-# noqa and shebang lines are exempt (recorded in spec/refactor-inventory.md).
+# Contract: comment tags are enforced on new Python comment lines since v0.10.0 (D170/D188);
+# noqa and shebang lines are exempt.
 COMMENT_TAGS = ("# Why:", "# Invariant:", "# Contract:", "# Trap:", "# Decision:")
 EXEMPT_TAGGED = ("# noqa", "#!/", "# -*-")
 PY_GLOBS = ("scripts/*.py", "maintainer/*.py", "tests/*.py")
@@ -112,7 +108,8 @@ def bare_asserts(tree, path):
 def check_text(path, text, problems):
     r = rel(path)
     for i, line in enumerate(text.splitlines(), 1):
-        if PLACEHOLDER_RE.search(line) and r not in EXEMPT_PLACEHOLDER:
+        if PLACEHOLDER_RE.search(line) and not (
+                r == "tests/hygiene_check.py" and line.strip().startswith(EXEMPT_PLACEHOLDER_PREFIX)):
             problems.append(f"{r}:{i}: placeholder marker in live text")
         if CODE_COMMENT_RE.match(line) and r not in EXEMPT_COMMENTED_CODE:
             problems.append(f"{r}:{i}: commented-out code")
@@ -134,23 +131,62 @@ def check_python(path, problems):
         problems.append(f"{rel(path)}:{msg}")
 
 
+def added_line_numbers(diff_text):
+    """Map repo-relative paths to added 1-based line numbers in the current file."""
+    added = {}
+    cur = None
+    hunk_re = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+    for line in diff_text.splitlines():
+        if line.startswith("+++ b/"):
+            cur = line[6:]
+            added.setdefault(cur, set())
+        elif line.startswith("--- ") or line.startswith("diff --git"):
+            cur = None
+        elif cur and line.startswith("@@"):
+            m = hunk_re.match(line)
+            if m:
+                old_count = int(m.group(2)) if m.group(2) is not None else 1
+                start = int(m.group(3))
+                count = int(m.group(4)) if m.group(4) is not None else 1
+                # Contract: a newly added file covers every current line, so
+                # later line-shifting edits cannot escape the D170 gate (F5).
+                if int(m.group(1)) == 0 and old_count == 0:
+                    p = ROOT / cur
+                    if p.is_file():
+                        count = max(count, len(p.read_text(encoding="utf-8").splitlines()))
+                for n in range(start, start + count):
+                    added[cur].add(n)
+    return added
+
+
 def changed_comment_tags():
-    """Require D170 tags on newly added Python comments, with exemptions."""
+    """Require D170 tags on current Python comment lines added since v0.10.0 (H1)."""
     import subprocess
-    proc = subprocess.run(["git", "diff", "-U0", "--", "*.py"],
-                          cwd=ROOT, capture_output=True, text=True, check=False)
-    if proc.returncode != 0:
-        return []
+    added = {}
+    # Invariant: baseline-pinned diff stays active on a clean committed tree;
+    # uncommitted diff also gates in-progress changes before commit.
+    for cmd in (["git", "diff", "v0.10.0", "HEAD", "-U0", "--", "*.py"],
+                ["git", "diff", "-U0", "--", "*.py"]):
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
+        if proc.returncode == 0:
+            for path, nums in added_line_numbers(proc.stdout).items():
+                added.setdefault(path, set()).update(nums)
     out = []
-    prev_added_comment = False
-    for line in proc.stdout.splitlines():
-        is_added = line.startswith("+") and not line.startswith("+++")
-        body = line[1:].strip() if is_added else ""
-        is_comment = is_added and body.startswith("#")
-        if is_comment and not prev_added_comment and not body.startswith(EXEMPT_TAGGED):
+    for rel, nums in added.items():
+        p = ROOT / rel
+        if not (ROOT / rel).is_file() or not rel.endswith(".py"):
+            continue
+        lines = p.read_text(encoding="utf-8").splitlines()
+        for n in sorted(nums):
+            body = lines[n - 1].strip() if n <= len(lines) else ""
+            if not body.startswith("#") or body.startswith(EXEMPT_TAGGED):
+                continue
+            # Contract: first line of a contiguous comment block carries the tag.
+            prev = lines[n - 2].strip() if n >= 2 else ""
+            if prev.startswith("#"):
+                continue
             if not any(body.startswith(tag) for tag in COMMENT_TAGS):
-                out.append(f"new comment lacks a D170 tag: {body[:70]}")
-        prev_added_comment = is_comment
+                out.append(f"{rel}:{n}: new comment lacks a D170 tag: {body[:70]}")
     return out
 
 
@@ -201,7 +237,7 @@ def main(argv=None):
         probe2 = []
         check_text(Path("docs/probe.md"), "# return 1\n", probe2)
         check(bool(probe2), "commented-out code detection failed")
-        # Positive control: clean module passes every AST check.
+        # Contract: positive control - clean module passes every AST check.
         clean = "import sys\n\ndef f():\n    return sys.argv\n"
         ct = ast.parse(clean)
         check(not dead_imports(clean, ct), "clean module falsely flagged for imports")

@@ -208,7 +208,7 @@ These commands are pinned against each script's `--help`; use them verbatim
 | Gate check | `scripts/gate-check.py FINDINGS` | Refuse auto-accept without an independent gate (also `selftest`) |
 | Acceptance runner | `scripts/ac-runner.py coverage spec` | Map and execute acceptance flows (also `manifest`, `run`, `selftest`) |
 | Scope check | `scripts/scope-check.py PARTITION.json --diff-paths FILE` | Reject out-of-scope parallel diffs (also `--path P`, `selftest`) |
-| Android driver | `scripts/uitap.py selftest` | Driver checks, no device (also `version`, `shot`, `flow`, `doctor`) |
+| Android driver | `scripts/uitap.py selftest` | Driver checks, no device (also `version`, `shot`, `flow`) |
 | Web driver | `scripts/webtap.py selftest` | Driver checks, no browser (also `version`, `shot`, `flow`, `doctor`) |
 | Release builder | `maintainer/make_release.py X.Y.Z --dry-run` | Print/run the `SWEEP` and build release assets |
 | Version bump | `maintainer/bump-version.py X.Y.Z --dry-run` | Apply the single version line across all live stamps |

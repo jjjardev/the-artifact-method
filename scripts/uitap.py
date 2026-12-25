@@ -302,6 +302,10 @@ def redact_text(text):
                   r"\1\2REDACTED", text)
     text = re.sub(r"(?i)(?<![A-Za-z])(password|passwd|pwd|passphrase|passcode|secret|token|api[-_]?key|sessionid|code|otp|pin|cookie)(\s+)(?![=\s])[^\s&,;:]+",
                   r"\1\2REDACTED", text)
+    # Contract: scrub root-relative/hash-route _RESET_SEGMENTS in free text (F3-06).
+    _reset_alt = "|".join(re.escape(s) for s in sorted(_RESET_SEGMENTS, key=len, reverse=True))
+    text = re.sub(rf"(?i)(?<![A-Za-z0-9])(?:/|#/)?(?:{_reset_alt})(?:/[^\s\"',;)]+)+",
+                  lambda m: _redact_path_segments(m.group(0)), text)
     return text
 
 
@@ -1138,7 +1142,7 @@ def selftest():
     check(clicked_elem(kid[0], neg_parent, kid[1]) == (-10, -20, 100, 200),
           "clicked_elem climbs to negative-bounds ancestor")
 
-    # Contract: focused-field detection (Button does not count as editable)
+    # Contract: focused-field detection excludes non-editable Button nodes
     def _focused_with(xml):
         _orig_env = globals()["selector_env"]
         try:
@@ -1156,7 +1160,7 @@ def selftest():
                 "enabled=\"true\" focusable=\"true\" focused=\"true\" bounds=\"[0,0][9,9]\"/></hierarchy>")
     check(_focused_with(edit_xml) is True, "focused EditText detected")
 
-    # Contract: semantic validation rejects what argparse accepts
+    # Contract: semantic validation rejects values argparse accepts
     def _sem_invalid(argv_list):
         try:
             validate_step_semantics(build_parser().parse_args(argv_list))
@@ -1170,7 +1174,7 @@ def selftest():
     check(_sem_invalid(["version"]), "version is not a flow step")
     check(not _sem_invalid(["tap", "Save"]), "valid tap passes semantic validation")
 
-    # Contract: compound-key redaction + garbage-PNG rejection
+    # Contract: redact compound keys and reject garbage PNGs
     check("csvalue" not in redact_text("client_secret=csvalue"),
           "compound client_secret redacted (uitap)")
     _orig_run2 = subprocess.run
@@ -1185,7 +1189,7 @@ def selftest():
     finally:
         subprocess.run = _orig_run2
 
-    # Contract: semantic negatives + compound-key redaction (uitap mirror)
+    # Contract: semantic negatives and compound-key redaction stay mirrored
     check(_sem_invalid(["find", "[", "--regex"]), "bad regex rejected semantically (uitap)")
     check(_sem_invalid(["wait", "Save", "--interval", "-1"]),
           "negative interval rejected semantically")
@@ -1196,7 +1200,7 @@ def selftest():
     check("hunter2spaced" not in redact_text("token = hunter2spaced"),
           "spaced equals redacted (uitap round-4)")
 
-    # Contract: cookie redaction, URL argv pairs, preflight parity
+    # Contract: redact cookies and URL argv pairs; keep preflight parity
     check("abc123session" not in redact_text('{"cookie": "abc123session"}'),
           "cookie JSON value redacted (uitap)")
     check("hunter2rawvalue" not in redact_text("Set-Cookie: hunter2rawvalue; Path=/"),
@@ -1212,7 +1216,7 @@ def selftest():
     check(_sem_invalid(["tap", "--", "--xy", "10", "20"]),
           "dash-leading tap label rejected semantically (uitap)")
 
-    # Contract: every parser flag must be in LONG_FLAGS, or its value is
+    # Invariant: every parser flag belongs in LONG_FLAGS or its value is
     # redacted as if secret (--direction regression).
     _opts = set()
     _stack = [build_parser()]
@@ -1226,7 +1230,7 @@ def selftest():
     check(redact_argv(["scroll-to", "--direction", "down", "Foo"])[2] == "down",
           "--direction value not redacted (uitap)")
 
-    # Contract: URL secrets in node text, trailing-word secrets, poll-unknown
+    # Contract: redact URL secrets in node text and trailing-word secrets
     check("S3CR3TVAL" not in redact_text("http://user:S3CR3TVAL@host/p"),
           "userinfo password redacted in text (uitap)")
     check("S3CR3TVAL" not in redact_text("http://h/reset/S3CR3TVALxyz/"),
@@ -1363,7 +1367,7 @@ def selftest():
     finally:
         globals()["adb"], time.sleep = _orig_adb2, _orig_sleep2
 
-    # Contract: IME-safe taps, strict/multi-match, miss hints,
+    # Contract: cover IME-safe taps, strict/multi-match and miss hints
     # unauthorized guidance, notifications census, shot --scale
     _calls = []
     _orig_adb, _orig_ime, _orig_sleep = globals()["adb"], globals()["ime_shown"], time.sleep
@@ -1448,7 +1452,7 @@ def selftest():
     check(_sem_invalid(["shot", "x", "--scale", "2"]), "--scale >1 rejected")
     check(_sem_invalid(["shot", "x", "--scale", "0"]), "--scale 0 rejected")
 
-    # Contract: B-02/B-04: dialog-surface hint, shot receipt, parity env hint
+    # Contract: cover dialog-surface hints, shot receipts and parity env hints
     _dlg_xml = (
         "<hierarchy><node index=\"0\" text=\"\" resource-id=\"\" "
         "class=\"android.app.AlertDialog\" package=\"p\" clickable=\"false\" "
@@ -2868,6 +2872,21 @@ def run_command(args, serial, log):
         return 2
 
 
+def _parse_args_redacted(parser, argv):
+    """Contract: redact argparse error text so misspelled flags never echo secrets (F3-01)."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(buf):
+            return parser.parse_args(argv)
+    except SystemExit:
+        err = redact_text(buf.getvalue())
+        if err:
+            sys.stderr.write(err)
+        raise
+
+
 def main():
     try:
         sys.stdout.reconfigure(line_buffering=True)
@@ -2876,7 +2895,7 @@ def main():
     _parity_hint()
     # Contract: --selftest aliases the selftest verb (D169).
     _argv = ["selftest" if a == "--selftest" else a for a in sys.argv[1:]]
-    args = build_parser().parse_args(_argv)
+    args = _parse_args_redacted(build_parser(), _argv)
     log = Logger(args.log)
     if args.cmd == "selftest":
         rc = _run_selftest()
