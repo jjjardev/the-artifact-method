@@ -1,15 +1,15 @@
 # Contributing
 
 TAM is developed with TAM (see `RELEASE.md` for the maintainer release
-ceremony). Contributors need the same pre-push sweep CI runs; its single
-source of truth is `SWEEP` in `maintainer/make_release.py` (run it with
-`--dry-run` to print the list). In full:
+ceremony and `docs/STRUCTURE.md` for the single home of every statement). Contributors need the same pre-push sweep CI runs; its single
+source of truth is `SWEEP` in `maintainer/make_release.py` (see `RELEASE.md`
+§2 for the exact executable runner and step list). Install the dev tools and
+run that runner:
 
 ```sh
 python3 -m pip install "ruff==0.17.6" "playwright==1.64.0" "pillow==10.2.0"
 python3 -m playwright install chromium   # only for the live smoke fixture
-python3 maintainer/make_release.py --dry-run   # prints the exact SWEEP list
-# then run each printed step, or X.Y.Z --from-sweep-log with a saved log
+python3 maintainer/make_release.py X.Y.Z --dry-run   # requires matching tag and version
 ```
 
 Notes:

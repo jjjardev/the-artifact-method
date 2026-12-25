@@ -51,7 +51,26 @@ def no_secret(out, *secrets):
     return all(s not in blob for s in secrets)
 
 
-# --- redact_url: identical expectations in both drivers ---
+def _parity_case(label, invoke, *args, secrets=()):
+    """Run one case on both drivers, assert secrets absent and outputs equal (D149)."""
+    outs = {}
+    for name, mod in DRIVERS:
+        outs[name] = invoke(mod, *args)
+        if secrets:
+            check(no_secret(outs[name], *secrets),
+                  f"{name}.{label} hides {secrets} in {args!r} -> {outs[name]!r}")
+    check(outs["uitap"] == outs["webtap"],
+          f"{label} parity for {args!r}: uitap={outs['uitap']!r} webtap={outs['webtap']!r}")
+
+
+def _step_argv(mod, step):
+    try:
+        return mod.step_argv(dict(step))
+    except Exception as exc:  # noqa: BLE001 - recorded as divergence below
+        return f"ERROR {type(exc).__name__}: {exc}"
+
+
+# Contract: redact_url: identical expectations in both drivers
 # Each case: (url, secret_that_must_be_gone, preserved_marker_that_must_remain).
 URL_CASES = [
     ("https://x.test/?token=abc123&ok=1", "abc123", "ok=1"),
@@ -66,13 +85,11 @@ URL_CASES = [
     ("https://x.test/path#access_token=abc123", "abc123", "access_token=REDACTED"),
 ]
 for url, secret, preserved in URL_CASES:
-    outs = {}
     for name, mod in DRIVERS:
-        outs[name] = mod.redact_url(url)
-        check(no_secret(outs[name], secret) and preserved in outs[name],
-              f"{name}.redact_url hides {secret!r} keeps {preserved!r} in {url!r} -> {outs[name]!r}")
-    check(outs["uitap"] == outs["webtap"],
-          f"redact_url parity for {url!r}: uitap={outs['uitap']!r} webtap={outs['webtap']!r}")
+        out = mod.redact_url(url)
+        check(preserved in out,
+              f"{name}.redact_url keeps {preserved!r} in {url!r} -> {out!r}")
+    _parity_case("redact_url", lambda mod, u: mod.redact_url(u), url, secrets=(secret,))
 
 # Hash routes must survive untouched in both. (Direct redact_url input is
 # URL-shaped by contract; bare-label preservation is an argv-level rule
@@ -81,7 +98,7 @@ for kept in ("https://x.test/#/dashboard?tab=1",):
     for name, mod in DRIVERS:
         check(mod.redact_url(kept) == kept, f"{name}.redact_url preserves {kept!r}")
 
-# --- redact_text: secrets gone in both ---
+# Contract: redact_text: secrets gone in both
 TEXT_CASES = [
     ("go to https://x.test/?token=abc123 now", ("abc123",)),
     ("Authorization: Bearer abc123", ("abc123",)),
@@ -89,15 +106,9 @@ TEXT_CASES = [
     ("csrf=abc123 and token = spaced99", ("abc123", "spaced99")),
 ]
 for text, secrets in TEXT_CASES:
-    outs = {}
-    for name, mod in DRIVERS:
-        outs[name] = mod.redact_text(text)
-        check(no_secret(outs[name], *secrets),
-              f"{name}.redact_text hides secret in {text!r}")
-    check(outs["uitap"] == outs["webtap"],
-          f"redact_text parity for {text!r}: uitap={outs['uitap']!r} webtap={outs['webtap']!r}")
+    _parity_case("redact_text", lambda mod, t: mod.redact_text(t), text, secrets=secrets)
 
-# --- redact_argv: reset-path and secret values never survive, either driver ---
+# Contract: redact_argv: reset-path and secret values never survive, either driver
 ARGV_CASES = [
     (["find", "/reset-password/secret99"], ("secret99",)),
     (["find", "#/reset/SECR6abc"], ("SECR6abc",)),
@@ -109,15 +120,9 @@ ARGV_CASES = [
     (["wait", "https://x.test/?token=abc123"], ("abc123",)),
 ]
 for argv, secrets in ARGV_CASES:
-    outs = {}
-    for name, mod in DRIVERS:
-        outs[name] = mod.redact_argv(list(argv))
-        check(no_secret(outs[name], *secrets),
-              f"{name}.redact_argv hides {secrets} in {argv} -> {outs[name]}")
-    check(outs["uitap"] == outs["webtap"],
-          f"redact_argv parity for {argv}: uitap={outs['uitap']} webtap={outs['webtap']}")
+    _parity_case("redact_argv", lambda mod, a: mod.redact_argv(list(a)), argv, secrets=secrets)
 
-# --- step_argv: common translations must be byte-identical ---
+# Contract: step_argv: common translations must be byte-identical
 STEP_CASES = [
     {"cmd": "tap", "label": "Save"},
     {"cmd": "tap", "target": "Save"},
@@ -128,16 +133,9 @@ STEP_CASES = [
     {"cmd": "key", "name": "BACK"},
 ]
 for step in STEP_CASES:
-    outs = {}
-    for name, mod in DRIVERS:
-        try:
-            outs[name] = mod.step_argv(dict(step))
-        except Exception as exc:  # noqa: BLE001 - recorded as divergence below
-            outs[name] = f"ERROR {type(exc).__name__}: {exc}"
-    check(outs["uitap"] == outs["webtap"],
-          f"step_argv parity for {step}: uitap={outs['uitap']} webtap={outs['webtap']}")
+    _parity_case("step_argv", _step_argv, step)
 
-# --- EXPECTED_DIVERGENCE: intentional per-driver differences, recorded ---
+# Contract: EXPECTED_DIVERGENCE: intentional per-driver differences, recorded
 # Upload positional masking: webtap masks `upload` file values (paths can
 # carry names); uitap has no upload verb (parity table,
 # references/target-bridge.md). Asserted as documented behavior, not parity.
@@ -152,7 +150,7 @@ check(EXPECTED_DIVERGENCE["upload-positional-masking"][0] == ["upload", "REDACTE
 check(EXPECTED_DIVERGENCE["upload-positional-masking"][1] == ["upload", "/tmp/secret99.png"],
       "documented divergence: uitap (no upload verb) passes token through redact_url only")
 
-# --- _private_open: owner-only in both drivers ---
+# Contract: _private_open: owner-only in both drivers
 import stat as _stat
 import tempfile as _tempfile
 for _name, _mod in DRIVERS:

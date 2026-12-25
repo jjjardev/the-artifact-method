@@ -460,7 +460,7 @@ def selftest():
                     '{"id":"F1","class":"Omission","author":"b","decision":"fix"}]')
         rc, _out = run_captured(dup, good_matrix, None, False, False)
         expect(rc == 2, "duplicate finding ids rejected")
-    # Round-5: recorded gate must name a covering gate (no fragments);
+    # Contract: recorded gate must name a covering gate (no fragments);
     # morphology must not fake independence; real Method matrix parses.
     r = check({"id": "F11", "class": "Omission", "author": "audit-swarm-1",
                "gate": "Stage", "decision": "auto-accept"}, matrix, None)
@@ -541,7 +541,7 @@ def selftest():
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] == "selftest":
+    if argv and argv[0] in ("selftest", "--selftest"):
         if len(argv) > 1:
             print("ERROR: selftest takes no arguments", file=sys.stderr)
             return 2

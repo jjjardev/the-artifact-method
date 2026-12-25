@@ -181,6 +181,76 @@
       "ac": "AC-36",
       "kind": "manual",
       "reason": "process: full SWEEP and both spec gates run at the 0.10.0 gate with receipt"
+    },
+    {
+      "ac": "AC-37",
+      "kind": "manual",
+      "reason": "process: brownfield-fix baseline is the v0.10.0 full SWEEP plus both spec gates; freeze and cold review are recorded in spec/review-findings.md"
+    },
+    {
+      "ac": "AC-38",
+      "kind": "manual",
+      "reason": "process: stdlib hygiene test in SWEEP enforces zero TODO/FIXME/commented-out code and dead imports"
+    },
+    {
+      "ac": "AC-39",
+      "kind": "manual",
+      "reason": "process: before/after --help, selftest and parity corpus snapshots prove strict behavior preservation"
+    },
+    {
+      "ac": "AC-40",
+      "kind": "manual",
+      "reason": "process: six inventory lenses and four cold verification lenses are read-only subagent swarms recorded in spec/refactor-inventory.md"
+    },
+    {
+      "ac": "AC-41",
+      "kind": "manual",
+      "reason": "process: spec/refactor-inventory.md and spec/security-notes.md hold finding to receipt rows and 0600/secret checks"
+    },
+    {
+      "ac": "AC-42",
+      "kind": "manual",
+      "reason": "process: AST/grep verification and zero AST-identical duplicate helper bodies recorded in the inventory"
+    },
+    {
+      "ac": "AC-43",
+      "kind": "manual",
+      "reason": "process: mechanical comment-tag check with exemption list plus manual narration judgment; rendered notes have no TODOs"
+    },
+    {
+      "ac": "AC-44",
+      "kind": "manual",
+      "reason": "process: docs/STRUCTURE.md, SKILL.md stub and prompt_sync_check 280-line cap"
+    },
+    {
+      "ac": "AC-45",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check term/command-date pins and extended shipped_links_check.py anchor/URL checks"
+    },
+    {
+      "ac": "AC-46",
+      "kind": "manual",
+      "reason": "process: bump-version.py --date and prompt_sync_check Method/CHANGELOG date equality"
+    },
+    {
+      "ac": "AC-47",
+      "kind": "manual",
+      "reason": "process: selftest-capable scripts use uniform check()-based harness and --selftest dispatch inside each file"
+    },
+    {
+      "ac": "AC-48",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check locks 0.10.1 stamps; make_release_check pins EXCLUDES/ATTESTED_FILES; D67 deferrals recorded"
+    },
+    {
+      "ac": "AC-49",
+      "kind": "manual",
+      "reason": "process: three acceptance stops and revert-on-red discipline recorded in the inventory receipts"
+    },
+    {
+      "ac": "AC-50",
+      "kind": "manual",
+      "reason": "process: full SWEEP, zero hygiene findings, four-lens cold verification and local zip checksum chain"
     }
   ]
 }

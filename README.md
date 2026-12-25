@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://www.skills.sh/jjjardev/the-artifact-method"><img src="https://skills.sh/b/jjjardev/the-artifact-method" alt="skills.sh"></a></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.0/assets/demo/demo-round1.gif" alt="Animated terminal: answering forced-choice Round 1 questions (1-default 2-default 3A 4a) and receiving DELEGATED/DECIDED decisions with Context completeness: 38%" width="720"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.1/assets/demo/demo-round1.gif" alt="Animated terminal: answering forced-choice Round 1 questions (1-default 2-default 3A 4a) and receiving DELEGATED/DECIDED decisions with Context completeness: 38%" width="720"></p>
 <p align="center"><em>Reenactment of the illustrative Round 1 excerpt (<a href="examples/round1-excerpt.md">examples/round1-excerpt.md</a>) — forced choice, expert defaults, completeness meter.</em></p>
 
 The Artifact Method is a development pipeline for shipping real software
@@ -23,14 +23,14 @@ scale ceremony to stakes, documented in `references/lanes.md`.
 who doesn't write most of the code but can judge the result hands-on and
 answer forced-choice spec questions — and who wants the agent's output checked
 against a frozen spec and real evidence before it ships. Tier 1 needs no
-coding fluency — spec judgment and hands-on testing are ([§8](The_Artifact_Method.md) of the reference);
+coding fluency — spec judgment and hands-on testing are ([§8](The_Artifact_Method.md#8-skill-requirements-honest) of the reference);
 tiers 3–4 (device/browser acceptance) need terminal/git comfort, or an agent
 you trust to run those steps while you gate them. It is not a team process or
 a fit for security-critical work.
 
 > **Not for:** teams, security-critical work, or discovery-first products.
 > **Today:** Android is driver-tested; web is driver-level only; iOS untested.
-> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/case-study-monofile.md)) and its successor CubbiFile ([docs/case-study-cubbifile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/case-study-cubbifile.md)); no independent metered study yet.
+> **Proof:** self-hosted cases, incl. the Monofile separate-project case study ([docs/case-study-monofile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/case-study-monofile.md)) and its successor CubbiFile ([docs/case-study-cubbifile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/case-study-cubbifile.md)); no independent metered study yet.
 > **Cost:** one evening of your time plus your agent host's subscription/API
 > (the skill itself is MIT).
 
@@ -43,7 +43,7 @@ audits as the **Swarm** (SKILL.md, Pipeline roles paragraph).
 With an Agent Skills host (opencode, Claude Code, Codex, Cursor, …):
 
 ```bash
-npx skills add jjjardev/the-artifact-method
+npx skills@1.5.6 add jjjardev/the-artifact-method
 ```
 
 The installer may show security ratings for the skill — if it does, review
@@ -87,10 +87,10 @@ You do not have to run the whole pipeline. Each tier buys a failure class:
 | 4 | + package, device/browser test, fix, release | Release day | Gesture, layout, and field defects; shipped evidence |
 
 Most projects should live in tiers 1–2; go to 3–4 only when you will ship and
-can gate it. (Times are rough first-run estimates, not metered — [§11](The_Artifact_Method.md) of the
+can gate it. (Times are rough first-run estimates, not metered — [§11](The_Artifact_Method.md#11-cost--time-model) of the
 reference has the capture template.)
 
-How it compares (full version in [POSITIONING.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/POSITIONING.md)):
+How it compares (full version in [POSITIONING.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/POSITIONING.md)):
 
 | Tool | Stops at | TAM adds | You keep |
 |---|---|---|---|
@@ -145,8 +145,11 @@ questions — web, mobile, CLI, API, or docs. Driver-tested acceptance
 ## Install
 
 ```bash
-npx skills add jjjardev/the-artifact-method
+npx skills@1.5.6 add jjjardev/the-artifact-method
 ```
+
+Pin to a release tag and verify the release's `SHA256SUMS` before use (see
+[SECURITY.md](SECURITY.md) and the Install section below).
 
 The latest `skills` CLI requires **Node.js 22.20 or newer** (check
 `node --version`); below that, use
@@ -191,7 +194,24 @@ installs include the PNGs.)
 | Web driver says Playwright/browser missing | `python3 -m pip install playwright==1.64.0 && python3 -m playwright install chromium` |
 | Android driver finds no device | `adb devices` should list your emulator/device (USB debugging on); start the emulator first |
 | On Windows | Run the shell verifier under WSL or Git Bash; the drivers need `python3` (the `py` launcher works if aliased) |
-| Updating or removing | `npx skills update the-artifact-method -g -y` to update; delete the skill folder to remove |
+| Updating or removing | `npx skills@1.5.6 update the-artifact-method -g` to review the update before confirming, then verify `SHA256SUMS`; delete the skill folder to remove |
+
+## Canonical command inventory
+
+These commands are pinned against each script's `--help`; use them verbatim
+(D165).
+
+| Tool | Command | Purpose |
+|---|---|---|
+| Spec verifier | `scripts/verify-spec-outputs.sh spec` | Check the three Stage 0/1 outputs (also `selftest`, `--emit-manifest FILE`) |
+| Amendment check | `scripts/spec-diff.py spec` | Verify amendment citations before re-freeze (also `selftest`) |
+| Gate check | `scripts/gate-check.py FINDINGS` | Refuse auto-accept without an independent gate (also `selftest`) |
+| Acceptance runner | `scripts/ac-runner.py coverage spec` | Map and execute acceptance flows (also `manifest`, `run`, `selftest`) |
+| Scope check | `scripts/scope-check.py PARTITION.json --diff-paths FILE` | Reject out-of-scope parallel diffs (also `--path P`, `selftest`) |
+| Android driver | `scripts/uitap.py selftest` | Driver checks, no device (also `version`, `shot`, `flow`, `doctor`) |
+| Web driver | `scripts/webtap.py selftest` | Driver checks, no browser (also `version`, `shot`, `flow`, `doctor`) |
+| Release builder | `maintainer/make_release.py X.Y.Z --dry-run` | Print/run the `SWEEP` and build release assets |
+| Version bump | `maintainer/bump-version.py X.Y.Z --dry-run` | Apply the single version line across all live stamps |
 
 ## Requirements
 
@@ -230,14 +250,15 @@ locally.
 | Path | Purpose |
 |---|---|
 | `The_Artifact_Method.md` | Full reference for the human Artifact Author. Agents load `SKILL.md`. |
+| `docs/STRUCTURE.md` | Single map of every surface, its role, invariants and layering rule |
 | `SKILL.md` | The method as an invocable skill: Stages 0/1 Scribe protocol, stages, laws, gates, briefs |
-| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, the Target bridge (MCP config, driver parity traps), the security axis, lanes, context fitting, the parallel build lane, the gate matrix data, and the spec schema |
+| `references/` | On-demand deep content: the Scribe protocol itself, question taxonomy and meter weights, expert defaults, spec template, the Target bridge (MCP config, driver parity traps), the security axis, lanes, context fitting, the parallel build lane, the gate matrix data, the spec schema, and `whats-next.md` (MUST-read checkpoint table) |
 | `assets/AGENTS.template.md` | Project governance template. Copy into each repo as `AGENTS.md` and fill the placeholders. |
 | `assets/HANDOFF.template.md` | Session handoff template (lane, gate status, contract hash, open items, next brief, open loops). |
 | `assets/stage-0-1-chat.prompt.md` | No-install chat edition of the Stage 0/1 interview |
 | `scripts/uitap.py` | Android device-test driver (adb plus uiautomator), with a `flow` runner. Walkthrough: [docs/uitap.md](docs/uitap.md). |
 | `scripts/webtap.py` | Web acceptance driver (Playwright), with a `flow` runner. Walkthrough: [docs/webtap.md](docs/webtap.md). |
-| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/case-study-monofile.md) (Monofile built end-to-end with TAM), [`docs/case-study-cubbifile.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/case-study-cubbifile.md) (CubbiFile rebrand, hardening and public 1.0.0 release), and [`docs/independent-case-study.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/independent-case-study.md) (participant kit for the independent study still owed) |
+| `docs/` | Human walkthroughs for the two drivers, [`docs/flow.md`](docs/flow.md) (step reference), [`docs/quickstart.md`](docs/quickstart.md) (driver quickstart: one-page first run), [`docs/case-study-monofile.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/case-study-monofile.md) (Monofile built end-to-end with TAM), [`docs/case-study-cubbifile.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/case-study-cubbifile.md) (CubbiFile rebrand, hardening and public 1.0.0 release), and [`docs/independent-case-study.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/independent-case-study.md) (participant kit for the independent study still owed) |
 | `examples/minimal-spec/` | A tiny filled Stage 0/1 trio (illustrative, not a real project) |
 | `examples/worked-reference/` | A complete tiny TAM run: frozen trio + single-file app + per-AC flows (walkable end-to-end) |
 | `examples/round1-excerpt.md` | What the first interview round looks like (illustrative) |
@@ -301,9 +322,10 @@ Check a run's three outputs structurally with, from your project root
 
 ```bash
 .agents/skills/the-artifact-method/scripts/verify-spec-outputs.sh spec
+.agents/skills/the-artifact-method/scripts/spec-diff.py spec
 ```
 
-PASS means the trio is structurally sound — headers, numbering, citations,
+Both must PASS before announcing a freeze (AC-20). PASS means the trio is structurally sound — headers, numbering, citations,
 freeze state — not that the spec is good; quality is the review loop's job.
 
 The standalone `artifact-spec` skill was merged into TAM in skill v0.5.0 and
@@ -331,7 +353,7 @@ Black-box acceptance drivers share one contract (single file, exit codes
 - Committed live fixture: `tests/webtap_smoke.py` (stdlib server + real
   Chromium flow: dialog scoping, http 419/200/302, hash-route handling).
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.0/assets/demo/demo-webtap.gif" alt="Browser on a localhost page: webtap taps Delete expense, a confirm prompt appears, Confirm delete is tapped, and Deleted appears" width="720">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.1/assets/demo/demo-webtap.gif" alt="Browser on a localhost page: webtap taps Delete expense, a confirm prompt appears, Confirm delete is tapped, and Deleted appears" width="720">
 
 <em>Localhost demo flow (confirm-gated delete) driven by `webtap.py flow` — driver-level proof, not a shipped web product. Per-step screenshots stitch into the loop; the real receipts live in the evidence bundle.</em>
 
@@ -345,38 +367,38 @@ them with evidence verification — see
 
 ## Evidence
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.0/assets/demo/demo-evidence.png" alt="Flow evidence composite: step screenshot showing Deleted beside receipt fields (cmd, exit 0, screenshot) and a TEST_NOTES verdict line" width="720">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.1/assets/demo/demo-evidence.png" alt="Flow evidence composite: step screenshot showing Deleted beside receipt fields (cmd, exit 0, screenshot) and a TEST_NOTES verdict line" width="720">
 
 <table><tr>
-<td><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.0/assets/demo/cubbifile-library.png" alt="CubbiFile on Android: library of installed single-file apps, captured during TAM device acceptance" width="200"></td>
-<td><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.0/assets/demo/cubbifile-weather.png" alt="Hinigaran Daily Weather running in CubbiFile with restored saved data and live weather, captured during TAM device acceptance" width="200"></td>
+<td><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.1/assets/demo/cubbifile-library.png" alt="CubbiFile on Android: library of installed single-file apps, captured during TAM device acceptance" width="200"></td>
+<td><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.1/assets/demo/cubbifile-weather.png" alt="Hinigaran Daily Weather running in CubbiFile with restored saved data and live weather, captured during TAM device acceptance" width="200"></td>
 </tr></table>
 
 <em>CubbiFile — successor to Monofile — (separate project, same author — not independent validation) on a real Android device, accepted with `uitap.py`. See the case studies below.</em>
 
 TAM is developed with TAM. This repository's own changes ran through the
 method: the Stage 0/1 interview and freeze, read-only audit and design swarm
-rounds, fix loops, and gated releases (v0.6.0 through v0.10.0). That is a real,
+rounds, fix loops, and gated releases (v0.6.0 through v0.10.1). That is a real,
 self-hosted case study, and it is fair to call it one: it shows the process is
 usable and coherent on a non-trivial artifact. It is not independent
 validation, because the same author builds the method and the artifact.
 
 The first separate-project public case study is written up in
-[docs/case-study-monofile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/case-study-monofile.md): Monofile
+[docs/case-study-monofile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/case-study-monofile.md): Monofile
 (Flutter/Android; frozen spec rev 9, 85 decisions) taken from interview
 to a signed GitHub release (`v1.0.0`) — spike-gated Python runtime,
 five recorded amendment rows, swarm findings, and device-evidence
 acceptance, with honest open loops. Its successor **CubbiFile**
-([docs/case-study-cubbifile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/case-study-cubbifile.md)) carries the
+([docs/case-study-cubbifile.md](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/case-study-cubbifile.md)) carries the
 same contract forward through a full-wipeout identity rebrand, brownfield
 crash/hardening fixes, migration of 12 real apps from Monofile, a frozen
 revision 28 spec, a new release keystore, and a public GitHub `v1.0.0`
 release with HTML/Python/hybrid acceptance on the same TECNO KL6. Both are
 still author-run, not independent validation;
-[§14](The_Artifact_Method.md) of `The_Artifact_Method.md` holds the anchors. Ran a separate project end-to-end with TAM and metered it?
+[§14](The_Artifact_Method.md#14-fact-ledger-evidence-anchors) holds the anchors. Ran a separate project end-to-end with TAM and metered it?
 Issues and PRs are welcome — an independent case is the proof this
 method still owes its readers (participant kit:
-[`docs/independent-case-study.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.0/docs/independent-case-study.md)).
+[`docs/independent-case-study.md`](https://github.com/jjjardev/the-artifact-method/blob/v0.10.1/docs/independent-case-study.md)).
 
 ## Support
 

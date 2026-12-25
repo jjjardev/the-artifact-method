@@ -8,9 +8,8 @@ application identity (`com.jjjardev.cubbifile`, version line restarted at
 `1.0.0+1`) so it installs beside the archived app.
 
 > **Honesty note:** CubbiFile and TAM share an author (jjjardev), so this is
-> a separate-*project* case study, not independent validation. The method
-> still owes readers a case run and metered by someone else. Where metering
-> is missing, it says so.
+> a separate-*project* case study, not independent validation; see the shared
+> metering caveat in [case-study-monofile.md](case-study-monofile.md).
 
 | | |
 |---|---|

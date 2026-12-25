@@ -6,22 +6,16 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.10.0
+  version: 0.10.1
   author: jjjardev
 ---
 
 # The Artifact Method (TAM)
 
 A complete development lifecycle where a human who does not write most of the
-code ships production-grade software by owning four things exclusively:
-
-1. **Intent**: what should exist and why (elicited, not assumed)
-2. **Contract**: a normative specification that is the single source of truth
-3. **Sequencing**: what happens next, in what order, with what topology
-4. **Gates**: checkpoints where work is verified before it advances
-
-Core premise: **a clear enough contract makes implementation a commodity.** The
-human's value concentrates at stage boundaries and gates, not in writing code.
+code ships production-grade software by owning Intent, Contract, Sequencing
+and Gates. Read `The_Artifact_Method.md` for the rationale and canonical
+terminology; read `docs/STRUCTURE.md` for the single home of every statement.
 TAM has been used in practice on projects for jjjardev — including Monofile,
 the first separate-project public case study (`docs/case-study-monofile.md`),
 and its successor CubbiFile (`docs/case-study-cubbifile.md`); a fully
@@ -113,11 +107,8 @@ No-install chat equivalent: `assets/stage-0-1-chat.prompt.md`.
    acceptance.
 
 **Oracle override.** The human may explicitly waive any stage or law for a
-specific step (skip a gate, push before acceptance, rename mid-fix). The
-waiver is deliberate and attributed like a freeze waiver: state it and its
-reason in the project notes or release notes. Agents never invent one —
-an unrecorded bend is a violation, a recorded override is the process
-working as owned.
+specific step; record the waiver and its reason in the project or release
+notes. Agents never invent one (`The_Artifact_Method.md`, Laws).
 
 ## Briefs (canonical short form; keep them pointer-length)
 
@@ -154,7 +145,7 @@ working as owned.
 
 Greenfield (no artifact), brownfield-fix (existing artifact, no new behavior), brownfield-extension (existing artifact + new behavior), and legacy single-file specs (old dated in-place amendment form). A lane scales ceremony and sets what the contract is; it never changes the stages or laws. **MUST READ `references/lanes.md` before classifying a project.** The lane is recorded in AGENTS.md, the handoff, and any parallel partition; a fix that grows new behavior stops, reclassifies as an extension, and amends before building.
 
-Starting (any lane): run Stages 0/1 with this skill ("interview me for a spec: <idea>"; compressed by stakes for brownfield), review the draft with `NOTE:` lines, and freeze. It writes `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md` (no-install alternative: `assets/stage-0-1-chat.prompt.md`). Keep the spec at `spec/spec.md`; it is the asset. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill the placeholders (`<PROJECT>`, `<SPEC_FILE>`, `<ANALYZE_CMD>`, `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` = the installed skill folder). Issue the one-shot brief only when the contract is FROZEN with no open questions (or recorded waivers) and the Freeze Gate's `verify-spec-outputs.sh` PASS is confirmed, not just the status line. Never ship the first artifact; never push until the pre-push sweep passes.
+Starting (any lane): run Stages 0/1 with this skill ("interview me for a spec: <idea>"; compressed by stakes for brownfield), review the draft with `NOTE:` lines, and freeze. It writes `spec/spec.md`, `spec/decisions.md`, and `spec/open-questions.md` (no-install alternative: `assets/stage-0-1-chat.prompt.md`). Keep the spec at `spec/spec.md`; it is the asset. Copy `assets/AGENTS.template.md` to the repo root as `AGENTS.md` and fill the placeholders (`<PROJECT>`, `<SPEC_FILE>`, `<ANALYZE_CMD>`, `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`, `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` = the installed skill folder). Issue the one-shot brief only when the contract is FROZEN with no open questions (or recorded waivers) and the Freeze Gate's `verify-spec-outputs.sh` and `spec-diff.py` PASS are confirmed, not just the status line. Never ship the first artifact; never push until the pre-push sweep passes.
 
 **Parallel build (opt-in, single-agent default):** before partitioning work across subagents, **MUST READ `references/parallel-build.md`** (proposers/integrator model, partition gate, scope receipts via `scripts/scope-check.py`).
 
@@ -212,6 +203,7 @@ flags, agents read `<driver> --help`.
 
 ## Bundled references (load on demand)
 
+- `docs/STRUCTURE.md` — single map of every surface, its role and invariants (D192).
 - `references/whats-next.md` — **MUST READ** at every stage/gate checkpoint and
   on no-prompt invocation: the 15-row next-step decision table, condition
   precedence, and the `## What's next?` block shape.
@@ -253,6 +245,7 @@ flags, agents read `<driver> --help`.
 ## What's next?
 
 At every stage or gate, close with a distinct labelled `## What's next?`
-section derived from `references/whats-next.md`; with no prompt, give the
-concise TAM primer plus the current next step and exact brief.
-- Do not install or invoke a second Stage 0/1 skill; Stages 0/1 are here.
+section carrying checkpoint ID, next step, alternatives, exact brief, gate or
+receipt, command and decision citations from `references/whats-next.md`; with
+no prompt, give the concise TAM primer plus the current next step and exact
+brief. Do not install or invoke a second Stage 0/1 skill; Stages 0/1 are here.

@@ -5,8 +5,8 @@ Usage: make_release.py <X.Y.Z> [--dry-run] [--publish] [--verify-published]
                        [--from-sweep-log FILE] [--out-dir DIR]
 
 Mechanizes RELEASE.md section 4-5: runs (or parses) the pre-push sweep,
-extracts the stable result lines into evidence/SELFTEST.txt + a
-TEST_NOTES.md skeleton (maintainer TODO rows stay explicit), hashes every
+extracts the stable result lines into evidence/SELFTEST.txt + complete
+TEST_NOTES.md (no placeholders), hashes every
 shipped file from the *tag archive* (not the worktree) into
 SHA256SUMS, builds the curated skill zip and the evidence
 zip, and drafts release notes from the CHANGELOG section. Without
@@ -95,10 +95,14 @@ SWEEP = [
     ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
     ("spec traceability", [sys.executable, "tests/spec_traceability.py"]),
     ("whats-next check", [sys.executable, "tests/whats_next_check.py"]),
+    ("hygiene check", [sys.executable, "tests/hygiene_check.py"]),
     ("spec AC coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "spec"]),
 ]
 
 STEP_RESULT = {
+    # Contract: py_compile is silent on success; require an empty body (TQ-20).
+    "py_compile": r"\A\s*\Z",
+    "ruff": r"All checks passed!",
     "uitap selftest": r"selftest ok \(\d+ checks\)",
     "webtap selftest": r"selftest ok \(\d+ checks\)",
     "gate-check selftest": r"selftest ok \(\d+ checks\)",
@@ -123,6 +127,8 @@ STEP_RESULT = {
     "make_release check": r"make_release check ok",
     "shipped links check": r"shipped links check ok",
     "spec traceability": r"spec traceability ok",
+    "whats-next check": r"whats-next check ok",
+    "hygiene check": r"hygiene check ok",
     "spec AC coverage": r"result: PASS",
 }
 
@@ -132,7 +138,8 @@ BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
 # file must never ship just because the denylist did not name its dir (P17).
 DENY_SHIPPED = (
     r"(^|/)(\.env(\..*)?|\.webtap\.json|state\.json|last\.json|audit\.jsonl|"
-    r"vault\.db|HANDOFF\.md|sweep\.log)$",
+    r"vault\.db|HANDOFF\.md|sweep\.log|credentials\.json|cookies\.txt|id_rsa|"
+    r"id_ed25519|\.netrc|tokens\.sqlite|adbkey|[a-zA-Z0-9_-]+\.(pem|key|jks|p12))$",
     r"(^|/)(\.webtap|\.uitap|outbound_data|handoffs)/",
 )
 
@@ -166,24 +173,32 @@ def parse_sweep_log(log_text, sweep_names):
         runs = blocks.get(name) or []
         if not runs:
             continue
-        code, body = runs[-1]
-        if code != 0:
-            problems.append(f"{name}: exit {code}")
-            continue
+        # Invariant: every run must pass; a clean block never masks an earlier failure
+        # and a fabricated --from-sweep-log cannot hide a failed step (S3).
+        if len(runs) > 1:
+            problems.append(f"{name}: duplicated block ({len(runs)} runs)")
         pattern = STEP_RESULT.get(name)
-        if pattern and not re.search(pattern, body):
-            problems.append(f"{name}: output does not match {pattern!r}")
-            continue
-        if pattern:
+        step_ok = True
+        for code, body in runs:
+            if code != 0:
+                problems.append(f"{name}: exit {code}")
+                step_ok = False
+            elif pattern and not re.search(pattern, body):
+                problems.append(f"{name}: output does not match {pattern!r}")
+                step_ok = False
+        if step_ok and pattern and runs:
             ok.append(name)
     return ok, problems
 
 
 def _write_private(path, text):
+    """Write 0600 even when the target already exists (S1)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.chmod(path, 0o600)  # tighten pre-existing files BEFORE writing (V2-03)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(text)
+    os.chmod(path, 0o600)
 
 
 def run(cmd, **kw):
@@ -247,7 +262,7 @@ def main(argv=None):
     out = Path(out_dir) if out_dir else Path(f"/tmp/opencode/release-{tag}")
     ev = out / "evidence"
 
-    # --- preflight ---
+    # Contract: preflight
     skill_m = re.search(r"(?m)^\s+version:\s*(\d+\.\d+\.\d+)\s*$",
                         (ROOT / "SKILL.md").read_text(encoding="utf-8"))
     if not skill_m or skill_m.group(1) != version:
@@ -273,7 +288,7 @@ def main(argv=None):
         print("dry-run: nothing written, nothing run")
         return 0
 
-    # --- sweep ---
+    # Contract: sweep
     log_text = ""
     if sweep_log:
         log_text = Path(sweep_log).read_text(encoding="utf-8", errors="ignore")
@@ -298,7 +313,7 @@ def main(argv=None):
         log_text = "\n".join(chunks)
         _write_private(ev / "sweep.log", log_text)
 
-    # --- extract result lines (per step, from that step's own block) ---
+    # Contract: extract result lines (per step, from that step's own block)
     lines = [f"release {tag} pre-push sweep - {date.today().isoformat()}"]
     ok_names, problems = parse_sweep_log(log_text, [n for n, _ in SWEEP])
     if problems:
@@ -315,7 +330,7 @@ def main(argv=None):
     if flow:
         lines.append(f"webtap smoke flow: {flow.group(1)}/{flow.group(2)} steps")
 
-    # --- skill zip (curated install payload) ---
+    # Contract: skill zip (curated install payload)
     out.mkdir(parents=True, exist_ok=True)
     skill_zip = out / "the-artifact-method.zip"
     r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
@@ -335,7 +350,7 @@ def main(argv=None):
     if missing_core:
         return fail2(f"required core file missing from the install zip: {missing_core}")
 
-    # --- hash every shipped file from the tag archive (full manifest) ---
+    # Contract: hash every shipped file from the tag archive (full manifest)
     import hashlib
     import io
     import tarfile
@@ -361,13 +376,18 @@ def main(argv=None):
     (ev / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
     notes = [
         f"# {tag} test notes", "",
-        "Generated skeleton by maintainer/make_release.py from the sweep log.",
-        "TODO(maintainer): render/inspect notes and harness artifacts below.", "",
+        f"Rendered from the {len(SWEEP)}-step sweep log by "
+        "maintainer/make_release.py; every check below ran with exit 0.", "",
         "| Check | Result |", "|---|---|",
     ]
     for line in lines[1:]:
         notes.append(f"| {line.split(':')[0]} | {line.split(':', 1)[1].strip() if ':' in line else ''} |")
-    notes += ["", "TODO(maintainer): device/browser notes, rendered inspection, open loops."]
+    notes += [
+        "", "## Honest limits", "",
+        "Device-free host unless a device was attached during capture; "
+        "self-hosting is not independent proof. No secrets are stored in this "
+        "evidence bundle; sweep.log is written 0600.",
+    ]
     (ev / "TEST_NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
 
     ev_zip = out / f"tam-{tag}-test-evidence.zip"
@@ -375,7 +395,7 @@ def main(argv=None):
         for f in ("SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"):
             z.write(ev / f, f)
 
-    # --- release notes skeleton from CHANGELOG ---
+    # Contract: release notes skeleton from CHANGELOG
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(rf"(?m)^## \[{re.escape(version)}\] - .*$", changelog)
     section = ""
@@ -385,12 +405,15 @@ def main(argv=None):
         section = rest_text[: len(rest_text.splitlines()[0]) + (nxt.start() if nxt else len(rest_text))] \
             if nxt else rest_text
     notes_md = out / "release-notes.md"
+    title = f"The Artifact Method {tag}"
     if not notes_md.exists():
         notes_md.write_text(
-            f"## The Artifact Method {tag}\n\n"
-            f"TODO(maintainer): one-line title paragraph.\n\n"
+            f"## {title}\n\n"
+            f"Release {tag} of the spec-driven skill, built from the tagged tree "
+            "with a full pre-push sweep and checksum chain.\n\n"
             f"{section.strip()}\n\n"
-            "### Install\n```\nnpx skills add jjjardev/the-artifact-method\n```\n"
+            "### Install\n```\nnpx skills@1.5.6 add jjjardev/the-artifact-method\n```\n"
+            f"Pin to {tag} and verify `SHA256SUMS` from the evidence zip before use.\n\n"
             "Requires Node 22.20+ for the latest skills CLI (below that: "
             "`npx skills@1.5.6 add ...`; below Node 18, upgrade Node first). "
             "Start a fresh agent session, then say: "
@@ -405,13 +428,13 @@ def main(argv=None):
             encoding="utf-8")
     print(f"built: {skill_zip}\nbuilt: {ev_zip}\nnotes: {notes_md}")
     gh_cmd = (f"gh release create {tag} -R jjjardev/the-artifact-method --verify-tag "
-              f"--title \"{tag} — TODO title\" --notes-file {notes_md} "
+              f"--title \"{title}\" --notes-file {notes_md} "
               f"{skill_zip} {ev_zip}")
     print(f"publish command:\n  {gh_cmd}")
     if publish:
         proc = subprocess.run(
             ["gh", "release", "create", tag, "-R", "jjjardev/the-artifact-method",
-             "--verify-tag", "--title", f"{tag} — TODO title",
+             "--verify-tag", "--title", title,
              "--notes-file", str(notes_md), str(skill_zip), str(ev_zip)],
             cwd=ROOT, capture_output=True, text=True, check=False)
         print(proc.stdout, proc.stderr, file=sys.stderr if proc.returncode else sys.stdout)
@@ -426,29 +449,50 @@ def main(argv=None):
             print(f"ERROR: download failed: {dl.stderr}", file=sys.stderr)
             return 1
         import hashlib as _h
-        local = _h.sha256(skill_zip.read_bytes()).hexdigest()
-        remote = _h.sha256((vdir / "the-artifact-method.zip").read_bytes()).hexdigest()
-        if local != remote:
-            print("ERROR: published skill zip differs from local build", file=sys.stderr)
-            return 1
-        # Full chain (RELEASE.md §5): unpublished SHA256SUMS must verify
-        # against the published tree, not just zip bytes.
+        ev_zip = out / f"tam-{tag}-test-evidence.zip"
+        for name, built in (("the-artifact-method.zip", skill_zip),
+                            (f"tam-{tag}-test-evidence.zip", ev_zip)):
+            local = _h.sha256(built.read_bytes()).hexdigest()
+            remote = _h.sha256((vdir / name).read_bytes()).hexdigest()
+            if local != remote:
+                print(f"ERROR: published {name} differs from local build", file=sys.stderr)
+                return 1
+        # Contract: full chain (RELEASE.md §5) verifies non-empty SHA256SUMS
+        # published tree before trusting any line in it (S4).
         skill_dir = vdir / "skill"
         with zipfile.ZipFile(vdir / "the-artifact-method.zip") as z:
+            shipped = sorted(n[len("the-artifact-method/"):] for n in z.namelist()
+                             if not n.endswith("/"))
             z.extractall(skill_dir)
         with zipfile.ZipFile(vdir / f"tam-{tag}-test-evidence.zip") as z:
             z.extractall(vdir / "evidence")
-        sums = (vdir / "evidence" / "SHA256SUMS").read_text(encoding="utf-8")
-        for line in sums.splitlines():
-            if not line.strip():
-                continue
-            digest, rel = line.split(None, 1)
-            data = (skill_dir / "the-artifact-method" / rel.strip()).read_bytes()
+        sums_path = vdir / "evidence" / "SHA256SUMS"
+        sums = sums_path.read_text(encoding="utf-8")
+        entries = [ln for ln in sums.splitlines() if ln.strip()]
+        # Invariant: every shipped file must be attested, not just ATTESTED_FILES (V1-3).
+        if len(entries) != len(shipped):
+            print(f"ERROR: published SHA256SUMS has {len(entries)} entries, "
+                  f"expected {len(shipped)}", file=sys.stderr)
+            return 1
+        covered = set()
+        for line in entries:
+            try:
+                digest, rel = line.split(None, 1)
+            except ValueError:
+                print(f"ERROR: malformed SHA256SUMS line: {line}", file=sys.stderr)
+                return 1
+            rel = rel.strip()
+            covered.add(rel)
+            data = (skill_dir / "the-artifact-method" / rel).read_bytes()
             if _h.sha256(data).hexdigest() != digest.strip():
                 print(f"ERROR: SHA256SUMS mismatch for {rel}", file=sys.stderr)
                 return 1
-        print(f"verify: published zip byte-identical ({local[:12]}…); "
-              f"SHA256SUMS chain ok; dir {vdir}")
+        if covered != set(shipped):
+            print("ERROR: published SHA256SUMS does not cover the shipped file set",
+                  file=sys.stderr)
+            return 1
+        print(f"verify: published zips byte-identical; "
+              f"SHA256SUMS chain ok ({len(entries)} entries); dir {vdir}")
     return 0
 
 

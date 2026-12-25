@@ -52,11 +52,9 @@ def is_open(status):
     return s.startswith("OPEN") and not _status_waived(status)
 
 
-def parse_decisions(text):
-    decisions = {}
-    order = []
-    duplicates = []
-    fence = None  # fenced examples are not entries (as in parse_spec/verify)
+def _unfenced_lines(text):
+    """Yield active lines with fenced code blocks removed (D149)."""
+    fence = None  # opening fence run ("```", "````", "~") while inside a block
     for line in text.splitlines():
         stripped = line.strip()
         fm = re.match(r"(`{3,}|~{3,})", stripped)
@@ -67,8 +65,16 @@ def parse_decisions(text):
             elif marker[0] == fence[0] and len(marker) >= len(fence):
                 fence = None
             continue
-        if fence:
-            continue
+        if not fence:
+            yield line
+
+
+def parse_decisions(text):
+    decisions = {}
+    order = []
+    duplicates = []
+    for line in _unfenced_lines(text):
+        stripped = line.strip()
         m = DEC_RE.match(stripped)
         if m:
             num = int(m.group(2))
@@ -84,20 +90,9 @@ def parse_spec(text):
     status, revision = "", 0
     citations = {}  # num -> [(section, line_no)]
     section = "Preamble"
-    fence = None  # opening fence run ("```", "````", ...) while inside a block
     seen_heading = False
-    for i, line in enumerate(text.splitlines(), 1):
+    for i, line in enumerate(_unfenced_lines(text), 1):
         stripped = line.strip()
-        fm = re.match(r"(`{3,}|~{3,})", stripped)
-        marker = fm.group(1) if fm else None
-        if marker:
-            if fence is None:
-                fence = marker
-            elif marker[0] == fence[0] and len(marker) >= len(fence):
-                fence = None
-            continue
-        if fence:
-            continue
         if line.startswith("## "):
             seen_heading = True
             section = re.sub(r"^##\s+(?:\d+\.\s*)?", "", line).strip()
@@ -371,7 +366,7 @@ def selftest():
         with contextlib.redirect_stdout(io.StringIO()):
             return compare(*a)
 
-    def expect(cond, label):
+    def check(cond, label):
         nonlocal checks
         if not cond:
             raise AssertionError(f"selftest failed: {label}")
@@ -391,80 +386,80 @@ def selftest():
                  "- D2 [DECIDED] b - source: Q2\n")
     clean_spec = header + "- G-1. goal one. (D1)\n- G-2. goal two. (D2)\n"
     with tempfile.TemporaryDirectory() as td:
-        expect(quiet(fixture(td, clean_dec, clean_spec), None, None, None,
+        check(quiet(fixture(td, clean_dec, clean_spec), None, None, None,
                        set(), set(), False, False) == 0, "clean passes")
         dangling = header + "- G-1. goal. (D1)\n- G-2. other. (D9)\n"
-        expect(quiet(fixture(td, clean_dec, dangling), None, None, None,
+        check(quiet(fixture(td, clean_dec, dangling), None, None, None,
                        set(), set(), False, False) == 1, "dangling citation fails")
         uncited = header + "- G-1. goal. (D1)\n"
-        expect(quiet(fixture(td, clean_dec, uncited), 1, None, None,
+        check(quiet(fixture(td, clean_dec, uncited), 1, None, None,
                        set(), set(), False, False) == 1, "uncited amendment fails")
         open_dec = ("# log\n- D1 [OPEN] a - source: Q1\n")
-        expect(quiet(fixture(td, open_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, open_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "open cited under FROZEN fails")
         open_spec = "| Status | DRAFT (revision 1) |\n\n## 1. Goals\n- G-1. goal. (D1)\n"
-        expect(quiet(fixture(td, open_dec, open_spec), None, None, None,
+        check(quiet(fixture(td, open_dec, open_spec), None, None, None,
                        set(), set(), False, False) == 0, "open cited under DRAFT warns only")
         waived_dec = "# log\n- D1 [OPEN→WAIVED] a - source: Q1\n"
-        expect(quiet(fixture(td, waived_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, waived_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 0,
                "waived is not OPEN")
         snap = os.path.join(td, "snap.json")
         with open(snap, "w", encoding="utf-8") as fh:
             json.dump({"decisions": {"1": "DECIDED", "2": "DECIDED"}}, fh)
         no_d2 = "# log\n- D1 [DECIDED] a - source: Q1\n"
-        expect(quiet(fixture(td, no_d2, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, no_d2, header + "- G-1. goal. (D1)\n"),
                        None, snap, None, set(), set(), False, False) == 1,
                "removed since snapshot fails")
         # --strict promotes warnings (OPEN cited under DRAFT warns only above)
-        expect(quiet(fixture(td, open_dec, open_spec), None, None, None,
+        check(quiet(fixture(td, open_dec, open_spec), None, None, None,
                        set(), set(), True, False) == 1,
                "strict promotes warnings to failures")
         # Duplicate decision numbers fail
         dup_dec = ("# log\n- D1 [DECIDED] a - source: Q1\n"
                    "- D1 [DECIDED] again - source: Q2\n")
-        expect(quiet(fixture(td, dup_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, dup_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "duplicate decision fails")
         # Snapshot status edit (in-place) fails; not just removals
         with open(snap, "w", encoding="utf-8") as fh:
             json.dump({"decisions": {"1": "DECIDED"}}, fh)
-        expect(quiet(fixture(td, open_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, open_dec, header + "- G-1. goal. (D1)\n"),
                        None, snap, None, set(), set(), False, False) == 1,
                "status edited since snapshot fails")
         # ~~~ fences hide citations like ``` fences do
         fenced = header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n~~~\n- G-3. hidden. (D9)\n~~~\n"
-        expect(quiet(fixture(td, clean_dec, fenced), 1, None, None,
+        check(quiet(fixture(td, clean_dec, fenced), 1, None, None,
                        set(), set(), False, False) == 0,
                "tilde-fenced citation ignored")
         # --save-snapshot must not baseline a violating state
         bad_snap = os.path.join(td, "bad-snap.json")
         rc = quiet(fixture(td, clean_dec, dangling), None, None, bad_snap,
                    set(), set(), False, False)
-        expect(rc == 1 and not os.path.exists(bad_snap),
+        check(rc == 1 and not os.path.exists(bad_snap),
                "save-snapshot refused while violations present")
         # Parser: D-prefixed allow lists, missing values are exit 2 not crash
-        expect(_num_list("D3,4,D10") == {3, 4, 10}, "allow list strips D prefix")
+        check(_num_list("D3,4,D10") == {3, 4, 10}, "allow list strips D prefix")
         with contextlib.redirect_stderr(io.StringIO()):
-            expect(main(["--since"]) == 2, "missing --since value exits 2")
-            expect(main(["--allow-open", "x"]) == 2, "bad --allow-open exits 2")
-            expect(main(["--since=5", fixture(td, clean_dec, clean_spec)]) == 0,
+            check(main(["--since"]) == 2, "missing --since value exits 2")
+            check(main(["--allow-open", "x"]) == 2, "bad --allow-open exits 2")
+            check(main(["--since=5", fixture(td, clean_dec, clean_spec)]) == 0,
                    "--since=N form accepted")
-            expect(main([fixture(td, clean_dec, clean_spec), "extra-dir"]) == 2,
+            check(main([fixture(td, clean_dec, clean_spec), "extra-dir"]) == 2,
                    "second positional directory exits 2")
-            expect(main(["--since", "--json"]) == 2,
+            check(main(["--since", "--json"]) == 2,
                    "flag-like --since value exits 2")
-            expect(main(["selftest", "extra"]) == 2, "selftest extra arg exits 2")
+            check(main(["selftest", "extra"]) == 2, "selftest extra arg exits 2")
         # Append-only waiver: OPEN entry untouched, later DECIDED waiver cites it
         waiver_dec = ("# log\n"
                       "- D1 [OPEN] a - source: Q1\n"
                       "- D2 [DECIDED] Freeze waiver for D1 - waived for v1; source: freeze gate\n")
-        expect(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 0,
                "append-only waiver decision satisfies FROZEN + uncited checks")
         # Empty decisions log cannot pass
-        expect(quiet(fixture(td, "# log\n", header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, "# log\n", header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "empty decisions.md fails")
         # Malformed snapshot shapes exit 2 via main, no traceback
@@ -472,7 +467,7 @@ def selftest():
         with open(bad_snap2, "w", encoding="utf-8") as fh:
             fh.write("[1, 2]")
         with contextlib.redirect_stderr(io.StringIO()):
-            expect(main([fixture(td, clean_dec, clean_spec),
+            check(main([fixture(td, clean_dec, clean_spec),
                          "--snapshot", bad_snap2]) == 2,
                    "list snapshot exits 2")
         # --json shape and snapshot-save success path
@@ -481,30 +476,30 @@ def selftest():
             rc = compare(fixture(td, clean_dec, clean_spec), None, None, None,
                          set(), set(), False, True)
         report = json.loads(out.getvalue())
-        expect(rc == 0 and report["spec_status"].startswith("FROZEN")
+        check(rc == 0 and report["spec_status"].startswith("FROZEN")
                and report["waived"] == [], "json report shape")
         good_snap = os.path.join(td, "good-snap.json")
         rc = quiet(fixture(td, clean_dec, clean_spec), None, None, good_snap,
                    set(), set(), False, False)
-        expect(rc == 0 and os.path.exists(good_snap), "save-snapshot success path")
+        check(rc == 0 and os.path.exists(good_snap), "save-snapshot success path")
         with open(good_snap, encoding="utf-8") as fh:
             saved = json.load(fh)
-        expect(saved["decisions"]["1"]["status"] == "DECIDED"
+        check(saved["decisions"]["1"]["status"] == "DECIDED"
                and "text_sha256" in saved["decisions"]["1"],
                "saved snapshot content (status + text hash)")
         # Waiver strictness: self-waiver, earlier waiver, and rejected waiver
         # must NOT waive an OPEN decision cited under FROZEN.
         open_frozen = header + "- G-1. goal. (D1)\n"
         self_waiver = ("# log\n- D1 [OPEN] Self waiver for D1 - waived here - source: Q1\n")
-        expect(quiet(fixture(td, self_waiver, open_frozen), None, None, None,
+        check(quiet(fixture(td, self_waiver, open_frozen), None, None, None,
                        set(), set(), False, False) == 1, "OPEN self-waiver does not waive")
         rejected = ("# log\n- D1 [OPEN] a - source: Q1\n"
                     "- D2 [DECIDED] Waiver for D1 rejected; no waiver granted - source: Q2\n")
-        expect(quiet(fixture(td, rejected, open_frozen), None, None, None,
+        check(quiet(fixture(td, rejected, open_frozen), None, None, None,
                        set(), set(), False, False) == 1, "rejected waiver does not waive")
         earlier = ("# log\n- D1 [DECIDED] Waiver for D2 granted early - source: Q1\n"
                    "- D2 [OPEN] b - source: Q2\n")
-        expect(quiet(fixture(td, earlier, header + "- G-1. goal. (D2)\n"),
+        check(quiet(fixture(td, earlier, header + "- G-1. goal. (D2)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "earlier decision cannot waive a later OPEN")
         # Canonical multi-target waiver waives every listed decision
@@ -513,7 +508,7 @@ def selftest():
                      "- D2 [OPEN] b - source: Q2\n"
                      "- D3 [DECIDED] Freeze waiver for D1, D2 - waived for v1; source: freeze gate\n")
         multi_spec = header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n"
-        expect(quiet(fixture(td, multi_dec, multi_spec), None, None, None,
+        check(quiet(fixture(td, multi_dec, multi_spec), None, None, None,
                        set(), set(), False, False) == 0,
                "multi-target waiver waives all listed decisions")
         # Broader negations must not waive
@@ -528,18 +523,18 @@ def selftest():
                          "Waiver for D1 — source: Q2; waiver denied later"):
             neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
                        f"- D2 [DECIDED] {neg_text} - source: Q2\n")
-            expect(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
+            check(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated waiver does not waive: {neg_text[:28]}")
         # In-place negated waiver status is still OPEN, not waived
         for bad_status in ("OPEN - WAIVER DENIED", "OPEN NOT WAIVED",
                            "OPEN (waived: no)"):
             bad_dec = f"# log\n- D1 [{bad_status}] a - source: Q1\n"
-            expect(quiet(fixture(td, bad_dec, open_frozen), None, None, None,
+            check(quiet(fixture(td, bad_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated in-place status still OPEN: {bad_status}")
         # Out-of-scope waiver decision must not warn/fail under --strict
-        expect(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
                        2, None, None, set(), set(), True, False) == 0,
                "out-of-scope waiver exempt from strict uncited warnings")
         # In-place text rewrite since snapshot is detected via hash
@@ -549,46 +544,46 @@ def selftest():
                 {1: {"status": "DECIDED", "text": "original wording"}},
                 "FROZEN (revision 1)", 1, {}), fh)
         rewritten = "# log\n- D1 [DECIDED] TOTALLY DIFFERENT meaning - source: Q1\n"
-        expect(quiet(fixture(td, rewritten, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, rewritten, header + "- G-1. goal. (D1)\n"),
                        None, snap2, None, set(), set(), False, False) == 1,
                "in-place text rewrite since snapshot fails")
         # Four-backtick fences: inner ``` stays fenced
         fenced4 = (header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n"
                    "````markdown\n```\n- G-3. hidden. (D9)\n```\n````\n")
-        expect(quiet(fixture(td, clean_dec, fenced4), 1, None, None,
+        check(quiet(fixture(td, clean_dec, fenced4), 1, None, None,
                        set(), set(), False, False) == 0,
                "four-backtick fence honoured")
         # save-snapshot creates parent directories
         nested_snap = os.path.join(td, "newdir", "snap.json")
         rc = quiet(fixture(td, clean_dec, clean_spec), None, None, nested_snap,
                    set(), set(), False, False)
-        expect(rc == 0 and os.path.exists(nested_snap),
+        check(rc == 0 and os.path.exists(nested_snap),
                "save-snapshot creates parent dir")
-        # Round-5: ONE canonical status rule with the verifier (exact
+        # Contract: ONE canonical status rule with the verifier (exact
         # OPEN→WAIVED/OPEN→RESOLVED only), whitelist, header citations,
         # fenced decisions, sequential numbering, broader negations
         ascii_dec = "# log\n- D1 [OPEN->WAIVED] a - source: Q1\n"
-        expect(quiet(fixture(td, ascii_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, ascii_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "ascii-arrow waiver status is OPEN under FROZEN (canonical rule)")
         garbage_dec = "# log\n- D1 [GARBAGE] a - source: Q1\n"
-        expect(quiet(fixture(td, garbage_dec, header + "- G-1. goal. (D1)\n"),
+        check(quiet(fixture(td, garbage_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "garbage status fails (whitelist)")
         gap_dec = ("# log\n- D1 [DECIDED] a - source: Q1\n"
                    "- D3 [DECIDED] c - source: Q3\n")
         gap_spec = header + "- G-1. goal. (D1)\n- G-3. goal. (D3)\n"
-        expect(quiet(fixture(td, gap_dec, gap_spec), None, None, None,
+        check(quiet(fixture(td, gap_dec, gap_spec), None, None, None,
                        set(), set(), False, False) == 1,
                "numbering gap fails (sequential from D1)")
         hdr = ("| Status | FROZEN (revision 1) |\n"
                "| Decisions | 2 (D1 to D2), 0 OPEN |\n\n## 1. Goals\n")
         hdr_spec = hdr + "- G-1. goal. (D1)\n\n## 6. Locked Decisions Log\n\n- D2 b\n"
-        expect(quiet(fixture(td, clean_dec, hdr_spec), 1, None, None,
+        check(quiet(fixture(td, clean_dec, hdr_spec), 1, None, None,
                        set(), set(), False, False) == 1,
                "header-row and index citations are not normative")
         fenced_dec = clean_dec + "```\n- D2 [DECIDED] dup example - source: Q9\n```\n"
-        expect(quiet(fixture(td, fenced_dec, clean_spec), None, None, None,
+        check(quiet(fixture(td, fenced_dec, clean_spec), None, None, None,
                        set(), set(), False, False) == 0,
                "fenced decision examples ignored")
         for neg_text in ("Waiver for D1 cancelled",
@@ -597,7 +592,7 @@ def selftest():
                          "Freeze waiver for D1 — reopened later"):
             neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
                        f"- D2 [DECIDED] {neg_text} - source: Q2\n")
-            expect(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
+            check(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated waiver does not waive (round-5): {neg_text[:28]}")
     print(f"selftest ok ({checks} checks)")
@@ -611,7 +606,7 @@ def _num_list(value):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] == "selftest":
+    if argv and argv[0] in ("selftest", "--selftest"):
         if len(argv) > 1:
             print("ERROR: selftest takes no arguments", file=sys.stderr)
             return 2

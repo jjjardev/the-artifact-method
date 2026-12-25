@@ -114,12 +114,25 @@ def selftest():
     _, r = parse_table(valid_table().replace("phase-gate-3", "1"))
     check(bool(problems(EXPECTED_HEADERS, r)), "duplicate ID accepted")
 
+    bad_sep = valid_table().replace("|---|", "| ---NOT |", 1)
+    try:
+        parse_table(bad_sep)
+    except ValueError:
+        pass
+    else:
+        check(False, "missing separator row accepted")
+    check(True, "separator-row check")
+
+    cols = valid_table().replace("cell-6 |", "", 1)
+    check(bool(problems(EXPECTED_HEADERS, parse_table(cols)[1])),
+          "column-count mismatch accepted")
+
     if failures:
         print("selftest FAILED:")
         for f in failures:
             print(f"  - {f}")
         return 1
-    print("selftest ok (5 checks)")
+    print("selftest ok (7 checks)")
     return 0
 
 
@@ -128,11 +141,11 @@ def main(argv=None):
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
-    if "--selftest" in argv:
-        return selftest()
-    if argv:
+    if argv and any(a not in ("--selftest", "-h", "--help") for a in argv):
         print(f"ERROR: unexpected argument(s): {' '.join(argv)}", file=sys.stderr)
         return 2
+    if "--selftest" in argv:
+        return selftest()
     try:
         h, r = parse_table(TABLE.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:

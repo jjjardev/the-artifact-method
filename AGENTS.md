@@ -1,6 +1,6 @@
 # The Artifact Method repo - agent rules
 
-Lane: `brownfield-extension` (this repo's own contract is `spec/spec.md`; see
+Lane: `brownfield-fix` (this repo's own contract is `spec/spec.md`; see
 `references/lanes.md`). Read `SKILL.md` first: it is the operating contract for
 the skill, and `The_Artifact_Method.md` is the full reference for the human
 Artifact Author.

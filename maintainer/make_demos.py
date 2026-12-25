@@ -312,19 +312,7 @@ def build(out_dir):
 
 def check(out_dir):
     problems = []
-    for name, cap in CAPS.items():
-        p = out_dir / name
-        if not p.is_file():
-            problems.append(f"missing asset {name}")
-        elif p.stat().st_size > cap:
-            problems.append(f"{name} over cap: {p.stat().st_size} > {cap}")
-    for name, (doc, needle) in EMBEDS.items():
-        text = (ROOT / doc).read_text(encoding="utf-8")
-        if needle not in text:
-            problems.append(f"{doc} does not embed/reference {name} (missing {needle!r})")
-        if name not in text:
-            problems.append(f"{doc} does not reference {name} by filename")
-    # MANIFEST must match the assets on disk (hashes + sizes).
+    # Invariant: one CAPS pass checks existence, size cap and manifest bytes/hash (D149).
     mpath = out_dir / "MANIFEST.json"
     try:
         manifest = json.loads(mpath.read_text(encoding="utf-8"))
@@ -333,6 +321,10 @@ def check(out_dir):
         manifest = {"assets": {}}
     for name, cap in CAPS.items():
         p = out_dir / name
+        if not p.is_file():
+            problems.append(f"missing asset {name}")
+        elif p.stat().st_size > cap:
+            problems.append(f"{name} over cap: {p.stat().st_size} > {cap}")
         entry = manifest.get("assets", {}).get(name)
         if entry is None:
             problems.append(f"MANIFEST.json missing entry for {name}")
@@ -349,6 +341,12 @@ def check(out_dir):
                     problems.append(f"{name} is a single-frame still, not an animation")
             except Exception as exc:  # noqa: BLE001 - reported as check problem
                 problems.append(f"{name} unreadable as GIF: {exc}")
+    for name, (doc, needle) in EMBEDS.items():
+        text = (ROOT / doc).read_text(encoding="utf-8")
+        if needle not in text:
+            problems.append(f"{doc} does not embed/reference {name} (missing {needle!r})")
+        if name not in text:
+            problems.append(f"{doc} does not reference {name} by filename")
     leak = [str(ROOT), str(Path.home()), "tok123", ".webtap/state"]
     for p in out_dir.iterdir():
         if p.is_file() and p.suffix in (".json", ".gif", ".png"):

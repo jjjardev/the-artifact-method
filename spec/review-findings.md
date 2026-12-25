@@ -72,6 +72,42 @@ All 6 rev-13 findings (NEW-1..NEW-6): **addressed**. One new major → D127-D132
 
 ### Pass 4 (Oracle-extended verification, same reviewer session, revision 15)
 NEW-7: **addressed** (D133; §3.61, §4 D85 row, AC-32). **NO NEW FINDINGS.** D38 loop closed with no blocker or major remaining (D134).
+
+## 2026-12-25/26: "Spotless pass" refactor (cold pass on revision 16 → revision 17)
+
+Cold read-only first pass in a fresh `explore` session (`ses_d52167655ffeZNwyvipnlokzhJ`), reviewing the brownfield-fix amendment (§3.8, §4, AC-37..AC-50) and the v0.10.0 baseline regression plan. Shape: `id | severity | where | finding | why it matters | suggested resolution`. All 17 findings accepted; D182-D198 revise revision 17, and the same reviewer session re-dispositions them below.
+
+| id | severity | where (rev 16) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| CR-01 | blocker | spec.md:9, decisions.md:5, §3.64, AC-37, AC-48 | Contract headers pre-stamped 0.10.1 while other live stamps stay 0.10.0, breaking prompt_sync_check and v0.10.0 baseline | Breaks AC-37 and lockstep rule | Keep 0.10.0 through freeze, bump all in Stage 6 | addressed (D182) |
+| CR-02 | blocker | §3.63 vs §7 | Stale `1..36` AC cap while §7 runs to 50 | Breaks 3.63 | Correct cap to current final AC | addressed (D183) |
+| CR-03 | blocker | acceptance-flows.json, §3.63, AC-37..AC-50 | 14 new ACs unmapped; ac-runner coverage red | Breaks 3.63 and final SWEEP | Add manual mapping rows | addressed (D184) |
+| CR-04 | blocker | §3.69 vs AC-39, AC-47, D169, D143 | Uniform `--selftest` dispatch applied to all single files, including non-selftest scripts | Would change non-selftest CLI | Scope to selftest-capable scripts | addressed (D185) |
+| CR-05 | blocker | §3.70 vs §3.66, AC-39 | `TAM_REFERENCE` named as legacy shim though it is a live documented env var | Removing it is behavior change | Drop example, keep `_R7Session` | addressed (D186) |
+| CR-06 | major | §3.64, §3.67, §3.68, §3.76, §3.77 | Process-only rules missing `(manual)` markers | Breaks 3.51/D71 and AC-22 honesty | Add `(manual)` | addressed (D187) |
+| CR-07 | major | §3.71, AC-43, D170 | "mechanical ban on narration" untestable | Untestable rule in spotless gate | Define mechanical proxy; voice `(manual)` | addressed (D188) |
+| CR-08 | major | AC-42, §3.70 | Duplication reduction has no threshold | A no-op passes AC-42 | Zero AST-identical duplicate helper bodies + dispositions | addressed (D189) |
+| CR-09 | major | §3.61, §4 | New refactor-failure rows conflated with advisory precedence | Undefined multi-condition precedence | Split §4 advisory vs refactor-failure tables | addressed (D190) |
+| CR-10 | major | §4 vs §3.69-3.76 | Missing failure rows for most mechanical hygiene gates | Implementers lack failure behavior | Add complete refactor-failure rows | addressed (D191) |
+| CR-11 | major | §3.73, D3, D162, D179 | docs/STRUCTURE.md conflicts with D3 references-only depth and D179 fixed paths | Progressive-disclosure invariant ambiguous | Carve out single path with SKILL stub | addressed (D192) |
+| CR-12 | major | §3.68, §3.76, AC-49 | "stop at each phase gate" has no enumerated phases | Untestable process gate | Enumerate three acceptance stops, no D35 phase gates | addressed (D193) |
+| CR-13 | major | HANDOFF.md, AGENTS.md, §3.16 | Lane still brownfield-extension, contract hash stale | Breaks 3.16/D18 | Flip lane and refresh hash at freeze | addressed (D194; hash at freeze) |
+| CR-14 | minor | §3.66, §4, D175 | Divergent behavior-preservation failure paths | Ambiguity at fail-closed point | One stop/revert/record path | addressed (D195) |
+| CR-15 | minor | §3.74, AC-45, D164 | "live docs" scope ambiguous vs shipped-only check | Different pass/fail outcomes | Scope to shipped .md, tag-pinned URLs, anchors, command pin in prompt_sync_check | addressed (D196) |
+| CR-16 | minor | §10 | Off-by-one question count | Factual error | Correct to 41 questions + setup/abstract | addressed (D197) |
+| CR-17 | nit | AC-37 | Missing D181/D38 citations | Incomplete attribution | Add citations | addressed (D198) |
+
+### Pass 2 (same reviewer session, revision 17)
+14 findings **addressed**; CR-10, CR-13, CR-14 **partially** (CR-13's HANDOFF hash refresh deferred to freeze per D194). Three new minors on revision 17 → D199 (revision 18):
+
+| id | severity | where (rev 17) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| NF-01 | minor | §4.1 row 206 vs D191, §3.69, AC-38 | Dead imports omitted from row 206; bare-assert remedy mis-scoped | AC-38 dead-import gate has no failure behavior | Add dead imports and separate remedies | addressed (D199) |
+| NF-02 | minor | §4.1, D190 | Rows 5-10 lack priority; D160 appears twice | Multi-condition refactor failures nondeterministic | Evaluate rows top-to-bottom; distinguish D160 conditions | addressed (D199) |
+| NF-03 | minor | §0, AC-37, D182 vs §3.68, AC-49 | 0.10.1 bump tied to unnumbered Stage 6 | No trigger within refactor acceptance stops | Tie bump to final AC-50 acceptance gate | addressed (D199) |
+
+### Pass 3 (same reviewer session, revision 18)
+CR-10, CR-14, NF-01, NF-02, NF-03: **addressed** (D199). **NO NEW FINDINGS.** D38 loop closed with no blocker or major remaining (D200).
 | N7 | nit | AC-1, 3.44 | AC-1 requires only the verifier, not both tools. | addressed (D57) |
 
 Totals: 1 blocker, 4 majors, 9 minors, 7 nits. Adjudication: 17 addressed, 3 deferred with reasons (D60), 1 blocker closed by this file (D53).

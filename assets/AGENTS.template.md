@@ -51,10 +51,9 @@ fix that grows new behavior reclassifies to an extension before building).
   or rationalizing a failing case, write the verified state to files and reset
   instead of pushing on (`<SKILL_DIR>/references/context-fitting.md`).
 
-- Before announcing a freeze, run the skill's structural verifier
-  (`<SKILL_DIR>/scripts/verify-spec-outputs.sh spec`) and do not announce
-  until it PASSes; likewise run `gate-check.py`/`spec-diff.py` from
-  `<SKILL_DIR>/scripts/` for swarm findings and amendments (SKILL.md
+- Before announcing a freeze, run both `verify-spec-outputs.sh spec` and
+  `spec-diff.py spec` from `<SKILL_DIR>/scripts/` and do not announce until
+  both PASS; likewise run `gate-check.py` for swarm findings (SKILL.md
   "Gates & evidence rules").
 
 - Follow the stage order: correctness before design, design before deploy,

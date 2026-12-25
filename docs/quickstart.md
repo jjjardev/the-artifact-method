@@ -1,6 +1,6 @@
 # Driver quickstart (both drivers, one page)
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/main/assets/demo/demo-doctor.gif" alt="Terminal running webtap doctor and both driver selftests: selftest ok lines for web and Android drivers" width="720">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.10.0/assets/demo/demo-doctor.gif" alt="Terminal running webtap doctor and both driver selftests: selftest ok lines for web and Android drivers" width="720">
 
 The two drivers share one contract — single file, argparse, exit codes
 0/1/2, browser/device-free `selftest` — but not identical semantics (see

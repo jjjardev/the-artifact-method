@@ -13,6 +13,7 @@ run from anywhere:
     python3 tests/prompt_sync_check.py
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -96,7 +97,7 @@ for _name, _text in (("README", readme), ("quickstart", quickstart),
         check(re.search(_pat, _text) is None,
               f"{_name}: no hand-quoted count matching {_pat}")
 
-# Interview caps.
+# Contract: interview caps agree in both protocol copies
 for label, text in [("scribe-protocol", scribe), ("chat edition", chat)]:
     check(re.search(r"6 rounds[^\n]{0,40}90", text) is not None,
           f"{label}: caps 6 rounds / 90 questions present (same clause)")
@@ -116,7 +117,7 @@ check(entry in scribe and entry in chat, "decision entry format identical in bot
 waiver = "Freeze waiver for D<a>, D<b>"
 check(waiver in scribe and waiver in chat, "freeze waiver form identical in both copies")
 
-# Meter formula phrase in both copies.
+# Contract: meter formula phrase is identical in both copies
 check("sum of resolved area weights" in scribe and "sum of resolved area weights" in chat,
       "meter formula present in both copies")
 
@@ -227,6 +228,42 @@ _versions = [tuple(int(x) for x in v.split("."))
              for v in re.findall(r"(?m)^## \[(\d+\.\d+\.\d+)\]", _changelog)]
 check(_versions == sorted(_versions, reverse=True),
       "CHANGELOG sections are newest-first")
+
+# Invariant: retired stamps must not creep back (D4/D37).
+# Structure map, terminology, canonical command inventory and one date source.
+structure = read("docs/STRUCTURE.md")
+check("docs/STRUCTURE.md" in skill and "docs/STRUCTURE.md" in readme
+      and "docs/STRUCTURE.md" in contrib,
+      "docs/STRUCTURE.md has a SKILL stub and README/CONTRIBUTING links (D162)")
+check("## Terminology" in method
+      and all(term in method for term in ("Oracle", "Scribe", "Builder",
+                                          "Swarm", "Harness", "Gate", "Lane",
+                                          "Checkpoint", "Receipt", "SWEEP")),
+      "Method owns the canonical terminology section (D163)")
+check("## Canonical command inventory" in readme,
+      "README owns one canonical command inventory (D165)")
+for _verb, _script in (("selftest", "scripts/uitap.py"),
+                       ("selftest", "scripts/webtap.py"),
+                       ("coverage", "scripts/ac-runner.py"),
+                       ("selftest", "scripts/gate-check.py"),
+                       ("selftest", "scripts/spec-diff.py"),
+                       ("selftest", "scripts/scope-check.py"),
+                       ("Version", "maintainer/bump-version.py"),
+                       ("release", "maintainer/make_release.py")):
+    _help = subprocess.run([sys.executable, _script, "--help"],
+                           cwd=ROOT, capture_output=True, text=True, check=False)
+    check(_help.returncode == 0 and _verb.lower() in _help.stdout.lower()
+          and _script in readme,
+          f"README command inventory pins {_script} (--help carries {_verb})")
+_method_date = rx(r"(?m)^\*\*Date:\*\* (\d{4}-\d{2}-\d{2})$", method,
+                  "Method header date")
+_changelog_date = rx(rf"(?m)^## \[{re.escape(version)}\] - (\d{{4}}-\d{{2}}-\d{{2}})$",
+                     _changelog, "CHANGELOG release date")
+check(_method_date == _changelog_date,
+      "Method header date == CHANGELOG release date (D167)")
+check("verify-spec-outputs.sh" in skill and "spec-diff.py" in skill
+      and "spec-diff.py spec" in agents and "spec-diff.py spec" in readme,
+      "freeze precondition pins both verifier and spec-diff (L4-06)")
 
 # Retired stamps must not creep back (D4/D37).
 check("(v1." not in readme, "README carries no 1.x reference version")

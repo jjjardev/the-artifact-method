@@ -63,6 +63,19 @@ ok, problems = mr.parse_sweep_log(
     GOOD + "\n=== stray step (exit 0) ===\nhello\n", NAMES)
 check(any("unknown step" in p for p in problems), "unknown block fails")
 
+# Invariant: a duplicated step block fails even if the later copy is clean (S3/TQ-19).
+DUP = log(("uitap selftest", 1, "boom"),
+          ("uitap selftest", 0, "selftest ok (156 checks)"),
+          ("webtap selftest", 0, "selftest ok (287 checks)"))
+ok, problems = mr.parse_sweep_log(DUP, NAMES)
+check("uitap selftest" not in ok and any("duplicated" in p for p in problems),
+      "duplicated earlier failing block is not masked")
+
+# Contract: every SWEEP step has an expected-result pattern (TQ-20)
+# with empty or garbage output (TQ-20).
+check(set(mr.STEP_RESULT) == {n for n, _ in mr.SWEEP},
+      "STEP_RESULT covers every SWEEP step")
+
 # The post-build denylist rejects repo-only and credential files.
 check(mr.denied_shipped(["SKILL.md", "scripts/uitap.py"]) == [],
       "denylist passes the real payload")

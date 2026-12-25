@@ -119,7 +119,7 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -178,21 +178,19 @@ FLOW_POSITIONAL = {
 }
 
 def _private_open(path):
-    """Open a receipt/notes/index file owner-only (0600) where possible.
+    """Open a receipt/notes/index file owner-only (0600), failing closed.
 
     Receipts are release-gating evidence and can carry sensitive context
-    (SECURITY.md); screenshots keep default perms (disclosed). Restriction
-    is best-effort: on OSError the file is written with default perms
-    rather than failing the run. Existing files are chmodded too, since
-    O_CREAT alone does not tighten a pre-existing file's mode."""
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    except OSError:
-        return open(path, "w", encoding="utf-8")
+    (SECURITY.md); screenshots keep default perms (disclosed). A file that
+    cannot be restricted to 0600 is never written with default perms.
+    Existing files are chmodded too, since O_CREAT alone does not tighten
+    a pre-existing file's mode (S7/D160)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.chmod(path, 0o600)
     except OSError:
-        pass
+        os.close(fd)
+        raise
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
@@ -1271,7 +1269,8 @@ def describe_match(loc, verbose=False):
                   file=sys.stderr)
 
     try:
-        info["role"] = loc.evaluate(ROLE_JS)
+        # Trap: page-controlled role text must pass redaction like names (S6).
+        info["role"] = redact_text(loc.evaluate(ROLE_JS))
     except Exception as exc:
         _note("role", exc)
     try:
@@ -1590,15 +1589,17 @@ class Session:
             try:
                 os.chmod(path, 0o600)  # cookies/localStorage are credentials
             except OSError as exc:
-                print(f"warning: cannot restrict state file {path} to 0600: "
-                      f"{first_line(exc)}", file=sys.stderr)
+                raise WebtapError(f"cannot restrict state file {path} to 0600: "
+                                  f"{first_line(exc)}") from exc
             self._context.storage_state(path=path)
             try:
                 os.chmod(path, 0o600)
             except OSError as exc:
-                print(f"warning: cannot restrict state file {path} to 0600: "
-                      f"{first_line(exc)}", file=sys.stderr)
+                raise WebtapError(f"cannot restrict state file {path} to 0600: "
+                                  f"{first_line(exc)}") from exc
             self.log.write("state saved")
+        except WebtapError:
+            raise  # 0600 failure is fail-closed, never a warning (V2-04)
         except Exception as exc:
             print(
                 f"warning: cannot save state to {path}: {first_line(exc)}",
@@ -3401,7 +3402,9 @@ def main(argv=None):
     except (AttributeError, ValueError):
         pass
     _parity_hint()
-    args = build_parser().parse_args(argv)
+    # Contract: --selftest aliases the selftest verb (D169).
+    _argv = ["selftest" if a == "--selftest" else a for a in (argv if argv is not None else sys.argv[1:])]
+    args = build_parser().parse_args(_argv)
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
         print(f"webtap {VERSION}")
@@ -4269,7 +4272,7 @@ def selftest():
         check(index_data is not None and index_data["steps"][0].get("error"),
               "failed index entry records the error")
 
-    # Round-3 redaction edges: compound keys, hash routes, unknown flags
+    # Contract: redaction edges: compound keys, hash routes, unknown flags
     check("csvalue" not in redact_text("client_secret=csvalue"),
           "compound client_secret redacted in free text")
     check("acctoken" not in redact_text("access_token=acctoken"),
@@ -4364,7 +4367,7 @@ def selftest():
     except WebtapError:
         check(True, "dump-labels negative limit rejected")
 
-    # Round-4 redaction edges: compound keys, spaced equals, reset routes
+    # Contract: redaction edges: compound keys, spaced equals, reset routes
     check("csvalue" not in redact_text("auth_token=csvalue"),
           "auth_token redacted (round-4 battery)")
     for _shape, _secret in (("token = hunter2spaced", "hunter2spaced"),
@@ -4430,7 +4433,7 @@ def selftest():
     check(_vout.index("name='Save'") < _vout.index("Save changes") < _vout.index("name=''"),
           "verbose ranking: exact, substring, then unnamed")
 
-    # Debloat round: every parser flag must be in LONG_FLAGS, or its value is
+    # Contract: every parser flag must be in LONG_FLAGS, or its value is
     # redacted as if secret (--limit regression).
     _opts = set()
     _stack = [build_parser()]
@@ -4444,7 +4447,7 @@ def selftest():
     check(redact_argv(["dump-labels", "--limit", "5"]) == ["dump-labels", "--limit", "5"],
           "--limit value not redacted (webtap)")
 
-    # Round-5: nested-URL redaction, trailing-word secrets, poll-unknown,
+    # Contract: nested-URL redaction, trailing-word secrets, poll-unknown,
     # single-JSON http envelope, standalone validation
     check("S3CR3TVAL" not in redact_url("http://x/?redirect=http://y/?token=S3CR3TVAL"),
           "nested redirect URL token redacted")
@@ -4530,7 +4533,7 @@ def selftest():
         check(run_command(_sargs, FakeRunSession(), evidence=False) == 2,
               "standalone negative --pixels is a usage error (webtap)")
 
-    # Round-6 (beta feedback): punctuation keys, upload/assert/swipe/doctor,
+    # Contract: punctuation keys, upload/assert/swipe/doctor,
     # right-click, latest-flow pointer
     check(normalize_key("/") == "/", "punctuation key / accepted")
     check(normalize_key("Control+,") == "Control+,", "punctuation chord accepted")
@@ -4786,7 +4789,7 @@ def selftest():
           and _cdp.events[-1][1] == "touchEnd",
           "swipe dispatches CDP touchStart..touchEnd")
 
-    # Round-7 (beta #3): date fills, count-0 asserts, emoji-exact, focused
+    # Contract: date fills, count-0 asserts, emoji-exact, focused
     # replace-by-default, select verb, shot --save-to, viewport/mobile
     check(_date_iso("2026-12-25") == "2026-12-25", "ISO date passes through")
     check(_date_iso("12/25/2026") == "2026-12-25", "US date normalizes to ISO")
@@ -4840,9 +4843,6 @@ def selftest():
             if value is not None and value == "bylabel":
                 raise Exception("no such value")
             self.selected.append((value, label))
-
-    class _R7Session(_R3Session):
-        pass
 
     _orig_resolve3 = globals()["resolve"]
     try:

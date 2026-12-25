@@ -19,6 +19,19 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-26
+
+### Changed
+- "Spotless pass" behavior-preserving refactor (D136-D200, `spec/refactor-inventory.md`):
+  zero TODO/FIXME/commented-out code and dead imports in live code and docs,
+  tagged rationale comments, conservative dead-code removal, local deduplication
+  inside single-file drivers, uniform `check()`-based selftests with `--selftest`
+  aliases, complete rendered release notes, and hardened 0600/secret handling
+  (`spec/security-notes.md`).
+- Unified structure: `docs/STRUCTURE.md` map, Method terminology section,
+  README canonical command inventory, link/anchor/tag-pin checks and one date
+  source.
+
 ## [0.10.0] - 2026-12-25
 
 ### Added
@@ -826,7 +839,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.0...v0.8.1

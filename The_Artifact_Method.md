@@ -1,8 +1,8 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.10.0
-**Date:** 2026-12-25
+**Version:** 0.10.1
+**Date:** 2026-12-26
 **Practice:** used on jjjardev's projects; the separate-project public case studies (Monofile, `docs/case-study-monofile.md`, and its successor CubbiFile, `docs/case-study-cubbifile.md`) are published — an independent, fully metered one is still owed
 **Owner / author:** jjjardev. The repository was created by jjjardev in the GitHub web UI, and TAM is authored by jjjardev.
 **Author role:** the human directing the work is the **Oracle** (also called the Artifact Author); §3 is the source for every role name.
@@ -47,6 +47,23 @@
 >
 > **Audience:** written for the human Artifact Author. Agents execute from
 > SKILL.md and consult this reference on demand.
+
+## Terminology
+
+Use these terms consistently across `SKILL.md`, `README.md`, `CONTRIBUTING.md`,
+templates and this reference (D163).
+
+- **Oracle**: the human who owns intent, scope, brand, license and gates.
+- **Artifact Author**: the Oracle in the role of authoring the specification.
+- **Scribe**: the Stage 0/1 interviewer and contract drafter.
+- **Builder**: the main-context agent implementing and fixing the artifact.
+- **Swarm**: read-only parallel reviewers (audit for correctness, design for aesthetics).
+- **Harness**: the tooling and device/browser bridge (drivers, CI, MCP).
+- **Gate**: the human acceptance authority plus the evidence it reviews.
+- **Lane**: the shape of the pipeline for a project's state (greenfield, brownfield-fix, brownfield-extension, legacy single-file).
+- **Checkpoint**: a stage boundary or numbered phase gate where the next step is suggested.
+- **Receipt**: verifiable evidence for a claim — command output, test result, screenshot or checksum.
+- **SWEEP**: the single pre-push step list in `maintainer/make_release.py`.
 >
 > **Map:** start §1 what · §3 roles · §4 pipeline · §5 stages · rules §2
 > philosophy, §6 laws · use §7 failure taxonomy, §8 requirements, §9
@@ -379,8 +396,8 @@ smoke app, not yet against a shipped web product; see §13.
   publishes notes, and skips creation if the release exists (idempotence guard).
 - **Integrity chain**: checksums published with every release and re-verified by
   download-and-compare after publishing.
-- **Human acceptance**: hands-on Stage 7 walk; a physical-device walk remains
-  open until the new use case supplies one.
+- **Human acceptance**: hands-on Stage 7 walk; physical-device walks are
+  recorded in the Monofile and CubbiFile case studies.
 
 **Security checklist** (swarm lens for projects that touch privacy, files,
 or credentials):
@@ -649,10 +666,10 @@ authorship record).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method, and that is a real case, recorded here as fact:
-- Releases: `v0.6.0` through `v0.10.0` (GitHub releases with the skill zip
+- Releases: `v0.6.0` through `v0.10.1` (GitHub releases with the skill zip
   and a test-evidence zip). Per-version history: `CHANGELOG.md` (the single
   source; this ledger keeps only the anchors below).
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.10.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.10.1` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
   `ac-runner.py` (run each tool's `selftest` for its checks); the Stage 0/1

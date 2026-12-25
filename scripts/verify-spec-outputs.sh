@@ -19,7 +19,7 @@ case "${1:-}" in
     echo "'selftest' as spec-dir runs structural regression cases in a temp dir."
     exit 0
     ;;
-  selftest)
+  selftest|--selftest)
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     exec python3 - "$0" <<'PY'
 import os, re, subprocess, sys, tempfile
@@ -249,8 +249,6 @@ if dec_text is None or spec_text is None:
 
 def unfenced_lines(text):
     """(lineno, line) pairs with fenced code blocks removed."""
-    if text is None:
-        return []
     out, fence = [], None
     for lineno, ln in enumerate(text.splitlines(), 1):
         fm = re.match(r"(`{3,}|~{3,})", ln.strip())
@@ -274,8 +272,7 @@ def unfenced(text):
 print(f"verify-outputs: {d}")
 
 entries = []
-open_count = 0
-# --- 2.1 decisions.md ---
+# Contract: 2.1 decisions.md
 err_before_21 = len(errors)
 if dec_text is None:
     errors.append("2.1 decisions.md missing")
@@ -307,7 +304,7 @@ else:
     if len(errors) == err_before_21:
         print(f"  2.1 decisions.md: PASS ({len(entries)} entries, D1..D{nums[-1]}, {open_count} OPEN)")
 
-# --- 2.2 spec.md ---
+# Contract: 2.2 spec.md
 status_val = ""
 active_text = ""
 if spec_text is None:
@@ -315,9 +312,10 @@ if spec_text is None:
 else:
     if not spec_text.lstrip().startswith("# "):
         errors.append("2.2 spec.md missing title heading")
-    spec_active_keys = unfenced(spec_text)
+    active_lines = unfenced_lines(spec_text)
+    active_text = "\n".join(ln for _, ln in active_lines)
     for key in ("| Artifact |", "| Date |", "| Status |", "| Decisions |", "| Completeness at draft |", "| Skill version |", "| Author |"):
-        if key not in spec_active_keys:
+        if key not in active_text:
             errors.append(f'2.2 spec.md header missing "{key}"')
     head_text = spec_text.split("\n## ", 1)[0]
     m = re.search(r"^\| Status \| (.+?) \|$", head_text, re.M)
@@ -337,10 +335,7 @@ else:
         else:
             errors.append("2.2 Decisions header counts unparseable (expected '<n> ... <k> OPEN')")
 
-    # Lines inside ``` / ~~~ fences are examples, not structure: exclude them
-    # from heading order and normative traceability (as spec-diff.py does).
-    active_lines = unfenced_lines(spec_text)
-    active_text = "\n".join(ln for _, ln in active_lines)
+    # Lines inside ``` / ~~~ fences are examples, not structure (D149).
     headings = re.findall(r"^## (?:\d+\.\s*)?(.+?)\s*$", active_text, re.M)
     required = [
         "How to Read This Spec",
@@ -394,7 +389,7 @@ else:
     if not any("2.2" in e for e in errors):
         print(f"  2.2 spec.md: PASS (sections in order, {norm} normative statements traced, status {status_val.split(' ')[0] or '?'})")
 
-# --- 2.3 open-questions.md ---
+# Contract: 2.3 open-questions.md
 err_before_23 = len(errors)
 frozen = status_val.startswith("FROZEN")
 # Waivers are per-decision, canonical form only (SKILL.md Freeze Gate):

@@ -2,10 +2,10 @@
 
 Project: The Artifact Method (the-artifact-method repo)
 Started: 2026-12-22
-Skill version: 0.10.0
-Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22 → What's-next extension R1 100% → R2 100%
+Skill version: 0.10.1
+Completeness history: brownfield amendment lane - meter not applicable (seeded from the 2026-12-22 work order; no interview history fabricated) → review-loop amendment 2026-12-22 → discovery-promotion amendment 2026-12-22 → What's-next extension R1 100% → R2 100% → Spotless refactor R1 100% → R2 100%
 Status: FROZEN
-Decisions: 135 total, 0 OPEN
+Decisions: 200 total, 0 OPEN
 
 - D1 [INHERITED] Lane is brownfield-extension for this upgrade: Phases 0-1 are brownfield-fix work and Phases 2-3 are brownfield-extension increments; the lane is recorded per phase and a fix that grows new behavior reclassifies before building. — source: work order 2026-12-22
 - D2 [INHERITED] The_Artifact_Method.md remains the product and spec/ is this repo's own project contract (spec/spec.md, spec/decisions.md, spec/open-questions.md), created because it is absent. — source: work order 2026-12-22
@@ -142,3 +142,68 @@ Decisions: 135 total, 0 OPEN
 - D133 [DECIDED] NEW-7 accepted: the D85 stale-handoff warning is appended only when a frozen spec exists in the read scope (excluding D88 and D105), and deriving the next step from the frozen spec applies only in that case; the three-round D38 cap is reached with this single residual major fixed. — source: cold review of rev 14, NEW-7
 - D134 [DECIDED] Oracle extended the D38 loop by one verification round to confirm the D133 fix and check that no blocker or major remains. — source: Oracle loop-closure choice 2026-12-25
 - D135 [DECIDED] Freeze: revision 15 is FROZEN with 0 OPEN, both verify-spec-outputs.sh spec and spec-diff.py spec PASS, and the four-pass cold review record in spec/review-findings.md closed with no blocker or major. — source: Freeze Gate 2026-12-25
+- D136 [INHERITED] Payload and lane: extend the frozen v0.10.0 spec/ trio as a brownfield-fix refactor amendment with append-only decisions D136+, pinning the v0.10.0 full SWEEP plus verifier and spec-diff green as the regression baseline. — source: Oracle payload choice 2026-12-25; AGENTS.md; references/lanes.md
+- D137 [INHERITED] Invariants from D3, D17, D35, D71 and CHANGELOG.md versioning hold: public paths, markdown-first, stdlib-only, single-file drivers, SKILL.md at or below 280 lines, tagged rationale comments, SWEEP as the single source, and patch bump for behavior-preserving refactors. — source: D3, D17, D35, D71, CHANGELOG.md
+- D138 [INHERITED] Concern-area table fixed for this session (8 applicable: Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution 0.7; total 8.6). Not applicable: Privacy (no user data), Platform (no new OS/runtime; D3/D15). — source: references/question-taxonomy.md, round 0
+- D139 [INFERRED] Volunteered requirement: unify docs, skill and code into one coherent, spotless structure, not merely isolated cleanups. — source: Q22 note, round 1
+- D140 [DELEGATED] Q1: lane is brownfield-fix — behavior-preserving refactor with a compressed amendment and pinned regression baseline; any discovered bug gets its own decision. — source: Q1, round 1
+- D141 [DELEGATED] Q2: 'spotless' is measurable — full SWEEP, zero static issues, zero TODO/FIXME/commented-out code, sync/spec gates and a security review, plus a documented inventory of every finding. — source: Q2, round 1
+- D142 [DELEGATED] Q3: scope covers all Python (scripts/, maintainer/, tests/), docs/prose, packaging and spec alignment while respecting D3 public paths. — source: Q3, round 1
+- D143 [DELEGATED] Q4: strict behavior preservation — every selftest, parity corpus and CLI verb or flag stays unchanged; incidental bugs require a recorded decision. — source: Q4, round 1
+- D144 [DELEGATED] Q5: topology is a multi-lens read-only swarm (4-6 subagents) for inventory, a single-context serial refactor for mutex safety, and an independent verification swarm. — source: Q5, round 1
+- D145 [DELEGATED] Q6: enforce D17 and unused-import hygiene with new stdlib test(s) in SWEEP, no new runtime dependency. — source: Q6, round 1
+- D146 [DELEGATED] Q7: dedicated security axis on maintainer/, secrets, sweep.log 0600 and EXCLUDES/ATTESTED_FILES, recorded in spec/security-notes.md. — source: Q7, round 1
+- D147 [DELEGATED] Q8: findings and dispositions live in spec/refactor-inventory.md with finding → decision → receipt rows (non-normative). — source: Q8, round 1
+- D148 [DELEGATED] Q9: remove unused internal helpers, imports and variables only after AST/grep verification; keep all public CLI symbols. — source: Q9, round 1
+- D149 [DELEGATED] Q10: deduplicate within each single-file driver; preserve D3's single-file driver invariant with no shared runtime module. — source: Q10, round 1
+- D150 [DELEGATED] Q11: enforce D17 comments and fix stale docs, counts and links with prompt_sync_check; no wholesale prose rewrite. — source: Q11, round 1
+- D151 [DELEGATED] Q12: if a refactor step breaks a gate, revert that step, keep baseline green and record why; never advance a red gate. — source: Q12, round 1
+- D152 [DELEGATED] Q13: ship as 0.10.1 under CHANGELOG.md's patch-bump policy for behavior-preserving refactors. — source: Q13, round 1
+- D153 [DELEGATED] Q14: EXCLUDES and ATTESTED_FILES stay unchanged in shape; no attested file is dropped. — source: Q14, round 1
+- D154 [DELEGATED] Q15: stdlib only, no new runtime dependency and no build step (D3). — source: Q15, round 1
+- D155 [DELEGATED] Q16: gate evidence is the full SWEEP receipt, finding disposition table, per-step analyzer/test output and checksums. — source: Q16, round 1
+- D156 [DELEGATED] Q17: freeze through the normal compressed Stage 0/1 gate — abstract, cold review, freeze — with no Freeze Law waiver. — source: Q17, round 1
+- D157 [DELEGATED] Q18: stop at each refactor phase gate for Oracle acceptance; never push without being asked. — source: Q18, round 1
+- D158 [DECIDED] Q19 (preference): the refactor report is titled 'Spotless pass'. — source: Q19, round 1
+- D159 [DELEGATED] Q20: replace bare asserts with check()-style assertions across tests/ so -O cannot strip them. — source: Q20, round 1
+- D160 [DELEGATED] Q21: preserve 0600 discipline on sweep.log and credential surfaces and assert it mechanically with no secret leakage in receipts. — source: Q21, round 1
+- D161 [DELEGATED] Q22: close a D67 deferral only if stdlib-cheap, keeping all other deferrals recorded; paired with the unified-structure requirement D139. — source: Q22, round 1
+- D162 [DELEGATED] Q23: add docs/STRUCTURE.md mapping every surface (router, references, runtime, maintainer, tests, assets, docs, spec) and its invariants, linked from README and CONTRIBUTING. — source: Q23, round 2
+- D163 [DELEGATED] Q24: one terminology section in The_Artifact_Method.md plus prompt_sync_check pinning key terms (Oracle, Scribe, Builder, Harness, Gate, lane, checkpoint, receipt, SWEEP). — source: Q24, round 2
+- D164 [DELEGATED] Q25: extend shipped_links_check.py with a stdlib check of relative links, section anchors and command names in live docs. — source: Q25, round 2
+- D165 [DELEGATED] Q26: one canonical command inventory in README pinned against every runtime script's --help. — source: Q26, round 2
+- D166 [DELEGATED] Q27: enforce strict doc layering — SKILL router at or below 280 lines, references/ for depth, Method for human rationale, README for install/overview, docs/ for walkthroughs; only the chat edition duplicates protocol verbatim. — source: Q27, round 2
+- D167 [DELEGATED] Q28: one date source — bump-version.py sets the Method header date and CHANGELOG date from the same --date, and prompt_sync_check pins their equality. — source: Q28, round 2
+- D168 [DELEGATED] Q29: standardize section order inside each single-file driver (constants → helpers → core → CLI → selftest) with uniform banners. — source: Q29, round 2
+- D169 [DELEGATED] Q30: uniform check()/failures/exit-code selftest harness and --selftest flag across all selftest-capable scripts, with no shared runtime module. — source: Q30, round 2
+- D170 [DELEGATED] Q31: tagged comments (# Why:, # Invariant:, # Contract:, # Trap:, # Decision:) plus a mechanical ban on narration, TODO and commented-out code. — source: Q31, round 2
+- D171 [DELEGATED] Q32: render complete TEST_NOTES.md and release-notes.md from sweep data with zero TODO placeholders. — source: Q32, round 2
+- D172 [DELEGATED] Q33: remove unreferenced classes and legacy fallbacks after verifying selftests and parity corpus are unchanged. — source: Q33, round 2
+- D173 [DELEGATED] Q34: standardize the selftest CLI dispatch pattern inside each script; no shared test harness module (D3). — source: Q34, round 2
+- D174 [DELEGATED] Q35: zero TODO/FIXME applies to shipped/live code and docs; CHANGELOG, spec decisions and review records stay immutable. — source: Q35, round 2
+- D175 [DELEGATED] Q36: prove behavior preservation by comparing CLI --help, selftest outputs and parity corpus baseline before and after; any difference requires a decision. — source: Q36, round 2
+- D176 [DELEGATED] Q37: four independent read-only cold verification lenses after the refactor — correctness, security, docs/coherence, mechanical hygiene. — source: Q37, round 2
+- D177 [DELEGATED] Q38: work order is inventory swarm → freeze amendment → mechanical hygiene gates → small reversible structural steps → docs unification → verification swarm. — source: Q38, round 2
+- D178 [DECIDED] Q39 (preference): unified docs use second-person imperative voice for Oracle guides. — source: Q39, round 2
+- D179 [DELEGATED] Q40: keep all public paths fixed; unify inside existing paths with no directory moves or renames. — source: Q40, round 2
+- D180 [DELEGATED] Q41: final acceptance gate requires full SWEEP, zero hygiene findings, clean cold verification swarm and local zip checksum chain. — source: Q41, round 2
+- D181 [DECIDED] Abstract shown, Oracle confirmed: the non-normative brownfield-fix change abstract (what changes, what does not, acceptance proof, risk) plus v0.10.0 baseline pin was shown before this freeze. — source: pre-freeze abstract, round 3
+- D182 [DECIDED] CR-01 accepted: contract headers stay at the v0.10.0 baseline stamp through freeze so prompt_sync_check and the full v0.10.0 SWEEP baseline are green; bump-version.py moves all live stamps including both contract headers to 0.10.1 in lockstep at Stage 6 after the baseline receipt. — source: cold review of rev 16, CR-01
+- D183 [DECIDED] CR-02 accepted: 3.63 corrects its stale 1..36 cap to 'numerically ordered without gaps through the current final AC'; D125/D126 remain historical. — source: cold review of rev 16, CR-02
+- D184 [DECIDED] CR-03 accepted: spec/acceptance-flows.json gains manual mapping rows with reasons for AC-37..AC-50 so ac-runner.py coverage spec is green in SWEEP. — source: cold review of rev 16, CR-03
+- D185 [DECIDED] CR-04 accepted: 3.69's uniform check()-based harness and --selftest dispatch applies only to selftest-capable single-file scripts; non-selftest scripts such as tests/prompt_sync_check.py keep their exact CLI (TQ-14 deferred). — source: cold review of rev 16, CR-04
+- D186 [DECIDED] CR-05 accepted: TAM_REFERENCE is a live documented environment variable, not dead code; drop it from 3.70's examples (keep _R7Session) and mark inventory L1-02 deferred with reason. — source: cold review of rev 16, CR-05
+- D187 [DECIDED] CR-06 accepted: process-only rules 3.64, 3.67, 3.68, 3.76 and 3.77 carry `(manual)` per D71/3.51 so AC-22 classification is honest. — source: cold review of rev 16, CR-06
+- D188 [DECIDED] CR-07 accepted: the mechanical comment check enforces zero TODO/FIXME/commented-out code and tagged rationale comments with a recorded exemption list in spec/refactor-inventory.md; narration-voice judgment is `(manual)` under the cold verification lens (D176), never a wholesale comment rewrite. — source: cold review of rev 16, CR-07
+- D189 [DECIDED] CR-08 accepted: duplication reduction is measurable as zero AST-identical duplicate function bodies within each single-file script plus recorded dispositions for near-duplicates in spec/refactor-inventory.md. — source: cold review of rev 16, CR-08
+- D190 [DECIDED] CR-09 accepted: §4 splits into an 'Advisory conditions' table bound by 3.61 and a 'Refactor failure handling' table not bound by 3.61, with explicit precedence D160 → D151 → D175 → D141/D170/D174. — source: cold review of rev 16, CR-09
+- D191 [DECIDED] CR-10 accepted: §4 gains refactor-failure rows for dead imports/bare asserts, public CLI symbol deletion or shared runtime module, TODO placeholders in generated notes, EXCLUDES/ATTESTED_FILES drift, layering or 280-line breach, broken links/anchors/commands or date drift, and missing checksum chain. — source: cold review of rev 16, CR-10
+- D192 [DECIDED] CR-11 accepted: docs/STRUCTURE.md is carved out as the single new public path, explicitly superseding D3's 'new depth goes to references/' and D179's 'inside existing paths' for that structure map; it gets a SKILL.md stub and is classified as a structure map rather than a walkthrough. — source: cold review of rev 16, CR-11
+- D193 [DECIDED] CR-12 accepted: the six work-order steps are not D35 phase gates and Phase 0 net-negative LOC does not apply to this brownfield-fix; acceptance stops are the Stage 0/1 freeze gate, the hygiene-gate checkpoint after 3.69 lands, and the final AC-50 gate. — source: cold review of rev 16, CR-12
+- D194 [DECIDED] CR-13 accepted: AGENTS.md flips to lane brownfield-fix and HANDOFF.md is refreshed with that lane and the post-freeze contract SHA-256 as freeze evidence; until then the D85 stale-handoff warning applies. — source: cold review of rev 16, CR-13
+- D195 [DECIDED] CR-14 accepted: a --help, selftest or parity difference has one path — stop, revert the offending step, keep the baseline green, and record a new decision only if a behavior change is intentionally authorized outside this fix. — source: cold review of rev 16, CR-14
+- D196 [DECIDED] CR-15 accepted: shipped_links_check.py's extension covers shipped .md files (git ls-files minus EXCLUDES); absolute GitHub URLs are validated as D7 tag-pinned form without network, anchors are checked against target headings, and prompt_sync_check owns the README --help command-inventory pin. — source: cold review of rev 16, CR-15
+- D197 [DECIDED] CR-16 accepted: §10 corrects the count to 41 refactor questions (Q1-Q41, D140-D180) plus setup D136-D139 and abstract D181. — source: cold review of rev 16, CR-16
+- D198 [DECIDED] CR-17 accepted: AC-37 cites (D181) and (D38) alongside its freeze decisions. — source: cold review of rev 16, CR-17
+- D199 [DECIDED] Pass-2 cleanup: §4.1 row 206 adds dead imports and separates the TODO/commented-out-code, unused-import and bare-assert remedies; §4.1 rows are evaluated top-to-bottom in table order; §3.66 aligns on the single stop/revert/decision path; and the 0.10.1 lockstep bump triggers at the final AC-50 acceptance gate rather than an unnumbered Stage 6. — source: cold review of rev 17, CR-10/CR-14, NF-01/NF-02/NF-03
+- D200 [DECIDED] Freeze: revision 18 is FROZEN with 0 OPEN, both verify-spec-outputs.sh spec and spec-diff.py spec PASS, and the three-pass cold review record in spec/review-findings.md closed with no blocker or major. — source: Freeze Gate 2026-12-26

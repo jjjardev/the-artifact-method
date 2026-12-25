@@ -25,15 +25,13 @@ import sys
 
 
 def _private_open(path):
-    """Owner-only receipt file (0600), like the drivers' evidence writers."""
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    except OSError:
-        return open(path, "w", encoding="utf-8")
+    """Owner-only receipt file (0600), failing closed (S7/V2-04)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.chmod(path, 0o600)
     except OSError:
-        pass
+        os.close(fd)
+        raise
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
@@ -123,7 +121,7 @@ def check_paths(partition, subagents, paths, diff_label):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] == "selftest":
+    if argv and argv[0] in ("selftest", "--selftest"):
         if len(argv) > 1:
             print("ERROR: selftest takes no arguments", file=sys.stderr)
             return 2
@@ -222,17 +220,17 @@ def main(argv=None):
 def selftest():
     checks = 0
 
-    def expect(cond, label):
+    def check(cond, label):
         nonlocal checks
         if not cond:
             raise AssertionError(f"selftest failed: {label}")
         checks += 1
 
-    expect(_glob_re("src/**").match("src/a/b.py") is not None, "** crosses dirs")
-    expect(_glob_re("src/*").match("src/a.py") is not None, "single * matches a file")
-    expect(_glob_re("src/*").match("src/a/b.py") is None, "single * does not cross /")
-    expect(_glob_re("a/?.py").match("a/x.py") is not None, "? matches one char")
-    expect(norm("./a/b") == "a/b" and norm("/a") == "a", "path normalization")
+    check(_glob_re("src/**").match("src/a/b.py") is not None, "** crosses dirs")
+    check(_glob_re("src/*").match("src/a.py") is not None, "single * matches a file")
+    check(_glob_re("src/*").match("src/a/b.py") is None, "single * does not cross /")
+    check(_glob_re("a/?.py").match("a/x.py") is not None, "? matches one char")
+    check(norm("./a/b") == "a/b" and norm("/a") == "a", "path normalization")
 
     import contextlib
     import io
@@ -247,9 +245,9 @@ def selftest():
             json.dump(part, fh)
         partition, subs = load_partition(pp)
         rec = check_paths(partition, subs, ["scripts/a1.py", "tests/a_smoke.py"], "inline")
-        expect(rec["verdict"] == "PASS" and rec["checked"] == 2, "in-scope paths pass")
+        check(rec["verdict"] == "PASS" and rec["checked"] == 2, "in-scope paths pass")
         rec = check_paths(partition, subs, ["scripts/a1.py", "docs/x.md"], "inline")
-        expect(rec["verdict"] == "FAIL" and rec["violations"][0]["path"] == "docs/x.md",
+        check(rec["verdict"] == "FAIL" and rec["violations"][0]["path"] == "docs/x.md",
                "out-of-scope path violates")
         part2 = {"tool": "tam-partition/1", "lane": "x", "subagents": [
             {"id": "A", "write_scope": ["src/**"]},
@@ -258,7 +256,7 @@ def selftest():
             json.dump(part2, fh)
         _p2, _s2 = load_partition(pp)
         rec = check_paths(_p2, _s2, ["src/b/x.py"], "inline")
-        expect(rec["verdict"] == "FAIL" and "ambiguous" in rec["violations"][0]["reason"],
+        check(rec["verdict"] == "FAIL" and "ambiguous" in rec["violations"][0]["reason"],
                "overlapping scopes violate")
         for bad in ({"tool": "x", "subagents": []},
                     {"tool": "tam-partition/1"},
@@ -275,9 +273,9 @@ def selftest():
                 json.dump(bad, fh)
             try:
                 load_partition(pp)
-                expect(False, f"bad partition rejected: {bad}")
+                check(False, f"bad partition rejected: {bad}")
             except ValueError:
-                expect(True, "bad partition rejected")
+                check(True, "bad partition rejected")
         # CLI: receipt written, exit code follows the verdict
         with open(pp, "w", encoding="utf-8") as fh:
             json.dump(part, fh)
@@ -287,7 +285,7 @@ def selftest():
         rp = os.path.join(td, "ev", "receipt.json")
         with contextlib.redirect_stdout(io.StringIO()):
             rc = main([pp, "--diff-paths", dp, "--receipt", rp])
-        expect(rc == 0 and os.path.isfile(rp)
+        check(rc == 0 and os.path.isfile(rp)
                and json.load(open(rp, encoding="utf-8"))["verdict"] == "PASS",
                "CLI pass writes receipt")
         with open(dp, "w", encoding="utf-8") as fh:
@@ -295,11 +293,11 @@ def selftest():
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             rc = main([pp, "--path", "scripts/zzz.py", "--json"])
-        expect(rc == 1 and json.loads(out.getvalue())["violations"][0]["path"]
+        check(rc == 1 and json.loads(out.getvalue())["violations"][0]["path"]
                == "scripts/zzz.py", "CLI violation exits 1 with JSON")
         with contextlib.redirect_stderr(io.StringIO()):
-            expect(main([pp]) == 2, "missing paths is a usage error")
-            expect(main(["selftest", "extra"]) == 2, "selftest extra arg is a usage error")
+            check(main([pp]) == 2, "missing paths is a usage error")
+            check(main(["selftest", "extra"]) == 2, "selftest extra arg is a usage error")
     print(f"selftest ok ({checks} checks)")
 
 

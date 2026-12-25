@@ -127,7 +127,7 @@ def parse_manifest(spec_dir):
     return manifest, errors
 
 
-def load_mapping(path, spec_dir):
+def load_mapping(path):
     """Return (mapping, case_by_ac, errors)."""
     if not os.path.isfile(path):
         return None, {}, [f"mapping file not found: {path} (create it, or see --help)"]
@@ -217,15 +217,23 @@ def _emit(payload, as_json, human_lines, verdict):
     return 0 if verdict.startswith("PASS") else 1
 
 
-def coverage(spec_dir, mapping_path, allow_unmapped, strict, as_json, out):
+def _load_manifest_and_mapping(spec_dir, mapping_path):
+    """Shared preflight for coverage and run_cases (D149)."""
     manifest, errors = parse_manifest(spec_dir)
     if manifest is None:
-        return _fail2(errors[0], as_json)
-    mapping, by_ac, merrors = load_mapping(mapping_path, spec_dir)
+        return None, None, {}, errors
+    mapping, by_ac, merrors = load_mapping(mapping_path)
     errors += [f"mapping: {e}" for e in merrors]
     known = {a["id"] for a in manifest["acceptance_criteria"]}
     for ac in sorted(set(by_ac) - known):
         errors.append(f"mapping: unknown AC id {ac} (not in spec §7)")
+    return manifest, mapping, by_ac, errors
+
+
+def coverage(spec_dir, mapping_path, allow_unmapped, strict, as_json):
+    manifest, mapping, by_ac, errors = _load_manifest_and_mapping(spec_dir, mapping_path)
+    if manifest is None:
+        return _fail2(errors[0], as_json)
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
@@ -267,7 +275,7 @@ def coverage(spec_dir, mapping_path, allow_unmapped, strict, as_json, out):
 
 def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
               allow_unmapped, manifest_pin, as_json):
-    manifest, errors = parse_manifest(spec_dir)
+    manifest, mapping, by_ac, errors = _load_manifest_and_mapping(spec_dir, mapping_path)
     if manifest is None:
         return _fail2(errors[0], as_json)
     if manifest_pin:
@@ -281,11 +289,6 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
             return _fail2("spec.md changed since the pinned manifest "
                           "(sha256 mismatch); re-run `manifest` and re-check the mapping",
                           as_json)
-    mapping, by_ac, merrors = load_mapping(mapping_path, spec_dir)
-    errors += [f"mapping: {e}" for e in merrors]
-    known = {a["id"] for a in manifest["acceptance_criteria"]}
-    for ac in sorted(set(by_ac) - known):
-        errors.append(f"mapping: unknown AC id {ac} (not in spec §7)")
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)
@@ -389,7 +392,7 @@ def selftest():
     checks = [0]
     failures = []
 
-    def expect(cond, label):
+    def check(cond, label):
         checks[0] += 1
         if not cond:
             failures.append(label)
@@ -418,18 +421,18 @@ def selftest():
         with open(os.path.join(spec_dir, "spec.md"), "w", encoding="utf-8") as fh:
             fh.write(spec_text)
         manifest, errors = parse_manifest(spec_dir)
-        expect(not errors and manifest["counts"]["total"] == 2, "manifest parses 2 ACs")
-        expect([a["decisions"] for a in manifest["acceptance_criteria"]] == [[1], [2, 5]],
+        check(not errors and manifest["counts"]["total"] == 2, "manifest parses 2 ACs")
+        check([a["decisions"] for a in manifest["acceptance_criteria"]] == [[1], [2, 5]],
                "manifest decisions + continuation folding")
         # Duplicate / gap detection
         with open(os.path.join(spec_dir, "spec.md"), "w", encoding="utf-8") as fh:
             fh.write(spec_text.replace("AC-2.", "AC-3."))
         _m, errs = parse_manifest(spec_dir)
-        expect(any("sequential" in e for e in errs), "AC gap detected")
+        check(any("sequential" in e for e in errs), "AC gap detected")
         with open(os.path.join(spec_dir, "spec.md"), "w", encoding="utf-8") as fh:
             fh.write(spec_text.replace("AC-2.", "AC-1."))
         _m, errs = parse_manifest(spec_dir)
-        expect(any("duplicate" in e for e in errs), "duplicate AC detected")
+        check(any("duplicate" in e for e in errs), "duplicate AC detected")
         with open(os.path.join(spec_dir, "spec.md"), "w", encoding="utf-8") as fh:
             fh.write(spec_text)
 
@@ -470,7 +473,7 @@ def selftest():
             rc = run_cases(spec_dir, mpath, fake, [], 30, set(), None, True)
         payload = json.loads(out.getvalue())
         verdicts = {r["ac"]: r["verdict"] for r in payload["results"]}
-        expect(rc == 1 and verdicts == {"AC-1": "PASS", "AC-2": "FAIL"},
+        check(rc == 1 and verdicts == {"AC-1": "PASS", "AC-2": "FAIL"},
                "run: pass+fail continue-across-cases, json mode")
         # No-index fake -> ERROR, not PASS
         with open(os.path.join(flows, "ac2.json"), "w", encoding="utf-8") as fh:
@@ -480,14 +483,14 @@ def selftest():
             rc = run_cases(spec_dir, mpath, fake, [], 30, set(), None, True)
         payload = json.loads(out.getvalue())
         verdicts = {r["ac"]: r["verdict"] for r in payload["results"]}
-        expect(verdicts.get("AC-2") == "ERROR", "run: exit0 without index is ERROR")
+        check(verdicts.get("AC-2") == "ERROR", "run: exit0 without index is ERROR")
         # Back to passing flow; coverage + manifest pin
         with open(os.path.join(flows, "ac2.json"), "w", encoding="utf-8") as fh:
             json.dump([{"cmd": "tap", "exit": 0}], fh)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc_c = coverage(spec_dir, mpath, set(), False, True, out)
-        expect(rc_c == 0 and json.loads(out.getvalue())["verdict"] == "PASS",
+            rc_c = coverage(spec_dir, mpath, set(), False, True)
+        check(rc_c == 0 and json.loads(out.getvalue())["verdict"] == "PASS",
                "coverage PASS when all ACs mapped")
         mfile = os.path.join(td, "manifest.json")
         with open(mfile, "w", encoding="utf-8") as fh:
@@ -495,7 +498,7 @@ def selftest():
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             rc_r = run_cases(spec_dir, mpath, fake, [], 30, set(), mfile, True)
-        expect(rc_r == 0, "run PASS with manifest pin")
+        check(rc_r == 0, "run PASS with manifest pin")
         # Manual/waived + unmapped handling
         mapping2 = {"tool": "ac-mapping/1", "driver": "webtap", "cases": [
             {"ac": "AC-1", "kind": "manual", "reason": "human beta gate"}]}
@@ -503,12 +506,12 @@ def selftest():
             json.dump(mapping2, fh)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc_u = coverage(spec_dir, mpath, set(), False, True, out)
-        expect(rc_u == 1, "coverage FAIL on unmapped AC-2")
+            rc_u = coverage(spec_dir, mpath, set(), False, True)
+        check(rc_u == 1, "coverage FAIL on unmapped AC-2")
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc_u2 = coverage(spec_dir, mpath, {"AC-2"}, False, True, out)
-        expect(rc_u2 == 0, "coverage allow-unmapped passes")
+            rc_u2 = coverage(spec_dir, mpath, {"AC-2"}, False, True)
+        check(rc_u2 == 0, "coverage allow-unmapped passes")
         # run: declared-only (no flow executed) never prints a bare PASS
         mapping4 = {"tool": "ac-mapping/1", "driver": "webtap", "cases": [
             {"ac": "AC-1", "kind": "manual", "reason": "human beta gate"},
@@ -521,10 +524,10 @@ def selftest():
             with contextlib.redirect_stdout(outs[-1]):
                 rc_d = run_cases(spec_dir, mpath, fake, [], 30, set(), None, as_json)
         _sum = json.loads(outs[0].getvalue())["summary"]
-        expect(rc_d == 0 and _sum["executed"] == 0 and _sum["manual"] == 1
+        check(rc_d == 0 and _sum["executed"] == 0 and _sum["manual"] == 1
                and _sum["waived"] == 1,
                "run: declared-only summary splits manual/waived with zero executed")
-        expect("PASS-DECLARED" in outs[1].getvalue()
+        check("PASS-DECLARED" in outs[1].getvalue()
                and "result: PASS " not in outs[1].getvalue(),
                "run: zero executed prints PASS-DECLARED, not a bare PASS")
         # Schema errors exit 2 (unknown AC in mapping)
@@ -534,11 +537,11 @@ def selftest():
             json.dump(mapping3, fh)
         with contextlib.redirect_stderr(io.StringIO()), \
                 contextlib.redirect_stdout(io.StringIO()):
-            rc_e = coverage(spec_dir, mpath, set(), False, False, io.StringIO())
-        expect(rc_e == 2, "unknown AC in mapping exits 2")
+            rc_e = coverage(spec_dir, mpath, set(), False, False)
+        check(rc_e == 2, "unknown AC in mapping exits 2")
     with contextlib.redirect_stderr(io.StringIO()):
-        expect(main(["run", "spec-dir", "--strict"]) == 2, "run rejects --strict")
-        expect(main(["manifest", "spec-dir", "--allow-unmapped", "AC-1"]) == 2,
+        check(main(["run", "spec-dir", "--strict"]) == 2, "run rejects --strict")
+        check(main(["manifest", "spec-dir", "--allow-unmapped", "AC-1"]) == 2,
                "manifest rejects --allow-unmapped")
     if failures:
         for f in failures:
@@ -556,7 +559,7 @@ def main(argv=None):
         print(__doc__)
         return 0
     mode, rest = argv[0], argv[1:]
-    if mode == "selftest":
+    if mode in ("selftest", "--selftest"):
         if rest:
             print("ERROR: selftest takes no arguments", file=sys.stderr)
             return 2
@@ -661,7 +664,7 @@ def main(argv=None):
                   f"spec sha256 {manifest['spec']['sha256'][:12]})")
         return 0
     if mode == "coverage":
-        return coverage(spec_dir, mapping, allow_unmapped, strict, as_json, sys.stdout)
+        return coverage(spec_dir, mapping, allow_unmapped, strict, as_json)
     return run_cases(spec_dir, mapping, driver_path, driver_opts, timeout_s,
                      allow_unmapped, manifest_pin, as_json)
 

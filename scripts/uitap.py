@@ -74,7 +74,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -127,21 +127,19 @@ class Logger:
 
 
 def _private_open(path):
-    """Open a receipt/notes/index file owner-only (0600) where possible.
+    """Open a receipt/notes/index file owner-only (0600), failing closed.
 
     Receipts are release-gating evidence and can carry sensitive context
-    (SECURITY.md); screenshots keep default perms (disclosed). Restriction
-    is best-effort: on OSError the file is written with default perms
-    rather than failing the run. Existing files are chmodded too, since
-    O_CREAT alone does not tighten a pre-existing file's mode."""
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    except OSError:
-        return open(path, "w", encoding="utf-8")
+    (SECURITY.md); screenshots keep default perms (disclosed). A file that
+    cannot be restricted to 0600 is never written with default perms.
+    Existing files are chmodded too, since O_CREAT alone does not tighten
+    a pre-existing file's mode (S7/D160)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.chmod(path, 0o600)
     except OSError:
-        pass
+        os.close(fd)
+        raise
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
@@ -401,7 +399,7 @@ def redact_argv(argv):
                 i += 1
             i += 1
             continue
-        # positional
+# Contract: positional args precede options
         if cmd == "text" or sensitive_context:
             out.append("REDACTED")
         else:
@@ -660,11 +658,18 @@ def _warn_id_label(args):
               file=sys.stderr)
 
 
-def _warn_inert_coord(args):
+def _warn_expect_flags(args):
+    """Emit inert/dry-run expect warnings in stderr order (D149)."""
     if (getattr(args, "expect_exact", False) or getattr(args, "expect_regex", False)) \
             and not getattr(args, "expect", None):
         print("warning: --expect-exact/--expect-regex have no effect without --expect",
               file=sys.stderr)
+    if getattr(args, "dry_run", False) and getattr(args, "expect", None):
+        print("warning: --expect is skipped with --dry-run", file=sys.stderr)
+
+
+def _warn_inert_coord(args):
+    _warn_expect_flags(args)
     if getattr(args, "retry", 1) <= 1 and getattr(args, "retry_delay", 0.4) != 0.4:
         print("warning: --retry-delay has no effect with --retry 1", file=sys.stderr)
     if not getattr(args, "expect", None) and getattr(args, "expect_timeout", 5) != 5:
@@ -674,8 +679,6 @@ def _warn_inert_coord(args):
               file=sys.stderr)
     if getattr(args, "retry", 1) > 1:
         print("warning: --retry is ignored for coordinate taps", file=sys.stderr)
-    if getattr(args, "dry_run", False) and getattr(args, "expect", None):
-        print("warning: --expect is skipped with --dry-run", file=sys.stderr)
     if (getattr(args, "id", None) or getattr(args, "nth", None) is not None
             or getattr(args, "exact", False) or getattr(args, "regex", False)
             or getattr(args, "case_sensitive", False) or getattr(args, "package", None)
@@ -1135,7 +1138,7 @@ def selftest():
     check(clicked_elem(kid[0], neg_parent, kid[1]) == (-10, -20, 100, 200),
           "clicked_elem climbs to negative-bounds ancestor")
 
-    # Round-3: focused-field detection (Button does not count as editable)
+    # Contract: focused-field detection (Button does not count as editable)
     def _focused_with(xml):
         _orig_env = globals()["selector_env"]
         try:
@@ -1153,7 +1156,7 @@ def selftest():
                 "enabled=\"true\" focusable=\"true\" focused=\"true\" bounds=\"[0,0][9,9]\"/></hierarchy>")
     check(_focused_with(edit_xml) is True, "focused EditText detected")
 
-    # Round-3: semantic validation rejects what argparse accepts
+    # Contract: semantic validation rejects what argparse accepts
     def _sem_invalid(argv_list):
         try:
             validate_step_semantics(build_parser().parse_args(argv_list))
@@ -1167,7 +1170,7 @@ def selftest():
     check(_sem_invalid(["version"]), "version is not a flow step")
     check(not _sem_invalid(["tap", "Save"]), "valid tap passes semantic validation")
 
-    # Round-3: compound-key redaction + garbage-PNG rejection
+    # Contract: compound-key redaction + garbage-PNG rejection
     check("csvalue" not in redact_text("client_secret=csvalue"),
           "compound client_secret redacted (uitap)")
     _orig_run2 = subprocess.run
@@ -1182,7 +1185,7 @@ def selftest():
     finally:
         subprocess.run = _orig_run2
 
-    # Round-4: semantic negatives + compound-key redaction (uitap mirror)
+    # Contract: semantic negatives + compound-key redaction (uitap mirror)
     check(_sem_invalid(["find", "[", "--regex"]), "bad regex rejected semantically (uitap)")
     check(_sem_invalid(["wait", "Save", "--interval", "-1"]),
           "negative interval rejected semantically")
@@ -1193,7 +1196,7 @@ def selftest():
     check("hunter2spaced" not in redact_text("token = hunter2spaced"),
           "spaced equals redacted (uitap round-4)")
 
-    # Final-review round: cookie redaction, URL argv pairs, preflight parity
+    # Contract: cookie redaction, URL argv pairs, preflight parity
     check("abc123session" not in redact_text('{"cookie": "abc123session"}'),
           "cookie JSON value redacted (uitap)")
     check("hunter2rawvalue" not in redact_text("Set-Cookie: hunter2rawvalue; Path=/"),
@@ -1209,7 +1212,7 @@ def selftest():
     check(_sem_invalid(["tap", "--", "--xy", "10", "20"]),
           "dash-leading tap label rejected semantically (uitap)")
 
-    # Debloat round: every parser flag must be in LONG_FLAGS, or its value is
+    # Contract: every parser flag must be in LONG_FLAGS, or its value is
     # redacted as if secret (--direction regression).
     _opts = set()
     _stack = [build_parser()]
@@ -1223,7 +1226,7 @@ def selftest():
     check(redact_argv(["scroll-to", "--direction", "down", "Foo"])[2] == "down",
           "--direction value not redacted (uitap)")
 
-    # Round-5: URL secrets in node text, trailing-word secrets, poll-unknown
+    # Contract: URL secrets in node text, trailing-word secrets, poll-unknown
     check("S3CR3TVAL" not in redact_text("http://user:S3CR3TVAL@host/p"),
           "userinfo password redacted in text (uitap)")
     check("S3CR3TVAL" not in redact_text("http://h/reset/S3CR3TVALxyz/"),
@@ -1360,7 +1363,7 @@ def selftest():
     finally:
         globals()["adb"], time.sleep = _orig_adb2, _orig_sleep2
 
-    # Beta round 2: IME-safe taps, strict/multi-match, miss hints,
+    # Contract: IME-safe taps, strict/multi-match, miss hints,
     # unauthorized guidance, notifications census, shot --scale
     _calls = []
     _orig_adb, _orig_ime, _orig_sleep = globals()["adb"], globals()["ime_shown"], time.sleep
@@ -1445,7 +1448,7 @@ def selftest():
     check(_sem_invalid(["shot", "x", "--scale", "2"]), "--scale >1 rejected")
     check(_sem_invalid(["shot", "x", "--scale", "0"]), "--scale 0 rejected")
 
-    # Beta B-01/B-02/B-04: dialog-surface hint, shot receipt, parity env hint
+    # Contract: B-02/B-04: dialog-surface hint, shot receipt, parity env hint
     _dlg_xml = (
         "<hierarchy><node index=\"0\" text=\"\" resource-id=\"\" "
         "class=\"android.app.AlertDialog\" package=\"p\" clickable=\"false\" "
@@ -1861,10 +1864,7 @@ def cmd_tap(args, serial, log):
     if target:
         args.label = " ".join(target)
     _warn_id_label(args)
-    if (getattr(args, "expect_exact", False) or getattr(args, "expect_regex", False)) \
-            and not getattr(args, "expect", None):
-        print("warning: --expect-exact/--expect-regex have no effect without --expect",
-              file=sys.stderr)
+    _warn_expect_flags(args)
     sel = Selector(args)
     if not sel.label and sel.rid is None:
         print("tap needs a label, X Y, or --xy X Y", file=sys.stderr)
@@ -1890,8 +1890,7 @@ def cmd_tap(args, serial, log):
                       f"tapping first at ({x},{y}) — use --strict/--nth/--exact "
                       f"to disambiguate", file=sys.stderr)
             if args.dry_run:
-                if args.expect:
-                    print("warning: --expect is skipped with --dry-run", file=sys.stderr)
+                # Contract: _warn_expect_flags already emitted the dry-run warning (V1-1).
                 print(f"would tap {node_line(n)} at ({x},{y})")
                 return 0
             tap_center(serial, bounds, hide_ime=not getattr(args, "no_hide_ime", False))
@@ -2875,7 +2874,9 @@ def main():
     except (AttributeError, ValueError):
         pass
     _parity_hint()
-    args = build_parser().parse_args()
+    # Contract: --selftest aliases the selftest verb (D169).
+    _argv = ["selftest" if a == "--selftest" else a for a in sys.argv[1:]]
+    args = build_parser().parse_args(_argv)
     log = Logger(args.log)
     if args.cmd == "selftest":
         rc = _run_selftest()

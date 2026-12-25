@@ -37,11 +37,12 @@ discovered:
   secrets, not secrets visible in a screenshot. Sustained security work
   follows `references/security-axis.md`.
 
-Version pinning: install from a tagged release (or `npx skills add` with
-the version you reviewed) rather than tracking `main`.
+Version pinning: install from a tagged release with a pinned CLI
+(`npx skills@1.5.6 add jjjardev/the-artifact-method`) and verify `SHA256SUMS`
+before use; do not track `main`.
 
 Default-permission exceptions (receipts/index/notes above are 0600; these
-are not, and `_private_open` restriction itself is best-effort): screenshots
+are not, and `_private_open` fails closed when 0600 cannot be enforced): screenshots
 (disclosed above), flow `console-tail.txt` is now 0600 + re-redacted, but
 raw `http --save-body` response files, standalone `wait-stable --save`
 snapshots, `--log` audit files, and `.webtap/*.log`/`last.json` runtime

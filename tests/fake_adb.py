@@ -140,7 +140,7 @@ def main(argv):
         return done(0, screen_xml(scenario, state))
     if rest[:2] == ["dumpsys", "input_method"]:
         return done(0, f"mInputShown={'true' if state.get('ime') else 'false'}")
-    if rest[:3] == ["input", "keyevent", "4"] or rest == ["input", "keyevent", "4"]:
+    if rest[:3] == ["input", "keyevent", "4"]:
         state["ime"] = False
         return done(0)
     if len(rest) >= 4 and rest[:2] == ["input", "tap"]:

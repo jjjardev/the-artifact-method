@@ -8,12 +8,12 @@ then without `--dry-run` (it aborts if any expected stamp is missing and
 writes nothing; driver `VERSION`s are read live, so bump those first if a
 driver changed). The list below remains the spec the script implements —
 keep them in sync. `tests/prompt_sync_check.py` pins the Method/README
-stamps, driver mirrors, and live selftest counts, so a missed stamp fails
-the sweep instead of shipping.
+stamps, driver mirrors, contract headers, terminology and pinned commands, so
+a missed stamp fails the sweep instead of shipping.
 
 ## 1. Version bump (all of these, then grep to confirm)
 
-- `SKILL.md`: frontmatter `version:` and every body `skill version X.Y.Z`
+- `SKILL.md`: frontmatter `version:`
 - `references/scribe-protocol.md`: draft-header `skill version X.Y.Z`
 - `assets/stage-0-1-chat.prompt.md`: `skill version X.Y.Z`
 - `references/spec-template.md`: `| Skill version | X.Y.Z |` row
@@ -39,10 +39,10 @@ the sweep instead of shipping.
 The sweep's single source of truth is `SWEEP` in `maintainer/make_release.py`
 (run it with `--dry-run` to print the list; CI mirrors it). In full:
 
-Exact executable runner (all 28 steps, exit status propagated):
+Exact executable runner (all steps in `SWEEP`, exit status propagated):
 
 ```sh
-python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release; sys.exit(int(any(subprocess.run(c).returncode for _,c in make_release.SWEEP)))"
+python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release as m; sys.exit(int(any(subprocess.run(c,cwd=m.ROOT).returncode for _,c in m.SWEEP)))"
 ```
 
 Equivalent step list (generated from `SWEEP`; `maintainer/make_release.py --dry-run` prints it):
@@ -77,7 +77,8 @@ python3 tests/spec_traceability.py
 python3 tests/whats_next_check.py
 python3 scripts/ac-runner.py coverage spec
 git add -A                               # stage first: the sweep must see untracked files too
-git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}"  # expect nothing
+git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"  # expect nothing
+git grep -iEn -e "-----BEGIN [A-Z ]*PRIVATE KEY-----" -e "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}" HEAD -- . ':(exclude)CHANGELOG.md' ':(exclude)spec/'  # expect nothing in the tagged tree
 ```
 
 ## 3. Commit, tag, push
@@ -132,14 +133,15 @@ sha256sum verify/the-artifact-method.zip <local skill zip>   # byte-identical
 ```
 
 Release-notes shape: one-line title paragraph, `### Changes`, `### Install`
-(`npx skills add jjjardev/the-artifact-method`, Node note), `### Assets`,
+(`npx skills@1.5.6 add jjjardev/the-artifact-method` + verify `SHA256SUMS`, Node note), `### Assets`,
 `### Honest limits` (self-hosting is not independent proof).
 
 ## 6. Update the installed copy and verify
 
 ```sh
-npx -y skills update the-artifact-method -g -y
+npx skills@1.5.6 update the-artifact-method -g
 diff -rq -x .git -x __pycache__ ~/.agents/skills/the-artifact-method .   # expect nothing
+(cd ~/.agents/skills/the-artifact-method && sha256sum -c /tmp/opencode/release-vX.Y.Z/evidence/SHA256SUMS)
 grep -m1 '^  version:' ~/.agents/skills/the-artifact-method/SKILL.md
 python3 ~/.agents/skills/the-artifact-method/scripts/webtap.py selftest   # + uitap, gate-check, spec-diff
 ```
