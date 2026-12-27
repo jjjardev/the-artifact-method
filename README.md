@@ -54,8 +54,7 @@ security report, read it; never pass `--bypass-audit`. The drivers send
 nothing except the adb/browser actions you invoke.
 
 **Pick your depth (1-4):** 1 = interview to frozen spec (one sitting); 2 = +
-build + triage; 3 = + audit/design swarms; 4 = + package, acceptance, fix,
-release. Most projects live in depths 1-2.
+build + triage; 3 = + audit/design swarms; 4 = + package, acceptance, fix, release. Most projects live in depths 1-2.
 
 ## What it gives you
 
