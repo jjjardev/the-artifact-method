@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.15.0
+  version: 0.16.0
   author: jjjardev
 ---
 
@@ -120,6 +120,9 @@ Agents never invent one (`The_Artifact_Method.md`).
 - Fix: "diagnose and fix it" (with the observed symptom)
 - Release: "bump to <version>, create a release with description notes, attach
   debug and test evidence too"
+- Beta report (optional, after release): "write a beta report on your TAM
+  experience" (never a gate; never include secrets; `scripts/beta-report.py
+  new/check`, template `assets/BETA-REPORT.template.md`).
 - No-prompt / primer: `@the-artifact-method` alone (or with an optional stage
   argument such as `stage 7`) gives the concise TAM primer plus the current
   next step and exact brief (`references/whats-next.md`).

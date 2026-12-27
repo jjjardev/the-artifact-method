@@ -23,6 +23,11 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Done
 
+- **Optional post-release beta report** (0.16.0). AI harnesses that used TAM
+  can write a structured experience report after Stage 9 with
+  `scripts/beta-report.py new/check` and `assets/BETA-REPORT.template.md`;
+  optional, never a release gate.
+
 - **Participant beta runs (Locus Reader v1.0.0 and v1.1.0)**. Two reports from
   an AI harness using TAM: greenfield run (revision 19, 176 ACs, 8 device
   flows) and brownfield-extension run (revision 31, 401 ACs, 10 parallel

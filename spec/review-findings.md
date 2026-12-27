@@ -407,3 +407,38 @@ B1/B2/M1-M4 addressed; B3 partial (count/window/waiver wording) and N1-N3 minor 
 - N2: AC-311 CHANGELOG-only; AC-318 owns Method §13/ROADMAP honesty loops; mapping updated.
 - N3: AC-307/308/310 require min(220k token, 50% window).
 No blocker or major remains; revision 23 FROZEN 0 OPEN.
+
+## 2026-12-27: v0.16.0 beta-report + archive increment (cold pass 1, revision 24 REVIEW)
+
+| id | severity | finding/resolution |
+|---|---|---|
+| B1 | blocker | Stale AC-263 still required D286/D287 waiver for 318 ACs; rewritten to D291 archive pass (299 ACs, no active waiver); mapping updated. (D294) |
+| B2 | blocker | Stale AC-264 required §6 D284-D287; rewritten to recent D288+ window with decisions.md pointer; mapping updated. (D294) |
+| B3 | blocker | Inherited-compound semantics conflicted across 3.78/3.103/AC-130/AC-190; aligned to D281 suppression and fixed selftest wording. (D294) |
+| M1 | major | Stale AC/rule pointers after renumbering; fixed 3.94 (AC-38/AC-47 + active range), 3.121 (AC-225..AC-239), 3.68/AC-36/AC-48 (AC-49 gate), AC-47 and archive pointers to 3.141/AC-294. (D294) |
+| M2 | major | 3.115 lost exact report aggregation definitions and defers circularly to 3.132; restored definitions (totals, metered_entries, median, p95, warning text) into 3.115. (D294) |
+| M3 | major | HANDOFF.md was stale v0.15.0; refreshed with v0.15.0 baseline pin/receipt, revision-24 contract hash, Standard tier and current increment. (D294) |
+| M4 | major | Secrets-free invariant missing from template and doc surfaces; added "never include secrets" to template/SKILL/Method/whats-next/AGENTS/README/STRUCTURE, pinned by prompt_sync_check, and check-time secret rejection in beta-report.py. (D294) |
+| m1 | minor | `new --date 20261227` accepted but produced invalid report; DATE_RE enforced before calendar parse plus selftest. (D294) |
+| m2 | minor | Non-UTF-8 report/handoff raised traceback; UnicodeDecodeError caught for clean exit 2 plus selftest. (D294) |
+| m3 | minor | Release/tag prefilled from first version anywhere; now explicit Release/tag field or Stage 9 RELEASED line preferred, fallback only otherwise, with baseline-before-release selftest. (D294) |
+| m4 | minor | Inline placeholders passed section validation; PLACEHOLDER_RE rejects any `<...>`/fill token in section content plus selftest. (D294) |
+| m5 | minor | Mapping reasons drifted for AC-284/286/290; regenerated aligned reasons (plus changed AC reasons). (D294) |
+| m6 | minor | Archived AC-123 left 3.92 manual criterion ambiguous; 3.92 now scopes duplicated-rationale review at v0.11.0 (archived AC-123). (D294) |
+| m7 | minor | Concise 3.122 dropped fixture coverage list; restored explicit parity fixture coverage. (D294) |
+| n1 | nit | spec/archive files not mapped; STRUCTURE spec row, README inventory and AC-291 now include both archive files; prompt_sync covers both. (D294) |
+
+Status: pass-1 findings dispositioned as addressed; revision 24 remains REVIEW pending pass 2 from the same reviewer session.
+
+### Pass 2 (same reviewer session, revision 24)
+
+Pass-2 dispositions: B1-B3, M1-M4, m1-m7 addressed; n1 partial (README archive mention added in D295). New findings N1-N7 were minor/nits and are fixed in D295:
+- N1 placeholder regex narrowed to template tokens/whole-line only; legitimate "fill in" prose and inline commands pass, selftest added.
+- N2 explicit Release/tag parsing accepts backticks/quotes/n/a, no fallback when explicit; backticked/n/a selftests added.
+- N3 obvious secret patterns broadened (credential length 6, OpenAI/JWT/Slack/AWS) with per-class selftests; 3.139/AC-285/README describe obvious-pattern rejection; AC-287 covers secret failures; mapping reason aligned.
+- N4 restored not-bool index count wording and regular-file permission bits + the-artifact-method/ prefix in 3.123/3.125/AC-248/AC-258.
+- N5 STRUCTURE assets row states never a gate; prompt_sync _NONGATE loop includes STRUCTURE; README spec row mentions archive.
+- N6 archived 3.68 pointer updated to AC-49.
+- N7 root AGENTS.md lane descriptor updated to v0.16.0 beta-report + archive increment.
+
+No blocker or major remains; cold-review loop closed. Revision 24 FROZEN with 0 OPEN.

@@ -1,6 +1,6 @@
 # Driver quickstart (both drivers, one page)
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.15.0/assets/demo/demo-doctor.gif" alt="webtap doctor and both driver selftests printing selftest ok" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.16.0/assets/demo/demo-doctor.gif" alt="webtap doctor and both driver selftests printing selftest ok" width="480">
 
 The two drivers share one contract - single file, argparse, exit codes 0/1/2,
 target-free `selftest` - but not identical semantics (parity traps

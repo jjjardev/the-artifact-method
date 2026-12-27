@@ -84,6 +84,10 @@ record any promotion reason here and in `HANDOFF.md`).
 - Stage 6 includes a hosted-runner CI smoke before public release, catching
   runner/setup drift and generated ignore files that hide build wrappers
   (`gradlew`, `gradle-wrapper.jar`).
+- After Stage 9 release, the harness may write an optional beta experience
+  report (`<SKILL_DIR>/assets/BETA-REPORT.template.md`,
+  `<SKILL_DIR>/scripts/beta-report.py new/check`); never include secrets in a
+  report; it is never a release gate.
 - Cache invalidation: invalidate Gradle/Flutter/Playwright dependency and
   build caches when lockfiles, SDK/toolchain versions, driver versions, or
   signing inputs change; caches MUST exclude credentials and secrets. Keep

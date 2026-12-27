@@ -260,6 +260,9 @@ with tempfile.TemporaryDirectory() as td:
                                       "Works   offline and\tstays fast."))
     _spws = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
     _sok2 = _spws.returncode == 0 and "compound" not in _spws.stdout
+    _write_trio(_sdir, _sspec.replace("AC-1. Works offline", "AC-2. Works offline"))
+    _spren = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
+    _sok8 = _spren.returncode == 0 and "compound" not in _spren.stdout
     _write_trio(_sdir, _sspec.replace("stays fast.", "stays faster."))
     _spchg = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
     _sok3 = _spchg.returncode == 1 and "new/changed" in _spchg.stdout
@@ -289,8 +292,8 @@ with tempfile.TemporaryDirectory() as td:
         ["bash", os.path.abspath(script), str(_gdir), "--strict-new-ac"],
         capture_output=True, text=True)
     _sok7 = _sgit2.returncode == 1 and "new/changed" in _sgit2.stdout
-    _sok = all((_sok1, _sok2, _sok3, _sok4, _sok5, _sok6, _sok7))
-    print(f"{'ok' if _sok else 'FAIL'}: strict-new-ac baseline/warning/whitespace/new/missing/custom-dir")
+    _sok = all((_sok1, _sok2, _sok3, _sok4, _sok5, _sok6, _sok7, _sok8))
+    print(f"{'ok' if _sok else 'FAIL'}: strict-new-ac baseline/warning/whitespace/new/missing/custom-dir/renumber")
     fails += 0 if _sok else 1
 print(f"verify selftest: {len(CASES) + 6 - fails}/{len(CASES) + 6} cases pass")
 sys.exit(1 if fails else 0)
@@ -428,6 +431,7 @@ else:
         _btext = None
 if _btext:
     baseline_ac = _ac_map(_btext)
+baseline_bodies = set(baseline_ac.values())
 
 
 print(f"verify-outputs: {d}")
@@ -573,7 +577,7 @@ else:
             _hits.append(";")
         if _hits:
             _body = " ".join(_ac["text"].split())
-            _inherited = baseline_ac.get(_ac["id"]) == _body
+            _inherited = baseline_ac.get(_ac["id"]) == _body or _body in baseline_bodies
             if not _inherited:
                 warnings.append(
                     f"2.4 {_ac['id']} looks compound ({', '.join(_hits)}); split to one checkable claim")

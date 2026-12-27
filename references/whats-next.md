@@ -51,6 +51,15 @@ shown in the phase-gate rows (D35).
 | phase-gate-2 | Full local sweep, prompt_sync_check, driver selftests, verifier and spec-diff; stop for Oracle | fix inside the phase; never advance a red gate | `run the phase gate sweep and stop for the Oracle` | green sweep receipt and phase report | `python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release as m; sys.exit(int(any(subprocess.run(c,cwd=m.ROOT).returncode for _,c in m.SWEEP)))"` | (D35) (D36) |
 | phase-gate-3 | Full local sweep, prompt_sync_check, driver selftests, verifier and spec-diff; stop for Oracle | fix inside the phase; never advance a red gate | `run the phase gate sweep and stop for the Oracle` | green sweep receipt and phase report | `python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release as m; sys.exit(int(any(subprocess.run(c,cwd=m.ROOT).returncode for _,c in m.SWEEP)))"` | (D35) (D36) |
 
+## Optional post-release beta report
+
+After Stage 9 release, the AI harness that used TAM MAY write an optional TAM
+experience report; it is not a checkpoint ID and never gates release.
+
+- Exact brief: `write a beta report on your TAM experience`
+- Command: `python3 scripts/beta-report.py new reports/beta-report.md --from-handoff HANDOFF.md` then `python3 scripts/beta-report.py check reports/beta-report.md`
+- Template: `assets/BETA-REPORT.template.md`; use `not metered` when unmetered and never include secrets.
+
 ## Condition precedence
 
 The §4 condition rows are normative and bound by the §3.52-3.54 block shape

@@ -292,6 +292,7 @@ for _verb, _script in (("selftest", "scripts/uitap.py"),
                        ("selftest", "scripts/spec-diff.py"),
                        ("selftest", "scripts/scope-check.py"),
                        ("gate-id", "scripts/tam-time.py"),
+                       ("new", "scripts/beta-report.py"),
                        ("Version", "maintainer/bump-version.py"),
                        ("release", "maintainer/make_release.py")):
     _help = subprocess.run([sys.executable, _script, "--help"],
@@ -334,6 +335,47 @@ for _pat in ("scripts/*.py", "scripts/*.sh", "references/*.md", "references/*.js
         check(_fp.name in _structure, f"{_fp.name} listed in docs/STRUCTURE.md")
 for _fp in sorted(ROOT.glob("scripts/*.py")) + sorted(ROOT.glob("scripts/*.sh")):
     check(_fp.name in _readme, f"{_fp.name} listed in README inventory/map")
+
+# Contract: optional post-release beta report surfaces stay in sync (D289/D290).
+_beta_tpl = read("assets/BETA-REPORT.template.md")
+_whats_next = read("references/whats-next.md")
+_beta_brief = "write a beta report on your TAM experience"
+for _field in ("Project", "Lane", "Risk tier", "TAM version", "Report date",
+               "Harness/model", "Release/tag", "Contract SHA-256"):
+    check(f"- {_field}:" in _beta_tpl, f"BETA-REPORT template has metadata {_field}")
+for _heading in ("## Run summary", "## What worked", "## Friction and failures",
+                 "## Metering", "## Suggestions", "## Open loops", "## Evidence"):
+    check(_heading in _beta_tpl, f"BETA-REPORT template has section {_heading}")
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("README", readme)):
+    check(_beta_brief in " ".join(_text.split()),
+          f"{_name} carries exact beta report brief")
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("AGENTS", agents),
+                     ("README", readme), ("STRUCTURE", _structure)):
+    check("beta-report.py" in _text and "BETA-REPORT.template.md" in _text,
+          f"{_name} names beta-report script and template")
+_NONGATE = ("never a gate", "never a release gate", "never gates release",
+            "not a checkpoint")
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("AGENTS", agents),
+                     ("README", readme), ("STRUCTURE", _structure)):
+    check(any(p in _text for p in _NONGATE),
+          f"{_name} states beta report is optional/non-gating")
+check('"beta-report selftest"' in _mr
+      and "# step: beta-report selftest" in read("RELEASE.md")
+      and "scripts/beta-report.py" in _attested
+      and "assets/BETA-REPORT.template.md" in _attested,
+      "beta-report selftest in SWEEP/RELEASE and script/template attested")
+for _name, _text in (("BETA-REPORT template", _beta_tpl), ("SKILL", skill),
+                     ("Method", method), ("whats-next", _whats_next),
+                     ("AGENTS", agents), ("README", readme),
+                     ("STRUCTURE", _structure)):
+    check("never include secrets" in " ".join(_text.lower().split()),
+          f"{_name} warns never include secrets in a beta report")
+for _af in ("archive/historical-acs-v0.15.0.md", "archive/historical-rules-v0.16.md"):
+    check((ROOT / "spec" / _af).is_file() and _af in _structure,
+          f"spec archive file {_af} exists and is mapped in STRUCTURE")
 
 if failures:
     print("prompt sync FAILED:")

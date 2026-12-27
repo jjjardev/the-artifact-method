@@ -1,14 +1,14 @@
 # HANDOFF
 
-- Lane: `brownfield-extension` (v0.15.0 final hardening, D278-D287 on revision-23 contract)
-- Stage and gate status: **Stage 9 RELEASED** — v0.15.0 published at https://github.com/jjjardev/the-artifact-method/releases/tag/v0.15.0; FROZEN revision 23 (287 decisions, 0 OPEN); cold review 2 passes closed; full 31-step SWEEP exit 0; installed copy synced and selftests green
-- Contract: `spec/spec.md` - SHA-256: `0ec2e4501bfedbe2e4fc6e337b1d921d3082abd015461946dd73b5b2b7d74beb` (size 102340 bytes <= 102400; 318 ACs under recorded D286/D287 waiver)
-- Baseline pin: v0.14.0 (`c64a0d0`, tag `v0.14.0`) release sweep exit 0 + both spec gates green, receipt `/tmp/opencode/release-v0.14.0/evidence/sweep.log`
-- Gate receipts: `/tmp/opencode/sweep-0.15.0.log` exit 0; prompt sync 155; gate parity 10; parity corpus 114; uitap 174; webtap 293; ac-runner 25; tam-time 17; scope-check 23; gate-check 35; make_release check 18; hygiene ok; shipped links 30; spec traceability 162 rules, 318 ACs, 53 manual; ac-runner coverage 318 ACs PASS
-- Release integrity: tag v0.15.0 -> release commit; `make_release.py 0.15.0 --verify-published` PASS (byte-identical zips, SHA256SUMS chain OK)
-- Open items: none OPEN; all live stamps 0.15.0; installed copy matches repo; F5 external adoption gaps (no third-party run, unrun parallel pilot, 0 stars, no revenue) remain honest open loops in Method §13/ROADMAP
-- Context estimate: low/within 220k min(50% window) budget; reset marker: n/a (session kept within bound)
-- Next brief: Oracle review of v0.15.0 final hardening
+- Lane: `brownfield-extension` (v0.16.0 optional post-release beta report + archive pass, D288-D295 on revision-24 contract)
+- Risk tier: `Standard` (no promotion trigger; docs, one stdlib script and template)
+- Stage and gate status: Stage 0/1 **FROZEN** revision 24 (D288-D295, 0 OPEN) — cold review loop closed (2 passes, 0 blocker/major); implementation drafted, freeze gates green
+- Contract: `spec/spec.md` - SHA-256: `088dd8042c7c1a3b3a8e6b85dd8ed2db60640aa7f725689c3111ad4ffbdaebf1` (size 102358 bytes <= 102400; 299 ACs <= 300, no waiver)
+- Baseline pin: v0.15.0 (`1438b1d`, tag `v0.15.0`) release sweep exit 0 + both spec gates green, receipt `/tmp/opencode/baseline-v0.15.0.log`
+- Gate receipts: `verify-spec-outputs.sh spec --strict-new-ac` PASS; `spec-diff.py spec` PASS; spec traceability 171 rules, 299 ACs, 59 manual; ac-runner coverage PASS 299 ACs; prompt sync PASS; beta-report selftest ok
+- Open items: none OPEN; cold review loop closed
+- Next brief: implement v0.16.0 from FROZEN revision 24, then pre-push sweep and Stage 9 release
 - Environment facts: linux, Python 3.12.3, ruff 0.17.6, playwright 1.64.0 + chromium, no Android device attached
-- Open loops: no independent metered study; physical-device breadth; metering host counters absent (optional flags added); no controlled parallel baseline; real Android timing unmeasured
-- Last updated: 2026-12-27 by the opencode agent (Builder, v0.15.0 release)
+- Context estimate: within min(220k, 50% window) budget; reset marker: n/a (no reset this session)
+- Open loops: beta-report is self-hosted only until an external harness uses it; no independent beta report collected yet; F5 external adoption gaps remain open
+- Last updated: 2026-12-27 by the opencode agent (Builder/Scribe, revision-24 FROZEN)

@@ -1,7 +1,7 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.15.0
+**Version:** 0.16.0
 **Date:** 2026-12-27
 **Practice:** used on jjjardev's projects; separate-project public case studies
 (Monofile, `docs/case-study-monofile.md`; CubbiFile,
@@ -286,6 +286,15 @@ both in one command); let CI build signed artifacts, write release notes,
 attach the evidence bundle, publish `SHA256SUMS`, and re-verify the integrity
 chain by downloading a published artifact and comparing hashes.
 
+**Optional after release: beta experience report.** The AI harness that ran
+TAM may write a TAM experience report with
+`scripts/beta-report.py new <report.md> --from-handoff HANDOFF.md`, fill the
+template (`assets/BETA-REPORT.template.md`), and validate it with
+`scripts/beta-report.py check <report.md>`. It is optional after release,
+never a gate, and records friction, metering (`not metered` when unmetered),
+and open loops honestly. The optional brief is "write a beta report on your
+TAM experience". Never include secrets in a report.
+
 ### Gates and Security Checklist
 
 - **Pre-push sweep** (solo): zero-issue analyzer, full test suite, unused
@@ -467,8 +476,8 @@ missing/unreadable log exits 2. Flags and grammar live in `--help`.
    `references/parallel-build.md` plus `scripts/scope-check.py`,
    `assets/HANDOFF.template.md`.
 10. Verification tools: `scripts/verify-spec-outputs.sh`, `spec-diff.py`,
-    `gate-check.py`, `ac-runner.py`, `scope-check.py`, `tam-time.py` (see
-    `--help` and selftests).
+    `gate-check.py`, `ac-runner.py`, `scope-check.py`, `tam-time.py`,
+    `beta-report.py` (see `--help` and selftests).
 
 ## 13. Open Loops (Honesty Clause)
 
@@ -506,13 +515,13 @@ header).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method:
-- Releases: `v0.6.0` through `v0.15.0` (GitHub releases with the skill zip and a
+- Releases: `v0.6.0` through `v0.16.0` (GitHub releases with the skill zip and a
   test-evidence zip). Per-version history: `CHANGELOG.md`.
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.15.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.16.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
-  `ac-runner.py`, `scope-check.py`, `tam-time.py`, `verify-spec-outputs.sh`;
-  run each selftest.
+  `ac-runner.py`, `scope-check.py`, `tam-time.py`, `beta-report.py`,
+  `verify-spec-outputs.sh`; run each selftest.
 - Process: read-only swarm rounds followed by fix loops and gated commits.
 - Not metered. CI runs the full local sweep including live smoke fixtures.
 

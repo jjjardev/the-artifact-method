@@ -72,6 +72,8 @@ python3 scripts/scope-check.py selftest
 # step: scope-check selftest
 python3 scripts/tam-time.py selftest
 # step: tam-time selftest
+# step: beta-report selftest
+python3 scripts/beta-report.py selftest
 python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
 # step: uitap smoke (fake adb)
 python3 tests/webtap_smoke.py            # needs Playwright + Chromium
