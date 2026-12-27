@@ -232,7 +232,7 @@ def parse_gate_log(path):
             continue
         row = by_gate.setdefault(gate, {"count": 0, "passes": 0, "total_s": 0.0,
                                         "tokens_total": 0, "requests_total": 0,
-                                        "metered_entries": 0})
+                                        "metered_entries": 0, "fully_metered": 0})
         row["count"] += 1
         row["passes"] += 1 if code == 0 else 0
         row["total_s"] += float(elapsed)
@@ -240,6 +240,8 @@ def parse_gate_log(path):
         row["requests_total"] += requests or 0
         if tokens is not None or requests is not None:
             row["metered_entries"] += 1
+        if tokens is not None and requests is not None:
+            row["fully_metered"] += 1
     summary = []
     for gate in sorted(by_gate):
         row = by_gate[gate]
@@ -250,6 +252,7 @@ def parse_gate_log(path):
             "tokens_total": row["tokens_total"],
             "requests_total": row["requests_total"],
             "metered_entries": row["metered_entries"],
+            "fully_metered": row["fully_metered"],
         })
     return summary, skipped
 
@@ -369,7 +372,35 @@ def build_report(report, spec_dir, handoff, gate_log, meter_log, project, date_s
                          f"{row['metered_entries']} |")
     else:
         lines.append("- not metered (no gate log entries)")
+    phase_tokens = sum(int(r["tokens"]) for r in meter_rows
+                       if r["tokens"] != "not metered")
+    phase_requests = sum(int(r["requests"]) for r in meter_rows
+                         if r["requests"] != "not metered")
+    phase_metered = sum(1 for r in meter_rows
+                        if r["tokens"] != "not metered" or r["requests"] != "not metered")
+    phase_full = sum(1 for r in meter_rows
+                     if r["tokens"] != "not metered" and r["requests"] != "not metered")
+    gate_entries = sum(g["count"] for g in gate_rows)
+    gate_tokens = sum(g["tokens_total"] for g in gate_rows)
+    gate_requests = sum(g["requests_total"] for g in gate_rows)
+    gate_metered = sum(g["metered_entries"] for g in gate_rows)
+    gate_full = sum(g["fully_metered"] for g in gate_rows)
+    total_entries = len(meter_rows) + gate_entries
+    total_metered = phase_metered + gate_metered
+    if total_entries == 0 or total_metered == 0:
+        meter_status = "not metered"
+    elif (meter_rows and gate_entries and phase_full == len(meter_rows)
+          and gate_full == gate_entries):
+        meter_status = "metered"
+    else:
+        meter_status = "partial"
     lines += [
+        "",
+        f"- Phase metering summary: entries {len(meter_rows)}, tokens_total {phase_tokens}, "
+        f"requests_total {phase_requests}, metered_entries {phase_metered}",
+        f"- Gate metering summary: entries {gate_entries}, tokens_total {gate_tokens}, "
+        f"requests_total {gate_requests}, metered_entries {gate_metered}",
+        f"- Metering status: {meter_status}",
         "",
         "## Open loops",
         _meta_line(handoff_fields, "Open loops", "none recorded"),
@@ -661,6 +692,10 @@ def selftest():
         check("| a | 2 | 4.0 | 0.5 | 50 | 2 | 1 |" in text
               and "| b | 1 | 2.0 | 1.0 | 0 | 0 | 0 |" in text,
               "build aggregates gate timing summary")
+        check("- Phase metering summary: entries 4, tokens_total 150, requests_total 4, metered_entries 2" in text
+              and "- Gate metering summary: entries 3, tokens_total 50, requests_total 2, metered_entries 1" in text
+              and "- Metering status: partial" in text,
+              "build summarizes phase/gate metering totals and partial status")
         check("skipped 1 malformed meter log" in bp.stderr
               and "skipped 1 malformed gate log" in bp.stderr,
               "build warns on malformed log lines")
@@ -680,7 +715,8 @@ def selftest():
                    "--date", "2026-12-27", "--force"])
         nl_text = open(no_logs, encoding="utf-8").read() if nl.returncode == 0 else ""
         check(nl.returncode == 0 and "not metered (no phase meter log entries)" in nl_text
-              and "not metered (no gate log entries)" in nl_text,
+              and "not metered (no gate log entries)" in nl_text
+              and "- Metering status: not metered" in nl_text,
               "build without logs marks metering not metered")
         bad_report = os.path.join(td, "bad.md")
         open(bad_report, "w", encoding="utf-8").write(
@@ -714,6 +750,27 @@ def selftest():
             fh.write(b"\xff\xfe\n")
         check(_run(["check", utf]).returncode == 2,
               "check non-UTF-8 report exits 2")
+        full_meter = os.path.join(td, "meter-full.log")
+        open(full_meter, "w", encoding="utf-8").write(
+            json.dumps({"phase": "Stage 0", "wall_clock_s": 10,
+                        "tokens": 20, "requests": 2}) + "\n")
+        full_gate = os.path.join(td, "gate-full.log")
+        open(full_gate, "w", encoding="utf-8").write(
+            json.dumps({"gate": "a", "elapsed_s": 1.0, "exit": 0,
+                        "tokens": 5, "requests": 1}) + "\n")
+        full_out = os.path.join(td, "full.md")
+        fb = _run(["build", full_out, "--spec-dir", spec_dir, "--handoff", handoff,
+                   "--meter-log", full_meter, "--gate-log", full_gate,
+                   "--date", "2026-12-27"])
+        full_text = open(full_out, encoding="utf-8").read() if fb.returncode == 0 else ""
+        check(fb.returncode == 0 and "- Metering status: metered" in full_text,
+              "build marks fully metered logs as metered")
+        one_log = os.path.join(td, "one-log.md")
+        ob = _run(["build", one_log, "--spec-dir", spec_dir, "--handoff", handoff,
+                   "--meter-log", full_meter, "--date", "2026-12-27"])
+        one_text = open(one_log, encoding="utf-8").read() if ob.returncode == 0 else ""
+        check(ob.returncode == 0 and "- Metering status: partial" in one_text,
+              "build marks one-log-only metering as partial")
         secret_tokens = {
             "private_key": "-----BEGIN " + "RSA " + "PRIVATE KEY-----\nfake\n",
             "bearer": "Authorization: " + "Bearer " + "abcdef1234567890",

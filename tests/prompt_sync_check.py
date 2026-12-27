@@ -84,15 +84,15 @@ for _drv in ("uitap", "webtap"):
     _dv = rx(r'(?m)^VERSION = "(\d+\.\d+\.\d+)"$', read(f"scripts/{_drv}.py"),
              f"{_drv} VERSION")
     check(_dv == version, f"{_drv} VERSION == SKILL version ({version})")
-check(len(skill.splitlines()) <= 260,
-      f"SKILL.md is at or below the 260-line cap ({len(skill.splitlines())})")
+check(len(skill.splitlines()) <= 255,
+      f"SKILL.md is at least 5 lines under the 260-line cap ({len(skill.splitlines())} lines)")
 # Contract: v0.18 trim caps duplicated rationale and filler in live prose (D306).
 for _name, _text, _cap in (("The_Artifact_Method.md", method, 520),
                            ("README.md", readme, 180),
                            ("POSITIONING.md", positioning, 30),
                            ("docs/quickstart.md", quickstart, 70)):
-    check(len(_text.splitlines()) <= _cap,
-          f"{_name} is at or below the {_cap}-line trim cap ({len(_text.splitlines())})")
+    check(len(_text.splitlines()) <= _cap - 5,
+          f"{_name} is at least 5 lines under the {_cap}-line cap ({len(_text.splitlines())} lines)")
 check(f"through `v{version}`" in method,
       "Method ledger releases range ends at the version")
 check(f"v0.6.0`\u2013`v{version}`" in method or f"v0.6.0`-`v{version}`" in method,
@@ -379,7 +379,8 @@ for _name, _text in (("BETA-REPORT template", _beta_tpl), ("SKILL", skill),
           f"{_name} warns never include secrets in a beta report")
 for _af in ("archive/historical-acs-v0.15.0.md", "archive/historical-rules-v0.16.md",
             "archive/historical-acs-v0.17.0.md", "archive/historical-rules-v0.17.0.md",
-            "archive/historical-acs-v0.18.0.md", "archive/historical-rules-v0.18.0.md"):
+            "archive/historical-acs-v0.18.0.md", "archive/historical-rules-v0.18.0.md",
+            "archive/historical-acs-v0.19.0.md", "archive/historical-rules-v0.19.0.md"):
     check((ROOT / "spec" / _af).is_file() and _af in _structure,
           f"spec archive file {_af} exists and is mapped in STRUCTURE")
 # Contract: optional final report surfaces stay in sync (D297/D298).
@@ -406,6 +407,15 @@ for _name, _text in (("SKILL", skill), ("Method", method),
                      ("README", readme), ("STRUCTURE", _structure)):
     check("never include secrets" in " ".join(_text.lower().split()),
           f"{_name} warns never include secrets for reports")
+
+# Contract: spec identity row and release-finding doc phrases stay pinned (D313/D319).
+_spec_head = read("spec/spec.md")
+check("| Artifact | The Artifact Method skill: a spec-driven software factory pipeline |" in _spec_head,
+      "spec Artifact header row is the one-line identity (no increment list)")
+_method_norm = " ".join(method.split())
+check("deprecated runner setup actions" in _method_norm
+      and "generated ignore files hiding build wrappers" in _method_norm,
+      "Method Stage 6 retains required CI drift phrases")
 
 # Contract: software factory pipeline branding stays consistent across surfaces (D305).
 for _name, _text in (("SKILL", skill), ("README", readme), ("POSITIONING", positioning),

@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MAX_MANUAL_PCT = 45.0
 SPEC = (ROOT / "spec" / "spec.md").read_text(encoding="utf-8")
 
 RULE_RE = re.compile(r"^\s*(?:\d+\.\d+\.|(?:- )?(?:G|NG|AC|PT|DC)-\d+\.)")
@@ -70,8 +71,13 @@ def main():
             print(f"  - {u}")
         return 1
     manual = sum(1 for _, _, _, m in rules if m)
+    share = 100.0 * manual / len(rules)
+    if share > MAX_MANUAL_PCT:
+        print(f"ERROR: manual rule share {manual}/{len(rules)} "
+              f"({share:.1f}%) exceeds {MAX_MANUAL_PCT:.0f}% ceiling")
+        return 1
     print(f"spec traceability ok ({len(rules)} rules, {len(acs)} ACs, "
-          f"{manual} manual)")
+          f"{manual} manual = {share:.1f}% <= {MAX_MANUAL_PCT:.0f}%)")
     return 0
 
 

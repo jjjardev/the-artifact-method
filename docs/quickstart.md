@@ -1,15 +1,13 @@
 # Driver quickstart (both drivers, one page)
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.18.0/assets/demo/demo-doctor.gif" alt="webtap doctor and both driver selftests printing selftest ok" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.19.0/assets/demo/demo-doctor.gif" alt="webtap doctor and both driver selftests printing selftest ok" width="480">
 
 The two drivers share one contract - single file, argparse, exit codes 0/1/2,
-target-free `selftest` - but not identical semantics (parity traps
-below). `--help` stays exhaustive; `docs/uitap.md` / `docs/webtap.md` hold the
-field traps, `docs/flow.md` is the step reference.
+target-free `selftest` - but not identical semantics (parity traps below).
+`--help` is exhaustive; `docs/uitap.md` / `docs/webtap.md` hold field traps and
+`docs/flow.md` is the step reference.
 
-Installed the skill instead of cloning? Run the same commands with
-`<skill-dir>/scripts/` in place of `scripts/` (e.g.
-`.agents/skills/the-artifact-method/scripts/webtap.py`).
+Installed the skill instead of cloning? Use `<skill-dir>/scripts/` in place of `scripts/` (e.g. `.agents/skills/the-artifact-method/scripts/webtap.py`).
 
 ## First run
 

@@ -58,19 +58,17 @@ build + triage; 3 = + audit/design swarms; 4 = + package, acceptance, fix, relea
 
 ## What it gives you
 
-- Ordered path from contract to release; parallel reads, single-context
-  stateful work, plus an opt-in parallel build lane with write-scope receipts
-  and interface preflight (`references/parallel-build.md`, `scripts/scope-check.py`).
+- Ordered path from contract to release; optional parallel build lane with
+  write-scope receipts and preflight (`references/parallel-build.md`, `scripts/scope-check.py`).
 - Durable state: `HANDOFF.md` at gates, pre-freeze abstract, cold review, context fitting, receipts.
-- A 15-row `## What's next?` guide (`references/whats-next.md`) plus a concise
-  primer when invoked with no prompt, and the built-in Stage 0/1 engine
-  (`spec/spec.md`, `spec/decisions.md`, `spec/open-questions.md`).
+- A 15-row `## What's next?` guide (`references/whats-next.md`) plus a
+  primer when invoked with no prompt and built-in Stage 0/1 engine (`spec/` trio).
 
 ## Demo assets
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.18.0/assets/demo/demo-round1.gif" alt="Round 1 reenactment: forced-choice questions, expert defaults, Context completeness: 38%" width="480">
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.18.0/assets/demo/demo-evidence.png" alt="Flow evidence composite with receipt and TEST_NOTES verdict" width="480">
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.18.0/assets/demo/demo-webtap.gif" alt="webtap confirm flow" width="480"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.18.0/assets/demo/cubbifile-library.png" alt="CubbiFile library" width="200"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.18.0/assets/demo/cubbifile-weather.png" alt="CubbiFile weather" width="200">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.19.0/assets/demo/demo-round1.gif" alt="Round 1 reenactment: forced-choice questions, expert defaults, Context completeness: 38%" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.19.0/assets/demo/demo-evidence.png" alt="Flow evidence composite with receipt and TEST_NOTES verdict" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.19.0/assets/demo/demo-webtap.gif" alt="webtap confirm flow" width="480"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.19.0/assets/demo/cubbifile-library.png" alt="CubbiFile library" width="200"><img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.19.0/assets/demo/cubbifile-weather.png" alt="CubbiFile weather" width="200">
 
 ## Scope and requirements
 
@@ -82,13 +80,9 @@ Stage 0/1 needs no driver and works for anything describable in questions.
 | Web | Playwright driver verified at driver level (`scripts/webtap.py`) |
 | iOS and other stacks | Untested; accessibility-tree driven with coordinate fallback |
 
-- **Android driver:** python3 3.10+, `adb` on PATH (or `ADB`), a device/emulator
-  (`ANDROID_SERIAL`; `UITAP_EVIDENCE_DIR` relocates evidence).
-- **Web driver:** python3 3.10+, `python3 -m pip install playwright==1.64.0`,
-  `python3 -m playwright install chromium`.
-- **Chat edition:** no install (`assets/stage-0-1-chat.prompt.md`); optional
-  mobile-mcp wiring (`references/target-bridge.md`); local equivalents cover
-  gates when no git host exists.
+- **Android driver:** python3 3.10+, `adb` on PATH (or `ADB`), a device/emulator (`ANDROID_SERIAL`; `UITAP_EVIDENCE_DIR` relocates evidence).
+- **Web driver:** python3 3.10+, `python3 -m pip install playwright==1.64.0`, `python3 -m playwright install chromium`.
+- **Chat edition:** no install (`assets/stage-0-1-chat.prompt.md`); optional mobile-mcp wiring (`references/target-bridge.md`); local equivalents cover gates without a git host.
 
 ## Canonical command inventory
 
@@ -154,7 +148,7 @@ loops are in `The_Artifact_Method.md`.
 | `SKILL.md` | Router: pipeline, laws, briefs, gates, stubs, `## What's next?` |
 | `The_Artifact_Method.md` | Full reference: roles, taxonomy, kit, fact ledger |
 | `references/` | Scribe protocol, taxonomy, defaults, spec template, target bridge, security axis, lanes, context fitting, parallel build, gate matrix, spec schema, `whats-next.md` |
-| `docs/` | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) map, driver walkthroughs, case studies ([Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.18.0/docs/case-study-monofile.md), [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.18.0/docs/case-study-cubbifile.md), [independent study kit](https://github.com/jjjardev/the-artifact-method/blob/v0.18.0/docs/independent-case-study.md)) |
+| `docs/` | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) map, driver walkthroughs, case studies ([Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/case-study-monofile.md), [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/case-study-cubbifile.md), [independent study kit](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/independent-case-study.md)) |
 | `examples/` | `minimal-spec/` trio, `worked-reference/` runnable run, `round1-excerpt.md` |
 | `assets/` | `AGENTS.template.md`, `HANDOFF.template.md`, `BETA-REPORT.template.md`, chat edition |
 | `scripts/` | Runtime tools: `uitap.py`, `webtap.py`, `ac-runner.py`, `gate-check.py`, `spec-diff.py`, `scope-check.py`, `tam-time.py`, `beta-report.py`, `final-report.py`, `verify-spec-outputs.sh` |
@@ -165,9 +159,9 @@ loops are in `The_Artifact_Method.md`.
 
 ## Evidence and support
 
-TAM is developed with TAM (v0.6.0 through v0.18.0) — a self-hosted case, not
-independent validation: [Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.18.0/docs/case-study-monofile.md)
-and [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.18.0/docs/case-study-cubbifile.md)
+TAM is developed with TAM (v0.6.0 through v0.19.0) — a self-hosted case, not
+independent validation: [Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/case-study-monofile.md)
+and [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/case-study-cubbifile.md)
 are same-author projects; participant beta runs (Locus Reader v1.0.0/v1.1.0)
 exercised parallel builds, the security lens and a 39-file device corpus. An
 independent metered case study is still owed; see

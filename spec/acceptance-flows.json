@@ -105,7 +105,7 @@
     {
       "ac": "AC-21",
       "kind": "manual",
-      "reason": "process: tests/spec_traceability.py runs in the sweep"
+      "reason": "process: traceability reports AC-covered/manual rules, manual count/share and fails above 45% manual"
     },
     {
       "ac": "AC-22",
@@ -460,7 +460,7 @@
     {
       "ac": "AC-92",
       "kind": "manual",
-      "reason": "process: prompt_sync enforces caps SKILL260 Method520 README180 POSITIONING30 quickstart70"
+      "reason": "process: prompt_sync enforces caps SKILL260 Method520 README180 POSITIONING30 quickstart70 with 5-line headroom"
     },
     {
       "ac": "AC-93",
@@ -1240,7 +1240,7 @@
     {
       "ac": "AC-248",
       "kind": "manual",
-      "reason": "process: stable spec title"
+      "reason": "process: spec title stable; Artifact row one identity line; increments in section 0/decisions"
     },
     {
       "ac": "AC-249",
@@ -1300,7 +1300,7 @@
     {
       "ac": "AC-260",
       "kind": "manual",
-      "reason": "process: Method 13 and ROADMAP record F5 external adoption open loops"
+      "reason": "process: Method section 13 and ROADMAP record F5 external adoption gaps as open loops"
     },
     {
       "ac": "AC-261",
@@ -1400,7 +1400,7 @@
     {
       "ac": "AC-280",
       "kind": "manual",
-      "reason": "process: meter timeline renders completeness history, phase metering with not metered, gate timing summary"
+      "reason": "process: final-report Meter timeline preserves not metered plus phase/gate totals and metering status"
     },
     {
       "ac": "AC-281",
@@ -1465,22 +1465,22 @@
     {
       "ac": "AC-293",
       "kind": "manual",
-      "reason": "process: CHANGELOG carries 0.18.0 entry"
+      "reason": "process: CHANGELOG carries 0.19.0 entry"
     },
     {
       "ac": "AC-294",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins every live version stamp at 0.18.0"
+      "reason": "process: prompt_sync_check pins every live version stamp at 0.19.0"
     },
     {
       "ac": "AC-295",
       "kind": "manual",
-      "reason": "process: review-findings records revision-26 dispositions"
+      "reason": "process: review-findings records revision-27 dispositions"
     },
     {
       "ac": "AC-296",
       "kind": "manual",
-      "reason": "process: spec status FROZEN revision 26 with 0 OPEN"
+      "reason": "process: spec status FROZEN revision 27 with 0 OPEN"
     },
     {
       "ac": "AC-297",
@@ -1490,12 +1490,12 @@
     {
       "ac": "AC-298",
       "kind": "manual",
-      "reason": "process: HANDOFF records v0.17.0 baseline pin with receipt path"
+      "reason": "process: HANDOFF records v0.18.0 baseline pin with receipt path"
     },
     {
       "ac": "AC-299",
       "kind": "manual",
-      "reason": "process: spec records v0.18.0 concern-area table with 8 applicable and 2 N/A reasons"
+      "reason": "process: spec records v0.19.0 concern-area table with 8 applicable and 2 N/A reasons"
     }
   ]
 }

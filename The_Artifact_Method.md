@@ -1,12 +1,11 @@
 # The Artifact Method
 ## A Working Reference for the TAM Software Factory Pipeline
 
-**Version:** 0.18.0
+**Version:** 0.19.0
 **Date:** 2026-12-27
 **Practice:** used on jjjardev's projects; public case studies (Monofile,
-`docs/case-study-monofile.md`; CubbiFile, `docs/case-study-cubbifile.md`) and
-participant beta runs (Locus Reader) are published; an independent metered
-study is still owed
+`docs/case-study-monofile.md`; CubbiFile `docs/case-study-cubbifile.md`) and
+Locus Reader beta runs are published; an independent metered study is owed
 **Owner / author:** jjjardev
 **Author role:** the human directing the work is the **Oracle** (also called
 the Artifact Author); Terminology and §3 define role names.
@@ -76,10 +75,10 @@ production-grade software by owning four things exclusively:
 3. **Sequencing**: what happens next, in what order, with what topology
 4. **Gates**: checkpoints at which work is verified before it advances
 
-Everything else — implementation, review, deployment, tooling, device testing,
-polish — is delegated to AI agents. A clear contract makes implementation
-cheap to regenerate and verify, not correct on the first build: races,
-gestures and layout occlusion still need hands-on use (§7).
+Everything else — implementation, review, deployment, device testing, polish —
+is delegated to AI agents. A clear contract makes implementation cheap to
+regenerate and verify, not correct on first build: races, gestures and layout
+occlusion still need hands-on use (§7).
 
 ## 2. Philosophy
 
@@ -131,8 +130,8 @@ STAGE 9  Release         Version bump, tag, CI artifacts, notes, evidence
 GATES (cross-cutting): pre-push sweep · CI gate · release CI · integrity chain
 ```
 
-Stages 4, 5 and 7 are **swarm/harness rounds**; stages 6, 6b, 8 and 9 are
-**solo** (stateful, irreversible, credential-adjacent).
+Stages 4, 5 and 7 are **swarm/harness rounds**; 6, 6b, 8, 9 are **solo**
+(stateful, irreversible, credential-adjacent).
 
 ## 5. Stage Specifications
 
@@ -223,11 +222,11 @@ presentational changes do not.
 Main context, no subagents. Deployment, signing, CI guards, packaging, brand
 assets, README, license. Product changes go through an amendment and re-freeze.
 Run a hosted-runner CI smoke now, not only at Stage 9: it catches runner drift
-(deprecated runner setup actions) and generated ignore files hiding wrappers
-(`gradlew`, `gradle-wrapper.jar`). Release signing: keystore generator (PKCS12,
-RSA, random password; gitignored; CI secrets restore), release build with
-`SHA256SUMS`, idempotent release creation. This is a release candidate; Stage
-9 is the public release.
+(deprecated runner setup actions) and generated ignore files hiding build
+wrappers (`gradlew`, `gradle-wrapper.jar`). Release signing: keystore
+generator (PKCS12, RSA, random password; gitignored; CI secrets restore),
+build with `SHA256SUMS`, idempotent release. This is a release candidate;
+Stage 9 is public release.
 
 ### Stage 6b, Tooling Bind (Device-Test Harness)
 
@@ -245,14 +244,13 @@ one-file staging, never wipe user data).
 
 ### Stage 7, Target Test (Black-Box Acceptance)
 
-Install the build on a device or browser and walk every acceptance criterion
-black-box through system UI, not in-app test hooks. Evidence bundle: numbered
-screenshots per flow, `TEST_NOTES.md` flow-to-result table, raw outputs the app
-produced (byte-verified). A physical-device confirmation is a tracked
-screenshot or `adb` artifact, never prose. Coverage: `scripts/ac-runner.py
-manifest`, `coverage` and `run` map every AC to a flow or declared manual/waived
-outcome and verify each flow's `index.json`. Separate app defects from harness
-artifacts before the fix loop.
+Install the build on a device or browser and walk every criterion black-box
+through system UI, not in-app test hooks. Evidence bundle: numbered screenshots
+per flow, `TEST_NOTES.md` flow-to-result table, raw outputs the app produced
+(byte-verified). A physical-device confirmation is a tracked screenshot or
+`adb` artifact, never prose. Coverage: `scripts/ac-runner.py manifest`,
+`coverage` and `run` map every AC to a flow or manual/waived outcome and verify
+`index.json`; separate app defects from harness artifacts before the fix loop.
 
 ### Stage 8, Fix Loop
 
@@ -446,11 +444,9 @@ lines skip with a warning; missing/unreadable log exits 2. Flags live in
 - **Physical-device breadth is open.** One emulator AVD covered most beta
   runs; Monofile/CubbiFile used one physical TECNO KL6. Broader device
   coverage (touch feel, timing, multi-device) remains open.
-- **Auto-accept is the weakest load-bearing claim.** The gate matrix makes
-  coverage explicit, but applying it remains a judgment call.
+- **Auto-accept is the weakest load-bearing claim.** The gate matrix makes coverage explicit; applying it remains judgment.
 - **Security axis exercised, not independently validated.** Beta runs used it
-  and caught real issues; independent repetition is still owed before
-  security-critical work (§15).
+  and caught real issues; independent repetition is owed before security-critical work (§15).
 - **Track record stays same-author/participant.** Two participant beta runs
   exercised parallel builds (8+5 and 10 workers, zero scope violations), the
   security lens and a 39-file device corpus; parallel-lane field exercise is
@@ -471,15 +467,15 @@ lines skip with a warning; missing/unreadable log exits 2. Flags live in
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method:
-- Releases: `v0.6.0` through `v0.18.0` (GitHub releases with skill zip and
+- Releases: `v0.6.0` through `v0.19.0` (GitHub releases with skill zip and
   test-evidence zip). Per-version history: `CHANGELOG.md`.
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.18.0` (no `v0.5.0` tag; skill
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.19.0` (no `v0.5.0` tag; skill
   v0.5.0 shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
   `ac-runner.py`, `scope-check.py`, `tam-time.py`, `beta-report.py`,
   `final-report.py`, `verify-spec-outputs.sh`; run each selftest.
-- Process: swarm rounds, fix loops, gated commits. Not metered. CI runs the
-  full local sweep including live smoke fixtures.
+- Process: swarm rounds, fix loops, gated commits. Not metered. CI runs the full
+  local sweep including live smoke fixtures.
 
 This is self-application, not independent validation.
 
@@ -503,16 +499,15 @@ hash, CI run ID, release URL, or bundled evidence file.
 
 ## 15. When Not To Use This Method
 
-- **Discovery dominates.** Requirements moving weekly; spike first and fold
+- **Discovery dominates.** Requirements move weekly; spike first, fold
   learnings into a spec.
 - **An adversary is present.** Security-critical work needs independent
   sustained security practice; TAM does not yet carry that weight.
-- **The spec cannot be linearized.** Real-time or heavy-concurrency systems
-  where prose cannot pin behavior; gates cannot verify fiction.
+- **The spec cannot be linearized.** Real-time/heavy-concurrency systems where
+  prose cannot pin behavior; gates cannot verify fiction.
 - **Multiple humans share the build.** TAM assumes one Author owning
   sequencing and gates; teams need shared logs beyond this scope.
-- **External compliance owns the lifecycle.** Borrow the gates, not the
-  pipeline.
+- **External compliance owns the lifecycle.** Borrow the gates, not the pipeline.
 
 ---
 

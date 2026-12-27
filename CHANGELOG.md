@@ -19,6 +19,11 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-27
+
+### Changed
+- Release-findings hardening (D312-D320, v0.19.0): live docs now keep 5-line headroom under caps (README 174, Method 515, POSITIONING 24, quickstart 65, SKILL 244); spec Artifact row reduced to one identity line pinned by prompt_sync; traceability reports and caps manual rule share at 45% (currently 41.8%); final-report adds phase/gate metering totals plus metered/partial/not metered status with expanded selftests; F5 external adoption gaps remain honest unchanged open loops.
+
 ## [0.18.0] - 2026-12-27
 
 ### Changed
@@ -906,7 +911,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.15.0...v0.16.0

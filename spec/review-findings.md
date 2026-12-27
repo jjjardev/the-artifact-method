@@ -486,3 +486,24 @@ Status: pass-1 findings dispositioned as addressed; revision 26 remains REVIEW p
 ### Pass 2 (same reviewer session, revision 26)
 
 Dispositions: B1, M2, m1, m2, n1, n2 addressed; M1 partially (G-5 citation missing). Pass-2 finding N1 fixed in D311: G-5 cites D306/D310/D311 and G-5/3.94/3.144 trimmed so spec stays 102,395 bytes <=102400; no blockers or majors remain. Revision 26 FROZEN with 0 OPEN.
+
+## 2026-12-27: v0.19.0 release-findings hardening (cold pass 1, revision 27 REVIEW)
+
+| id | severity | finding/resolution |
+|---|---|---|
+| R27-01 | blocker | HANDOFF dropped v0.18 GitHub metadata receipt and old handoff not archived; restored metadata receipt line and added handoffs/HANDOFF-2026-12-27-v0.18.0.md. (D319) |
+| R27-02 | major | 3.144 compression dropped Run summary content requirements; restored active Run summary sentence. (D319) |
+| R27-03 | minor | v0.19 rules archive count/intro/headings off; added pre-change 3.100/3.103 texts (24 entries), normalized headings/markers and intro. (D319) |
+| R27-04 | minor | 3.94 archive range stale to v0.18 and omitted D316; updated to v0.10.0-v0.19.0 and D316. (D319) |
+| R27-05 | minor | 3.135/3.142/3.148 pointed at historical Freeze Gate 3.154; repointed to current 3.161. (D319) |
+| R27-06 | minor | 3.159 claimed wall totals not implemented; corrected to entries, tokens/requests totals, metered entries. (D319) |
+| R27-07 | minor | final-report selftest lacked metered status and one-log edge; selftest now 29 checks, status requires both logs for metered and marks one-log metered partial. (D319) |
+| R27-08 | major | Artifact identity row not mechanically pinned; prompt_sync_check now asserts exact one-line Artifact row and AC-248/mapping updated. (D319) |
+| R27-09 | minor | 10 dropped manual markers included rules without direct ACs; restored (manual) on 3.73/3.96/3.99; share 77/184 = 41.8% <=45%. (D319) |
+| R27-10 | minor | Method Stage 6 dropped required CI drift phrases; restored "deprecated runner setup actions" and "generated ignore files hiding build wrappers" and pinned them in prompt_sync at 515 lines. (D319) |
+
+Status: pass-1 findings dispositioned as addressed; revision 27 remains REVIEW pending pass 2 from the same reviewer session.
+
+### Pass 2 (same reviewer session, revision 27)
+
+Dispositions: R27-01..R27-10 addressed. Pass-2 findings P2-1 (stale HANDOFF receipts) and P2-2 (archived v0.18 handoff altered) fixed in D320: HANDOFF updated to 77/184 manual = 41.8%, prompt sync 241, final-report 29 checks, D312-D319; archived handoff restored verbatim from release commit 485dd51 (tag object 361e56d). No blocker or major remains; revision 27 FROZEN with 0 OPEN.

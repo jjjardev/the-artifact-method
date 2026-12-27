@@ -23,6 +23,12 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Done
 
+- **Release-findings hardening** (0.19.0). Closed F1-F4 with durable guards:
+  doc headroom enforcement, identity-only spec header row, 45% manual-rule
+  share tracking, and final-report metering totals/status; F5 external adoption
+  gaps remain honest open loops.
+
+
 - **Software factory pipeline branding + docs trim** (0.18.0). TAM is
   documented as a spec-driven software factory pipeline across SKILL, README,
   POSITIONING, Method, CONTRIBUTING, STRUCTURE, skills.sh.json and GitHub
