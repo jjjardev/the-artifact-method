@@ -13,5 +13,7 @@
 - Open items: `<OPEN decisions, blocked work>`
 - Next brief: `<the exact next prompt, pointer-length>`
 - Environment facts: `<device/browser serial, tool versions, build dir>`
+- Context estimate: `<live-context tokens or % of window>`
+- Reset marker: `<date/time + reason + handoff path>`
 - Open loops: `<what is not tested, not metered, not secured>`
 - Last updated: `<YYYY-MM-DD HH:MM>` by `<agent/human>`

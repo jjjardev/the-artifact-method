@@ -1476,6 +1476,121 @@
       "ac": "AC-295",
       "kind": "manual",
       "reason": "process: spec records coherence concern areas 8 applicable 2 N/A"
+    },
+    {
+      "ac": "AC-296",
+      "kind": "manual",
+      "reason": "process: verifier warns over 102400 bytes or 300 ACs"
+    },
+    {
+      "ac": "AC-297",
+      "kind": "manual",
+      "reason": "process: repo spec <=102400 bytes with D286/D287 waiver for 318 ACs"
+    },
+    {
+      "ac": "AC-298",
+      "kind": "manual",
+      "reason": "process: section 6 lists D284-D287 with decisions pointer"
+    },
+    {
+      "ac": "AC-299",
+      "kind": "manual",
+      "reason": "process: stable spec title"
+    },
+    {
+      "ac": "AC-300",
+      "kind": "manual",
+      "reason": "process: compound lint suppresses inherited, warns/fails new/changed"
+    },
+    {
+      "ac": "AC-301",
+      "kind": "manual",
+      "reason": "process: repo spec zero compound warnings"
+    },
+    {
+      "ac": "AC-302",
+      "kind": "manual",
+      "reason": "process: tam-time accepts tokens/requests flags and logs fields"
+    },
+    {
+      "ac": "AC-303",
+      "kind": "manual",
+      "reason": "process: tam-time report aggregates tokens_total/requests_total/metered_entries"
+    },
+    {
+      "ac": "AC-304",
+      "kind": "manual",
+      "reason": "process: omitted metering remains unmetered/not metered"
+    },
+    {
+      "ac": "AC-305",
+      "kind": "manual",
+      "reason": "process: tam-time selftest covers token/request fields and aggregation"
+    },
+    {
+      "ac": "AC-306",
+      "kind": "manual",
+      "reason": "process: context-fitting states min(220k, 50% window) violation"
+    },
+    {
+      "ac": "AC-307",
+      "kind": "manual",
+      "reason": "process: SKILL states min(220k token, 50% window) reset bound"
+    },
+    {
+      "ac": "AC-308",
+      "kind": "manual",
+      "reason": "process: AGENTS template states min(220k token, 50% window) reset bound"
+    },
+    {
+      "ac": "AC-309",
+      "kind": "manual",
+      "reason": "process: HANDOFF template includes context estimate and reset marker"
+    },
+    {
+      "ac": "AC-310",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check pins min(220k token, 50% window) rule"
+    },
+    {
+      "ac": "AC-311",
+      "kind": "manual",
+      "reason": "process: CHANGELOG carries 0.15.0 entry only"
+    },
+    {
+      "ac": "AC-312",
+      "kind": "manual",
+      "reason": "process: every live stamp reads 0.15.0"
+    },
+    {
+      "ac": "AC-313",
+      "kind": "manual",
+      "reason": "process: review-findings records revision-23 dispositions"
+    },
+    {
+      "ac": "AC-314",
+      "kind": "manual",
+      "reason": "process: spec.md FROZEN revision 23 with 0 OPEN"
+    },
+    {
+      "ac": "AC-315",
+      "kind": "manual",
+      "reason": "process: both spec gates PASS"
+    },
+    {
+      "ac": "AC-316",
+      "kind": "manual",
+      "reason": "process: HANDOFF records v0.14.0 baseline pin receipt"
+    },
+    {
+      "ac": "AC-317",
+      "kind": "manual",
+      "reason": "process: spec records v0.15 concern areas 8 applicable 2 N/A"
+    },
+    {
+      "ac": "AC-318",
+      "kind": "manual",
+      "reason": "process: Method 13 and ROADMAP record F5 external adoption open loops"
     }
   ]
 }

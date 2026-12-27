@@ -29,3 +29,12 @@ Write the verified state to files first (what is known to pass, the exact
 failing command, the hypotheses ruled out), then reset into a clean context
 that reads those files. A reset without a written state loses the work; a
 written state makes the next context cheaper than this one.
+
+## 3. Context budget (hard reset, D283)
+
+Effective live-context bound is **min(220k tokens, 50% of the host context
+window)**. Exceeding either bound is a process violation, not a margin.
+Before reset, write the verified state to `HANDOFF.md` including the current
+context estimate and a reset marker, then continue in a fresh context that
+reads those files. Small-context hosts reset at 50% of their window; large
+hosts reset at 220k tokens.

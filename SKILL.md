@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.14.0
+  version: 0.15.0
   author: jjjardev
 ---
 
@@ -68,7 +68,9 @@ recurrence or a remaining major; beyond three needs a recorded Oracle
 extension. Preload the reviewer with the briefing pack in
 `references/scribe-protocol.md`; later passes get diff-only in the same
 session. Read `HANDOFF.md` at session start, verify its contract hash, and
-write it at gates and before reset (`assets/HANDOFF.template.md`). Chat
+write it at gates and before reset (`assets/HANDOFF.template.md`). Context
+budget: reset at min(220k tokens, 50% of host window); exceeding either is a
+process violation — record the context estimate and reset marker first. Chat
 edition: `assets/stage-0-1-chat.prompt.md`.
 
 ## Laws

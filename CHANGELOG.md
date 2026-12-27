@@ -19,6 +19,12 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-27
+
+### Changed
+- Final hardening (D278-D287, v0.15.0): added pruning rule (102,400-byte budget, 300-AC target with recorded waiver, §6 index window, verifier warning), stable spec title, compound-AC baseline suppression, optional `tam-time.py` token/request metering flags and report aggregates, hard operator context budget min(220k tokens, 50% window) across context-fitting/SKILL/AGENTS/HANDOFF/prompt sync, and honest external-adoption open loops.
+
+
 ## [0.14.0] - 2026-12-27
 
 ### Changed
@@ -885,7 +891,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.11.0...v0.12.0

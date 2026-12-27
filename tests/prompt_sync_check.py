@@ -194,6 +194,13 @@ check("Host and device hygiene" in read("references/target-bridge.md")
       "Stage 6b host/device hygiene checklist present")
 check("not metered" in skill and "not metered" in method,
       "not metered stays a first-class metering value in SKILL and Method")
+_cf = read("references/context-fitting.md")
+_ag = read("assets/AGENTS.template.md")
+_ht = read("assets/HANDOFF.template.md")
+check("220k tokens" in _cf and "50%" in _cf and "220k tokens" in skill
+      and "50%" in skill and "220k tokens" in _ag and "50%" in _ag
+      and "Context estimate" in _ht and "Reset marker" in _ht,
+      "min(220k token, 50% window) context budget and HANDOFF fields pinned")
 check("--strict-new-ac" in scribe and "Standard" in read("references/lanes.md")
       and "Full" in read("references/lanes.md"),
       "speed-tier mechanics documented in protocol and lanes")

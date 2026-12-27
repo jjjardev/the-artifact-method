@@ -7,6 +7,8 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Now
 
+- **External adoption gaps.** No third-party run, parallel pilot unrun, 0 stars, no revenue; recorded honestly as open loops, not fabricated.
+
 - **One independent end-to-end case study with an evidence chain.**
   Participant kit (protocol, metering, outreach) landed in
   `docs/independent-case-study.md` (0.7.0); recruitment is the remaining step.

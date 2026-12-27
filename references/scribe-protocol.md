@@ -100,7 +100,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.14.0,
+  counter, decision count, completeness at draft time, skill version 0.15.0,
   author = the Oracle's handle. Keep every acceptance criterion a single
   checkable claim; the verifier warns outside inline code on word-boundary
   `and`/`plus` tokens and on semicolons, so split compounds before review.

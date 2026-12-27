@@ -384,3 +384,26 @@ Prior C1, C3-C5, M1 addressed; C2/C6 partial and N1 minor fixed in D276:
 - C2: exact redact_argv arrays and parser divergence stated for clear/in.
 - C6: AC-259 expanded to `.uitap/`/`.webtap/`/custom gitignored runtime + external evidence and mapping updated.
 No blocker or major remains; D38 loop closed. Revision 22 FROZEN with 0 OPEN (D273).
+
+## 2026-12-27: v0.15.0 final hardening amendment (cold pass revision 23, REVIEW)
+
+| id | severity | finding/resolution |
+|---|---|---|
+| B1 | blocker | 0.15 version conflict: fixed by marking 3.126/AC-290 historical at v0.14.0 and repointing chains to 3.134/AC-312 (D286). |
+| B2 | blocker | §6 window mismatch: rebuilt §6 to D284-D286 with decisions.md pointer; AC-298 updated (D286). |
+| B3 | blocker | 318 ACs >300 cap and 102KB tight: added D286 one-release AC-count waiver, budget 102400 bytes, spec pruned to 102309 bytes, AC-296/297 updated. |
+| M1 | major | tam-time token/request schema/flags/report aggregation defined in §2/3.106/3.115/3.132 and AC-302..305. |
+| M2 | minor | context bound effective min(220k, 50% window) process violation + Handoff model fields (3.133, §2, D283). |
+| M3 | minor | F5 honesty owned by Method §13/ROADMAP with AC-318. |
+| M4 | nit | Artifact row includes v0.15; §0 historical range ends D277. |
+
+Status: revision 23 REVIEW pending pass 2 from same reviewer session.
+
+### Pass 2 (same reviewer session, revision 23)
+B1/B2/M1-M4 addressed; B3 partial (count/window/waiver wording) and N1-N3 minor fixed in D287:
+- B3: waiver covers 318 ACs (D286 count 317 was pre-AC-318), §6 D284-D287, 3.129 incorporates waiver; spec <=102400 bytes.
+- M1: 3.106 includes optional --tokens/--requests and optional fields.
+- N1: §2 adds v0.15 hardening concern-area table; 3.135 remains freeze gate.
+- N2: AC-311 CHANGELOG-only; AC-318 owns Method §13/ROADMAP honesty loops; mapping updated.
+- N3: AC-307/308/310 require min(220k token, 50% window).
+No blocker or major remains; revision 23 FROZEN 0 OPEN.

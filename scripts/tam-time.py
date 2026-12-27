@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tam-time.py: append per-gate elapsed time without logging command arguments.
 
-Usage: tam-time.py LOG --gate-id ID -- CMD...
+Usage: tam-time.py LOG --gate-id ID [--tokens N] [--requests N] -- CMD...
        tam-time.py report LOG [--json]
        tam-time.py selftest
 
@@ -29,16 +29,41 @@ def parse_cli(argv):
     log_path = argv[0]
     i = 1
     gate = None
-    if argv[i] == "--gate-id":
-        if i + 1 >= len(argv):
-            raise ValueError("--gate-id needs a value")
-        gate = argv[i + 1]
-        i += 2
-    elif argv[i].startswith("--gate-id="):
-        gate = argv[i].split("=", 1)[1]
-        i += 1
-    else:
-        raise ValueError("missing --gate-id")
+    tokens = None
+    requests = None
+    while i < len(argv) and argv[i] != "--":
+        tok = argv[i]
+        if tok.startswith("--gate-id=") or tok == "--gate-id":
+            if tok == "--gate-id":
+                if i + 1 >= len(argv):
+                    raise ValueError("--gate-id needs a value")
+                gate = argv[i + 1]
+                i += 2
+            else:
+                gate = tok.split("=", 1)[1]
+                i += 1
+        elif tok.startswith("--tokens=") or tok == "--tokens":
+            val = argv[i + 1] if tok == "--tokens" and i + 1 < len(argv) else (
+                tok.split("=", 1)[1] if "=" in tok else None)
+            try:
+                tokens = int(val)
+            except (TypeError, ValueError):
+                raise ValueError("--tokens needs a non-negative integer")
+            if tokens < 0:
+                raise ValueError("--tokens needs a non-negative integer")
+            i += 2 if tok == "--tokens" else 1
+        elif tok.startswith("--requests=") or tok == "--requests":
+            val = argv[i + 1] if tok == "--requests" and i + 1 < len(argv) else (
+                tok.split("=", 1)[1] if "=" in tok else None)
+            try:
+                requests = int(val)
+            except (TypeError, ValueError):
+                raise ValueError("--requests needs a non-negative integer")
+            if requests < 0:
+                raise ValueError("--requests needs a non-negative integer")
+            i += 2 if tok == "--requests" else 1
+        else:
+            raise ValueError(f"unknown option {tok}")
     if not gate or not GATE_ID_RE.match(gate):
         raise ValueError("invalid gate id")
     if i >= len(argv) or argv[i] != "--":
@@ -46,13 +71,14 @@ def parse_cli(argv):
     cmd = argv[i + 1:]
     if not cmd:
         raise ValueError("missing command after --")
-    return log_path, gate, cmd
+    return log_path, gate, cmd, tokens, requests
 
 
 def summarize(lines):
     by_gate = {}
     skipped = 0
     entries = 0
+    metered = False
     for raw in lines:
         line = raw.strip()
         if not line:
@@ -71,21 +97,29 @@ def summarize(lines):
                 raise ValueError
             if not isinstance(code, int) or isinstance(code, bool):
                 raise ValueError
+            for _k in ("tokens", "requests"):
+                if _k in obj and (not isinstance(obj[_k], int) or isinstance(obj[_k], bool) or obj[_k] < 0):
+                    raise ValueError
         except (ValueError, KeyError, TypeError, json.JSONDecodeError):
             skipped += 1
             continue
         entries += 1
-        by_gate.setdefault(gate, []).append((float(elapsed), code))
+        metered = "tokens" in obj or "requests" in obj
+        by_gate.setdefault(gate, []).append((float(elapsed), code, obj.get("tokens"), obj.get("requests"), metered))
     gates = []
     for gate in sorted(by_gate):
-        vals = sorted(v for v, _ in by_gate[gate])
+        rows = by_gate[gate]
+        vals = sorted(v for v, _c, _t, _r, _m in rows)
         n = len(vals)
         p95_idx = min(n - 1, max(0, math.ceil(0.95 * n) - 1))
-        passes = sum(1 for _, c in by_gate[gate] if c == 0)
+        passes = sum(1 for _v, c, _t, _r, _m in rows if c == 0)
         gates.append({"gate": gate, "count": n,
                       "min_s": vals[0], "median_s": round(statistics.median(vals), 4),
                       "p95_s": vals[p95_idx], "max_s": vals[-1],
-                      "pass_rate": round(passes / n, 4)})
+                      "pass_rate": round(passes / n, 4),
+                      "tokens_total": sum(t or 0 for _v, _c, t, _r, _m in rows),
+                      "requests_total": sum(r or 0 for _v, _c, _t, r, _m in rows),
+                      "metered_entries": sum(1 for _v, _c, _t, _r, m in rows if m)})
     return entries, skipped, gates
 
 
@@ -134,7 +168,7 @@ def main(argv=None):
             return 2
         return report(rest[0], as_json)
     try:
-        log_path, gate, cmd = parse_cli(argv)
+        log_path, gate, cmd, tokens, requests = parse_cli(argv)
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -149,8 +183,13 @@ def main(argv=None):
     try:
         parent = os.path.dirname(os.path.abspath(log_path))
         os.makedirs(parent, exist_ok=True)
+        rec = {"gate": gate, "elapsed_s": elapsed, "exit": code}
+        if tokens is not None:
+            rec["tokens"] = tokens
+        if requests is not None:
+            rec["requests"] = requests
         with open(log_path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"gate": gate, "elapsed_s": elapsed, "exit": code}) + "\n")
+            fh.write(json.dumps(rec) + "\n")
     except OSError as exc:
         print(f"ERROR: cannot write timing log: {exc}", file=sys.stderr)
         return 2
@@ -244,6 +283,24 @@ def selftest():
                                capture_output=True, text=True, check=False)
         check(rep_m.returncode == 2 and rep_u.returncode == 2,
               "report missing/unreadable log exits 2")
+        _mtlog = os.path.join(td, "meter.log")
+        _m = subprocess.run([sys.executable, script, _mtlog, "--gate-id", "m",
+                             "--tokens", "120", "--requests", "3", "--",
+                             sys.executable, "-c", "pass"],
+                            capture_output=True, text=True, check=False)
+        _ml = json.loads(open(_mtlog, encoding="utf-8").read().splitlines()[0])
+        _mrep = subprocess.run([sys.executable, script, "report", _mtlog, "--json"],
+                               capture_output=True, text=True, check=False)
+        _mj = json.loads(_mrep.stdout) if _mrep.returncode == 0 else {}
+        _mg = (_mj.get("gates") or [{}])[0]
+        _mbad = subprocess.run([sys.executable, script, _mtlog, "--gate-id", "m",
+                                "--tokens", "-1", "--", sys.executable, "-c", "pass"],
+                               capture_output=True, text=True, check=False)
+        check(_m.returncode == 0 and _ml.get("tokens") == 120
+              and _ml.get("requests") == 3 and _mg.get("tokens_total") == 120
+              and _mg.get("requests_total") == 3 and _mg.get("metered_entries") == 1
+              and _mbad.returncode == 2,
+              "tokens/requests flags logged, aggregated, rejected when invalid")
         badnum = os.path.join(td, "badnum.log")
         with open(badnum, "w", encoding="utf-8") as fh:
             fh.write('{"gate":"g","elapsed_s":NaN,"exit":0}\n')

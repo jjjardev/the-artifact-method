@@ -255,11 +255,11 @@ with tempfile.TemporaryDirectory() as td:
     _bbase = Path(td) / "baseline-spec.md"
     _bbase.write_text(_sspec, encoding="utf-8")
     _sp1 = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
-    _sok1 = _sp1.returncode == 0 and "WARN" in _sp1.stdout and "compound" in _sp1.stdout
+    _sok1 = _sp1.returncode == 0 and "compound" not in _sp1.stdout
     _write_trio(_sdir, _sspec.replace("Works offline and stays fast.",
                                       "Works   offline and\tstays fast."))
     _spws = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
-    _sok2 = _spws.returncode == 0 and "WARN" in _spws.stdout
+    _sok2 = _spws.returncode == 0 and "compound" not in _spws.stdout
     _write_trio(_sdir, _sspec.replace("stays fast.", "stays faster."))
     _spchg = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
     _sok3 = _spchg.returncode == 1 and "new/changed" in _spchg.stdout
@@ -283,7 +283,7 @@ with tempfile.TemporaryDirectory() as td:
     _sgit1 = subprocess.run(
         ["bash", os.path.abspath(script), str(_gdir), "--strict-new-ac"],
         capture_output=True, text=True)
-    _sok6 = _sgit1.returncode == 0 and "WARN" in _sgit1.stdout
+    _sok6 = _sgit1.returncode == 0 and "compound" not in _sgit1.stdout
     _write_trio(_gdir, _sspec.replace("stays fast.", "stays faster."))
     _sgit2 = subprocess.run(
         ["bash", os.path.abspath(script), str(_gdir), "--strict-new-ac"],
@@ -405,30 +405,29 @@ def _ac_map(text):
 strict_new = len(sys.argv) > 4 and sys.argv[4] == "1"
 baseline_spec = sys.argv[5] if len(sys.argv) > 5 else ""
 baseline_ac = {}
-if strict_new:
-    _btext = None
-    if baseline_spec:
-        try:
-            _btext = Path(baseline_spec).read_text(encoding="utf-8-sig")
-        except OSError:
-            _btext = None
-    else:
-        try:
-            _top = subprocess.run(
-                ["git", "-C", str(d.resolve()), "rev-parse", "--show-toplevel"],
+_btext = None
+if baseline_spec:
+    try:
+        _btext = Path(baseline_spec).read_text(encoding="utf-8-sig")
+    except OSError:
+        _btext = None
+else:
+    try:
+        _top = subprocess.run(
+            ["git", "-C", str(d.resolve()), "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True)
+        if _top.returncode == 0:
+            _root = Path(_top.stdout.strip())
+            _rel = os.path.relpath(spec_p.resolve(), _root).replace("\\", "/")
+            _show = subprocess.run(
+                ["git", "-C", str(_root), "show", f"HEAD:{_rel}"],
                 capture_output=True, text=True)
-            if _top.returncode == 0:
-                _root = Path(_top.stdout.strip())
-                _rel = os.path.relpath(spec_p.resolve(), _root).replace("\\", "/")
-                _show = subprocess.run(
-                    ["git", "-C", str(_root), "show", f"HEAD:{_rel}"],
-                    capture_output=True, text=True)
-                if _show.returncode == 0:
-                    _btext = _show.stdout
-        except OSError:
-            _btext = None
-    if _btext:
-        baseline_ac = _ac_map(_btext)
+            if _show.returncode == 0:
+                _btext = _show.stdout
+    except OSError:
+        _btext = None
+if _btext:
+    baseline_ac = _ac_map(_btext)
 
 
 print(f"verify-outputs: {d}")
@@ -573,14 +572,19 @@ else:
         if ";" in _plain:
             _hits.append(";")
         if _hits:
-            warnings.append(
-                f"2.4 {_ac['id']} looks compound ({', '.join(_hits)}); split to one checkable claim")
-            if strict_new:
-                _body = " ".join(_ac["text"].split())
-                if baseline_ac.get(_ac["id"]) != _body:
+            _body = " ".join(_ac["text"].split())
+            _inherited = baseline_ac.get(_ac["id"]) == _body
+            if not _inherited:
+                warnings.append(
+                    f"2.4 {_ac['id']} looks compound ({', '.join(_hits)}); split to one checkable claim")
+                if strict_new:
                     errors.append(
                         f"2.4 {_ac['id']} compound acceptance criterion is new/changed; "
                         "split to one checkable claim before cold review")
+    if len(spec_text.encode("utf-8")) > 102400:
+        warnings.append("2.6 spec.md exceeds 102400-byte pruning budget; prune before freeze")
+    if len(ac_list) > 300:
+        warnings.append(f"2.6 spec.md has {len(ac_list)} ACs over 300-AC pruning target; prune or record waiver")
     # Contract: flow selector labels must exist in the active spec or opt out (D223).
     _flow_dir = d / "flows"
     if _flow_dir.is_dir():

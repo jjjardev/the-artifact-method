@@ -56,9 +56,11 @@ record any promotion reason here and in `HANDOFF.md`).
   `<SKILL_DIR>/references/whats-next.md`; invoking the skill with no prompt
   gives a concise TAM primer and the current next step and exact brief.
 - Pick the context state on purpose: cold for review and spec checks, grounded
-  for implementation. After three failed fixes, growing workarounds, or
-  rationalizing a failing case, write the verified state to files and reset
-  instead of pushing on (`<SKILL_DIR>/references/context-fitting.md`).
+  for implementation. Context budget: reset at min(220k tokens, 50% of host
+  window); exceeding either is a process violation; record context estimate
+  and reset marker in HANDOFF before reset. After three failed fixes, growing
+  workarounds, or rationalizing a failing case, write the verified state to
+  files and reset instead of pushing on (`<SKILL_DIR>/references/context-fitting.md`).
 - Before cold review, run `verify-spec-outputs.sh spec --strict-new-ac` and
   `spec-diff.py spec` from `<SKILL_DIR>/scripts/`. Before announcing a freeze,
   run both `verify-spec-outputs.sh spec` and `spec-diff.py spec` and do not

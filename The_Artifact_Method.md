@@ -1,7 +1,7 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.14.0
+**Version:** 0.15.0
 **Date:** 2026-12-27
 **Practice:** used on jjjardev's projects; separate-project public case studies
 (Monofile, `docs/case-study-monofile.md`; CubbiFile,
@@ -434,11 +434,13 @@ and tokens. No counterfactual (no-method baseline) exists; these are API
 marginal costs excluding human time, hardware, and infrastructure.
 
 For per-gate timing, use `scripts/tam-time.py`: it appends `{gate, elapsed_s,
-exit}` JSON lines without command arguments, streams child output, propagates
-the exit code, and is selftested. `tam-time.py report LOG [--json]` aggregates
-per-gate count/min/median/p95/max/pass_rate with schema `tam-time-report/1`;
-malformed lines are skipped with a warning; missing/unreadable log exits 2.
-Flags and grammar live in `--help`.
+exit}` JSON lines (plus optional non-negative `tokens`/`requests` keys when
+`--tokens N --requests N` are supplied; omitted = unmetered/`not metered`)
+without command arguments, streams child output, propagates the exit code, and
+is selftested. `tam-time.py report LOG [--json]` aggregates per-gate
+count/min/median/p95/max/pass_rate/tokens_total/requests_total/metered_entries
+with schema `tam-time-report/1`; malformed lines are skipped with a warning;
+missing/unreadable log exits 2. Flags and grammar live in `--help`.
 
 ## 12. The Reusable Kit (copy to every new project)
 
@@ -494,6 +496,8 @@ Flags and grammar live in `--help`.
   baseline.
 - **Platform scope is Android plus web at driver level.** iOS and other
   frameworks are untested.
+- **External adoption gaps remain.** No third-party run, unrun parallel
+  pilot, 0 stars, no revenue; none are fabricated or inferred.
 
 ## 14. Fact Ledger (Evidence Anchors)
 
@@ -502,9 +506,9 @@ header).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method:
-- Releases: `v0.6.0` through `v0.14.0` (GitHub releases with the skill zip and a
+- Releases: `v0.6.0` through `v0.15.0` (GitHub releases with the skill zip and a
   test-evidence zip). Per-version history: `CHANGELOG.md`.
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.14.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.15.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
   `ac-runner.py`, `scope-check.py`, `tam-time.py`, `verify-spec-outputs.sh`;
