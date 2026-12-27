@@ -76,7 +76,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -1158,6 +1158,75 @@ def selftest():
     finally:
         globals()["EVIDENCE_DIR"] = _orig_ev
 
+    # Contract: multi-file flow batch preflights all files, keeps evidence separate, aborts (D256/D264).
+    _orig_run = globals()["run_command"]
+    _orig_serial = globals()["resolve_serial"]
+    _orig_shot = globals()["screencap"]
+    _orig_adb = globals()["adb"]
+    _orig_ev2 = globals()["EVIDENCE_DIR"]
+    _calls = []
+    _fail_on = [999]
+
+    def _fake_run(a, _s, _l):
+        _calls.append(a.cmd)
+        return 1 if len(_calls) == _fail_on[0] else 0
+
+    try:
+        globals()["run_command"] = _fake_run
+        globals()["resolve_serial"] = lambda _s: "fake"
+        globals()["screencap"] = lambda _s, _p: _p
+        globals()["adb"] = lambda *a, **k: _NS(stdout="", stderr="", returncode=0)
+        with tempfile.TemporaryDirectory() as td:
+            globals()["EVIDENCE_DIR"] = os.path.join(td, "ev")
+            f1 = os.path.join(td, "f1.json")
+            f2 = os.path.join(td, "f2.json")
+            fbad = os.path.join(td, "bad.json")
+            open(f1, "w", encoding="utf-8").write('[{"cmd": "wait", "label": "X"}]')
+            open(f2, "w", encoding="utf-8").write('[{"cmd": "wait", "label": "Y"}]')
+            open(fbad, "w", encoding="utf-8").write('[{"cmd": "nope"}]')
+            fa = A()
+            fa.file = [f1, f2]
+            fa.verbose = False
+            fa.log = None
+            logp = os.path.join(td, "run.log")
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = cmd_flow(fa, None, Logger(logp))
+            evdir = os.path.join(td, "ev")
+            roots = sorted(d for d in os.listdir(evdir)
+                           if os.path.isdir(os.path.join(evdir, d))
+                           and not os.path.islink(os.path.join(evdir, d)))
+            check(rc == 0 and _calls == ["wait", "wait"] and len(roots) == 2,
+                  "multi-file flow runs files in one batch with unique evidence dirs")
+            check((os.path.join(td, "ev", "latest-flow")).__class__ and
+                  os.path.islink(os.path.join(td, "ev", "latest-flow"))
+                  and os.readlink(os.path.join(td, "ev", "latest-flow")) == roots[-1],
+                  "multi-file flow latest-flow points at final completed file")
+            check("f2.json" in open(logp, encoding="utf-8").read(),
+                  "multi-file flow log lines tagged by file")
+            _calls.clear()
+            fa.file = [f1, fbad]
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc_bad = cmd_flow(fa, None, Logger(None))
+            check(rc_bad == 2 and _calls == [],
+                  "multi-file flow preflights all files before executing any")
+            _calls.clear()
+            _fail_on[0] = 2
+            fa.file = [f1, f2]
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc_fail = cmd_flow(fa, None, Logger(None))
+            check(rc_fail == 1 and _calls == ["wait", "wait"],
+                  "multi-file flow aborts on first non-zero file")
+            _fail_on[0] = 999
+    finally:
+        globals()["run_command"] = _orig_run
+        globals()["resolve_serial"] = _orig_serial
+        globals()["screencap"] = _orig_shot
+        globals()["adb"] = _orig_adb
+        globals()["EVIDENCE_DIR"] = _orig_ev2
+
     # Clickable-ancestor climb must accept negative bounds on the ancestor
     neg_xml = (
         "<hierarchy><node index=\"0\" text=\"\" resource-id=\"p\" class=\"V\" "
@@ -1743,7 +1812,7 @@ def build_parser():
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    fl.add_argument("file", help="JSON file with a list of steps")
+    fl.add_argument("file", nargs="+", help="JSON file(s) with a list of steps")
 
     shl = new_sub("shell", help="run an adb shell command (staging, cleanup)")
     shl.add_argument("command", nargs=argparse.REMAINDER,
@@ -2732,161 +2801,184 @@ def _flow_fail(root, number, argv, reason, total, started, flow_file, serial, lo
 
 def cmd_flow(args, serial, log):
     parser = build_parser()
-    root = os.path.join(
-        EVIDENCE_DIR,
-        unique_dir(EVIDENCE_DIR, time.strftime("flow-%Y%m%d-%H%M%S")),
-    )
-    # Create the root up front: if the flow file itself is bad, the summary
-    # must still be writable and the printed evidence path must exist.
-    try:
-        os.makedirs(root, exist_ok=True)
-    except OSError as exc:
-        raise AdbError(f"cannot create evidence dir {root!r}: {exc}")
-    started = time.monotonic()
-    env = {"tool": f"uitap {VERSION}", "serial": serial or "default",
-           "device_model": None, "android": None, "sdk": None,
-           "app_package": None}
-    try:
-        steps = load_flow(args.file)
-    except AdbError as exc:
-        reason = redact_text(str(exc))
-        print(f"ERROR: {reason}", file=sys.stderr)
-        return _flow_fail(root, 1, [], reason, 1, started, args.file, serial, log,
-                          "flow FAILED (invalid flow file)",
-                          "flow FAILED (invalid flow file)", env=env)
-    # Pre-flight: validate EVERY step before executing any of them, so a
-    # typo in step 9 cannot run steps 1-8 (with side effects) first.
-    # Argparse's own error text is captured and discarded: it echoes raw
-    # step values, which must never reach stderr/logs unredacted.
-    parsed_steps = []
-    for number, step in enumerate(steps, 1):
-        argv = []
-        reason = None
-        step_args = None
-        _cap = io.StringIO()
+    files = [args.file] if isinstance(args.file, str) else list(args.file or [])
+    if not files:
+        print("ERROR: flow needs at least one JSON file", file=sys.stderr)
+        return 2
+
+    def _new_root():
+        root = os.path.join(
+            EVIDENCE_DIR,
+            unique_dir(EVIDENCE_DIR, time.strftime("flow-%Y%m%d-%H%M%S")),
+        )
         try:
-            argv = step_argv(step)
-            with contextlib.redirect_stderr(_cap):
-                step_args = parser.parse_args(argv)
+            os.makedirs(root, exist_ok=True)
+        except OSError as exc:
+            raise AdbError(f"cannot create evidence dir {root!r}: {exc}")
+        return root
+
+    def _base_env():
+        return {"tool": f"uitap {VERSION}", "serial": serial or "default",
+                "device_model": None, "android": None, "sdk": None,
+                "app_package": None}
+
+    # Contract: validate EVERY file and EVERY step before executing any flow (D256).
+    prepared = []
+    for flow_file in files:
+        started = time.monotonic()
+        env = _base_env()
+        try:
+            steps = load_flow(flow_file)
         except AdbError as exc:
             reason = redact_text(str(exc))
-        except SystemExit:
-            reason = _flow_argparse_reason(_cap.getvalue())
-        if reason is None and step_args is not None and step_args.cmd == "flow":
-            reason = "nested flow is not supported"
-        if reason is None:
+            print(f"ERROR: {reason}", file=sys.stderr)
+            return _flow_fail(_new_root(), 1, [], reason, 1, started, flow_file,
+                              serial, log, "flow FAILED (invalid flow file)",
+                              f"{os.path.basename(str(flow_file))}: flow FAILED (invalid flow file)",
+                              env=env)
+        parsed_steps = []
+        for number, step in enumerate(steps, 1):
+            argv = []
+            reason = None
+            step_args = None
+            _cap = io.StringIO()
             try:
-                validate_step_semantics(step_args)
+                argv = step_argv(step)
+                with contextlib.redirect_stderr(_cap):
+                    step_args = parser.parse_args(argv)
             except AdbError as exc:
                 reason = redact_text(str(exc))
-        if reason is not None:
-            shown = redact_argv(argv) if argv else (
-                "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
-                else type(step).__name__)
-            print(f"ERROR: step {number}: invalid step {shown}: {reason}", file=sys.stderr)
-            return _flow_fail(root, number, argv, reason, len(steps), started,
-                              args.file, serial, log,
-                              f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)",
-                              f"flow FAILED at step {number} (invalid step)", env=env)
-        parsed_steps.append((argv, step_args))
-    env["app_package"] = next(
-        (getattr(a, "package", None) for _, a in parsed_steps
-         if getattr(a, "package", None)), None)
+            except SystemExit:
+                reason = _flow_argparse_reason(_cap.getvalue())
+            if reason is None and step_args is not None and step_args.cmd == "flow":
+                reason = "nested flow is not supported"
+            if reason is None:
+                try:
+                    validate_step_semantics(step_args)
+                except AdbError as exc:
+                    reason = redact_text(str(exc))
+            if reason is not None:
+                shown = redact_argv(argv) if argv else (
+                    "keys=" + ",".join(sorted(str(k) for k in step)) if isinstance(step, dict)
+                    else type(step).__name__)
+                print(f"ERROR: step {number}: invalid step {shown}: {reason}", file=sys.stderr)
+                return _flow_fail(
+                    _new_root(), number, argv, reason, len(steps), started,
+                    flow_file, serial, log,
+                    f"flow FAILED at step {number} of {len(steps)} (0/1 run steps passed)",
+                    f"{os.path.basename(str(flow_file))}: flow FAILED at step {number} (invalid step)",
+                    env=env)
+            parsed_steps.append((argv, step_args))
+        app_pkg = next((getattr(a, "package", None) for _, a in parsed_steps
+                        if getattr(a, "package", None)), None)
+        prepared.append((flow_file, parsed_steps, app_pkg, len(steps)))
+
+    env_base = _base_env()
     try:
         serial = resolve_serial(serial)
-        env["serial"] = serial or "default"
+        env_base["serial"] = serial or "default"
         try:
-            env["device_model"] = (adb(serial, ["shell", "getprop", "ro.product.model"]) or "").strip() or None
-            env["android"] = (adb(serial, ["shell", "getprop", "ro.build.version.release"]) or "").strip() or None
-            env["sdk"] = (adb(serial, ["shell", "getprop", "ro.build.version.sdk"]) or "").strip() or None
+            env_base["device_model"] = (adb(serial, ["shell", "getprop", "ro.product.model"]) or "").strip() or None
+            env_base["android"] = (adb(serial, ["shell", "getprop", "ro.build.version.release"]) or "").strip() or None
+            env_base["sdk"] = (adb(serial, ["shell", "getprop", "ro.build.version.sdk"]) or "").strip() or None
         except Exception:
             pass
     except AdbError as exc:
         reason = redact_text(f"cannot resolve device: {exc}")
         print(f"ERROR: {reason}", file=sys.stderr)
-        return _flow_fail(root, 1, [], reason, len(steps), started, args.file,
-                          serial, log,
-                          f"flow FAILED at step 1 of {len(steps)} (0/1 run steps passed)",
-                          "flow FAILED (cannot resolve device)", env=env)
-    index = []
+        first_file, _steps, _pkg, first_total = prepared[0]
+        return _flow_fail(_new_root(), 1, [], reason, first_total, time.monotonic(),
+                          first_file, serial, log,
+                          f"flow FAILED at step 1 of {first_total} (0/1 run steps passed)",
+                          "flow FAILED (cannot resolve device)", env=env_base)
+
     rc_total = 0
-    for number, (argv, step_args) in enumerate(parsed_steps, 1):
-        step_dir = os.path.join(root, f"step-{number:02d}")
-        # Flow-level globals win over anything a step tries to set.
-        if getattr(step_args, "serial", None) and step_args.serial != getattr(args, "serial", None):
-            print(f"warning: step {number}: -s/--serial overridden by the flow-level serial",
-                  file=sys.stderr)
-        if getattr(step_args, "verbose", False) and not getattr(args, "verbose", False):
-            print(f"warning: step {number}: --verbose overridden by the flow-level value",
-                  file=sys.stderr)
-        if getattr(step_args, "log", None) and step_args.log != getattr(args, "log", None):
-            print(f"warning: step {number}: --log overridden by the flow-level value",
-                  file=sys.stderr)
-        step_args.verbose = args.verbose
-        step_args.log = args.log
-        if step_args.cmd == "shot":
-            os.makedirs(step_dir, exist_ok=True)
-            step_args.name = step_path(step_dir, step_args.name)
-        elif step_args.cmd == "wait-stable" and getattr(step_args, "save", None):
-            os.makedirs(step_dir, exist_ok=True)
-            step_args.save = step_path(step_dir, step_args.save)
-        step_start = time.monotonic()
-        rc = run_command(step_args, serial, log)
-        duration = time.monotonic() - step_start
-        try:
-            os.makedirs(step_dir, exist_ok=True)
-            screenshot_ok = False
-            if step_args.cmd != "shot":
-                try:
-                    screencap(serial, os.path.join(step_dir, "screenshot"))
-                    screenshot_ok = True
-                except AdbError as exc:
-                    print(f"warning: step {number} screenshot failed: {exc}",
-                          file=sys.stderr)
-                    log.write(f"step {number} screenshot failed")
-            receipt = {
-                "step": number,
-                "cmd": step_args.cmd,
-                "argv": redact_argv(argv),
-                "exit": rc,
-                "duration_s": round(duration, 2),
-                "serial": serial or "default",
-                "screenshot": screenshot_ok,
-                "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
-                "evidence": sorted(
-                    f for f in os.listdir(step_dir) if f != "receipt.json"
-                ),
+    for flow_file, parsed_steps, app_pkg, nsteps in prepared:
+        started = time.monotonic()
+        root = _new_root()
+        env = dict(env_base)
+        env["app_package"] = app_pkg
+        index = []
+        combined = 0
+        for number, (argv, step_args) in enumerate(parsed_steps, 1):
+            step_dir = os.path.join(root, f"step-{number:02d}")
+            if getattr(step_args, "serial", None) and step_args.serial != getattr(args, "serial", None):
+                print(f"warning: step {number}: -s/--serial overridden by the flow-level serial",
+                      file=sys.stderr)
+            if getattr(step_args, "verbose", False) and not getattr(args, "verbose", False):
+                print(f"warning: step {number}: --verbose overridden by the flow-level value",
+                      file=sys.stderr)
+            if getattr(step_args, "log", None) and step_args.log != getattr(args, "log", None):
+                print(f"warning: step {number}: --log overridden by the flow-level value",
+                      file=sys.stderr)
+            step_args.verbose = args.verbose
+            step_args.log = args.log
+            if step_args.cmd == "shot":
+                os.makedirs(step_dir, exist_ok=True)
+                step_args.name = step_path(step_dir, step_args.name)
+            elif step_args.cmd == "wait-stable" and getattr(step_args, "save", None):
+                os.makedirs(step_dir, exist_ok=True)
+                step_args.save = step_path(step_dir, step_args.save)
+            step_start = time.monotonic()
+            rc = run_command(step_args, serial, log)
+            duration = time.monotonic() - step_start
+            try:
+                os.makedirs(step_dir, exist_ok=True)
+                screenshot_ok = False
+                if step_args.cmd != "shot":
+                    try:
+                        screencap(serial, os.path.join(step_dir, "screenshot"))
+                        screenshot_ok = True
+                    except AdbError as exc:
+                        print(f"warning: step {number} screenshot failed: {exc}",
+                              file=sys.stderr)
+                        log.write(f"{os.path.basename(str(flow_file))}: step {number} screenshot failed")
+                receipt = {
+                    "step": number,
+                    "cmd": step_args.cmd,
+                    "argv": redact_argv(argv),
+                    "exit": rc,
+                    "duration_s": round(duration, 2),
+                    "serial": serial or "default",
+                    "screenshot": screenshot_ok,
+                    "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                    "evidence": sorted(
+                        f for f in os.listdir(step_dir) if f != "receipt.json"
+                    ),
+                }
+                with _private_open(os.path.join(step_dir, "receipt.json")) as fh:
+                    json.dump(receipt, fh, ensure_ascii=False, indent=2)
+            except OSError as exc:
+                print(f"warning: step evidence failed: {exc}", file=sys.stderr)
+            _entry = {
+                "step": number, "cmd": step_args.cmd, "argv": redact_argv(argv),
+                "exit": rc, "duration_s": round(duration, 2),
+                "dir": f"step-{number:02d}",
             }
-            with _private_open(os.path.join(step_dir, "receipt.json")) as fh:
-                json.dump(receipt, fh, ensure_ascii=False, indent=2)
+            if rc != 0:
+                _entry["error"] = getattr(step_args, "_flow_error", None) or f"exit {rc}"
+            index.append(_entry)
+            if rc != 0:
+                combined = rc
+                break
+        try:
+            write_flow_summary(root, index, nsteps,
+                               time.monotonic() - started, flow_file, serial, env=env)
         except OSError as exc:
-            print(f"warning: step evidence failed: {exc}", file=sys.stderr)
-        _entry = {
-            "step": number, "cmd": step_args.cmd, "argv": redact_argv(argv),
-            "exit": rc, "duration_s": round(duration, 2),
-            "dir": f"step-{number:02d}",
-        }
-        if rc != 0:
-            _entry["error"] = getattr(step_args, "_flow_error", None) or f"exit {rc}"
-        index.append(_entry)
-        if rc != 0:
-            rc_total = rc
+            print(f"warning: flow summary failed: {exc}", file=sys.stderr)
+        passed = sum(1 for e in index if e["exit"] == 0)
+        if combined == 0:
+            verdict = f"flow passed: {passed}/{nsteps} steps"
+        else:
+            failed_at = index[-1]["step"] if index else 0
+            verdict = (f"flow FAILED at step {failed_at} of {nsteps} "
+                       f"({passed}/{len(index)} run steps passed)")
+        _point_latest(root)
+        print(f"{verdict} | evidence: {root}")
+        log.write(f"{os.path.basename(str(flow_file))}: {verdict}")
+        if combined != 0:
+            rc_total = combined
             break
-    try:
-        write_flow_summary(root, index, len(steps),
-                           time.monotonic() - started, args.file, serial, env=env)
-    except OSError as exc:
-        print(f"warning: flow summary failed: {exc}", file=sys.stderr)
-    passed = sum(1 for e in index if e["exit"] == 0)
-    if rc_total == 0:
-        verdict = f"flow passed: {passed}/{len(steps)} steps"
-    else:
-        failed_at = index[-1]["step"] if index else 0
-        verdict = (f"flow FAILED at step {failed_at} of {len(steps)} "
-                   f"({passed}/{len(index)} run steps passed)")
-    _point_latest(root)
-    print(f"{verdict} | evidence: {root}")
-    log.write(verdict)
     return rc_total
 
 

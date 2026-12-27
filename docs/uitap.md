@@ -92,7 +92,7 @@ Sample flow (`acceptance.json`):
 ]
 ```
 
-`flow` runs a JSON step list (`[{"cmd": "tap", "label": "Save"}, ...]`), writes
+`flow` accepts one or more JSON step lists (preflighting every file and step before execution; each file gets its own evidence directory; abort on the first non-zero flow), writes
 per-step evidence under `.uitap/evidence/flow-*/` (with a `latest-flow`
 symlink at the newest run), aborts on the first failing step, and is
 documented by `python3 scripts/uitap.py flow --help` plus the shared step

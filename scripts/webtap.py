@@ -120,7 +120,7 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -1347,12 +1347,45 @@ def wait_hidden(s, selector, timeout, interval=0.5):
         time.sleep(interval)
 
 
+def _pool_browser(shared, browser_name, headed, starter=None):
+    """Reuse pooled browser; relaunch on mismatch/death (D255/D264)."""
+    key = (browser_name, bool(headed))
+    old = shared.get("browser")
+    alive = False
+    if old is not None:
+        try:
+            alive = bool(old.is_connected())
+        except Exception:
+            alive = False
+    if old is not None and (not alive or shared.get("key") != key):
+        try:
+            old.close()
+        except Exception:
+            pass
+        shared["browser"] = None
+    if shared.get("browser") is None:
+        if shared.get("pw") is None:
+            if starter is not None:
+                shared["pw"] = starter()
+            else:
+                from playwright.sync_api import sync_playwright
+                shared["pw"] = sync_playwright().start()
+        try:
+            shared["browser"] = getattr(shared["pw"], key[0]).launch(headless=not key[1])
+        except Exception as exc:
+            raise WebtapError(f"cannot launch {browser_name}: {first_line(exc)}")
+        shared["key"] = key
+    return shared["pw"], shared["browser"]
+
+
 class Session:
     """Lazy browser session; launches on first page access."""
 
-    def __init__(self, cfg, log):
+    def __init__(self, cfg, log, shared=None):
         self.cfg = cfg
         self.log = log
+        self._shared = shared
+        self._owns_runtime = shared is None
         self.launched = False
         self.state_dirty = False
         self.last_match = None
@@ -1425,7 +1458,7 @@ class Session:
 
     def _start(self):
         try:
-            from playwright.sync_api import sync_playwright
+            from playwright.sync_api import sync_playwright  # noqa: F401 - availability check
         except ImportError:
             raise WebtapError(
                 "playwright is not installed; run: "
@@ -1433,17 +1466,22 @@ class Session:
             )
         workdir = workdir_of(self.cfg)
         os.makedirs(workdir, exist_ok=True)
+        self._owns_runtime = self._shared is None
         try:
-            self._pw = sync_playwright().start()
-            browser_type = getattr(self._pw, self.cfg["browser"])
-            try:
-                self._browser = browser_type.launch(
-                    headless=not self.cfg.get("headed", False)
-                )
-            except Exception as exc:
-                raise WebtapError(
-                    f"cannot launch {self.cfg['browser']}: {first_line(exc)}"
-                )
+            if self._shared is not None:
+                self._pw, self._browser = _pool_browser(
+                    self._shared, self.cfg["browser"], bool(self.cfg.get("headed", False)))
+            else:
+                self._pw = sync_playwright().start()
+                browser_type = getattr(self._pw, self.cfg["browser"])
+                try:
+                    self._browser = browser_type.launch(
+                        headless=not self.cfg.get("headed", False)
+                    )
+                except Exception as exc:
+                    raise WebtapError(
+                        f"cannot launch {self.cfg['browser']}: {first_line(exc)}"
+                    )
             context_kwargs = {
                 "viewport": {
                     "width": int(self.cfg["viewport"][0]),
@@ -1635,16 +1673,21 @@ class Session:
         return os.path.join(workdir_of(self.cfg), name)
 
     def _cleanup(self):
-        for closer in (
-            getattr(self._context, "close", None),
-            getattr(self._browser, "close", None),
-            getattr(self._pw, "stop", None),
-        ):
-            if closer:
-                try:
-                    closer()
-                except Exception:
-                    pass
+        if getattr(self, "_context", None) is not None:
+            try:
+                self._context.close()
+            except Exception:
+                pass
+        if getattr(self, "_owns_runtime", True):
+            for closer in (
+                getattr(self._browser, "close", None),
+                getattr(self._pw, "stop", None),
+            ):
+                if closer:
+                    try:
+                        closer()
+                    except Exception:
+                        pass
         self._page = None
         self._context = None
         self._browser = None
@@ -3416,7 +3459,7 @@ def _parse_args_redacted(parser, argv):
         raise
 
 
-def _run_args(args):
+def _run_args(args, shared=None):
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
         print(f"webtap {VERSION}")
@@ -3450,7 +3493,7 @@ def _run_args(args):
                 print(line)
             log.write(f"doctor -> {'ok' if ok else 'problems found'}")
             return 0 if ok else 2
-        session = Session(cfg, log)
+        session = Session(cfg, log, shared=shared)
         try:
             rc = run_command(args, session)
         finally:
@@ -3468,37 +3511,54 @@ def serve_response(rc, out_text, err_text):
                        "stderr": redact_text(err_text or "")}, ensure_ascii=False)
 
 
-def serve_loop(stdin, stdout, parser):
-    """Persistent JSON-lines loop with fresh-invocation isolation (D240/D249)."""
-    for raw in stdin:
-        line = raw.strip()
-        if not line:
-            continue
-        out_buf, err_buf = io.StringIO(), io.StringIO()
-        rc = 2
+def _close_shared(shared):
+    if shared.get("browser") is not None:
         try:
-            req = json.loads(line)
-            argv = req.get("argv") if isinstance(req, dict) else None
-            if not isinstance(argv, list) or not argv \
-                    or not all(isinstance(a, str) for a in argv):
-                raise ValueError('request must be {"argv": ["cmd", ...]}')
-            try:
-                with contextlib.redirect_stderr(err_buf):
-                    args = parser.parse_args(argv)
-            except SystemExit:
-                rc = 2
-                stdout.write(serve_response(rc, "", err_buf.getvalue()) + "\n")
-                stdout.flush()
-                continue
-            with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
-                rc = _run_args(args)
-        except (json.JSONDecodeError, ValueError) as exc:
-            rc = 2
-            err_buf.write(str(exc))
-        stdout.write(serve_response(rc, out_buf.getvalue(), err_buf.getvalue()) + "\n")
-        stdout.flush()
-    return 0
+            shared["browser"].close()
+        except Exception:
+            pass
+    if shared.get("pw") is not None:
+        try:
+            shared["pw"].stop()
+        except Exception:
+            pass
+    shared.clear()
 
+
+def serve_loop(stdin, stdout, parser):
+    """Persistent JSON-lines loop; pooled browser with fresh context per request (D255/D264)."""
+    shared = {}
+    try:
+        for raw in stdin:
+            line = raw.strip()
+            if not line:
+                continue
+            out_buf, err_buf = io.StringIO(), io.StringIO()
+            rc = 2
+            try:
+                req = json.loads(line)
+                argv = req.get("argv") if isinstance(req, dict) else None
+                if not isinstance(argv, list) or not argv \
+                        or not all(isinstance(a, str) for a in argv):
+                    raise ValueError('request must be {"argv": ["cmd", ...]}')
+                try:
+                    with contextlib.redirect_stderr(err_buf):
+                        args = parser.parse_args(argv)
+                except SystemExit:
+                    rc = 2
+                    stdout.write(serve_response(rc, "", err_buf.getvalue()) + "\n")
+                    stdout.flush()
+                    continue
+                with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                    rc = _run_args(args, shared=shared)
+            except (json.JSONDecodeError, ValueError) as exc:
+                rc = 2
+                err_buf.write(str(exc))
+            stdout.write(serve_response(rc, out_buf.getvalue(), err_buf.getvalue()) + "\n")
+            stdout.flush()
+    finally:
+        _close_shared(shared)
+    return 0
 
 def main(argv=None):
     try:
@@ -5054,6 +5114,36 @@ def selftest():
           "serve loop handles version, bad JSON, bad-JSON keep-alive")
     check(_srv_lines[0] == _srv_lines[2],
           "serve repeated requests isolated")
+    # Contract: pooled browser reuses live runtime and relaunches after death (D255/D264).
+    class _FakeBrowser:
+        def __init__(self, name):
+            self.name = name
+            self.connected = True
+            self.closed = False
+        def is_connected(self):
+            return self.connected and not self.closed
+        def close(self):
+            self.closed = True
+    class _FakeType:
+        def __init__(self, log):
+            self.log = log
+        def launch(self, headless=True):
+            b = _FakeBrowser(f"b{len(self.log)}")
+            self.log.append(b)
+            return b
+    class _FakePW:
+        def __init__(self, log):
+            self.log = log
+            self.chromium = _FakeType(log)
+    _launches = []
+    _shared = {}
+    _pw, _b1 = _pool_browser(_shared, "chromium", False, starter=lambda: _FakePW(_launches))
+    _pw2, _b2 = _pool_browser(_shared, "chromium", False, starter=lambda: _FakePW(_launches))
+    check(_b1 is _b2 and len(_launches) == 1, "pooled browser reused while connected")
+    _b1.connected = False
+    _pw3, _b3 = _pool_browser(_shared, "chromium", False, starter=lambda: _FakePW(_launches))
+    check(_b1.closed and _b3 is not _b1 and len(_launches) == 2,
+          "pooled browser relaunches after death")
     print(f"selftest ok ({checks} checks)")
 
 

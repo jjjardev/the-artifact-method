@@ -19,6 +19,12 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-27
+
+### Added
+- Ultra-speed increment (D254-D265, v0.13.0): `webtap.py serve` pools one Playwright browser per process with a fresh context/page per request and relaunch after browser death; `uitap.py flow` accepts multiple files with all-file/all-step preflight, unique evidence dirs, file-tagged logs, abort semantics; `ac-runner.py run --cache-dir DIR --artifact FILE --target-runtime STR` content-addressed flow cache with full evidence manifest validation and stale/corrupt fallback; warm-environment/CI cache hygiene guidance (AVD snapshots, cache invalidation, fresh cold-start smoke); `tam-time.py report LOG [--json]` telemetry aggregation; preloaded cold-review briefing pack with diff-only later passes; deterministic evidence zip timestamps/order/mode/compression so `--verify-published` is stable.
+
+
 ## [0.12.0] - 2026-12-27
 
 ### Added
@@ -873,7 +879,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.0...v0.10.1

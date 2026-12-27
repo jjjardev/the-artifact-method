@@ -212,6 +212,16 @@ def fail2(msg):
     return 2
 
 
+def build_evidence_zip(ev, ev_zip):
+    """Write deterministic evidence zip entries (D261/D264/D265)."""
+    with zipfile.ZipFile(ev_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for f in ("SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"):
+            info = zipfile.ZipInfo(f, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o600 << 16
+            z.writestr(info, (ev / f).read_bytes(), compresslevel=9)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     dry = "--dry-run" in argv
@@ -393,9 +403,7 @@ def main(argv=None):
     (ev / "TEST_NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
 
     ev_zip = out / f"tam-{tag}-test-evidence.zip"
-    with zipfile.ZipFile(ev_zip, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in ("SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"):
-            z.write(ev / f, f)
+    build_evidence_zip(ev, ev_zip)
 
     # Contract: derive release notes from the matching CHANGELOG section
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

@@ -191,6 +191,46 @@ def main():
                         failures.append("hash route mangled in step 1 receipt")
                     if not last.get("url"):
                         failures.append(f"last.json has no url: {last}")
+            # Contract: pooled-browser serve runs two sequential flows in one browser
+            # with fresh contexts and no process-level state leak (D255/D264).
+            serve_dir = Path(td) / "serve"
+            serve_dir.mkdir()
+            s1 = serve_dir / "s1.json"
+            s2 = serve_dir / "s2.json"
+            s1.write_text(json.dumps([
+                {"cmd": "goto", "url": base + "/setcookie"},
+                {"cmd": "wait", "label": "set"},
+            ]), encoding="utf-8")
+            s2.write_text(json.dumps([
+                {"cmd": "goto", "url": base + "/"},
+                {"cmd": "http", "url": base + "/whoami", "expect_status": 200,
+                 "expect_body": "smoke=abc123"},
+            ]), encoding="utf-8")
+            reqs = "".join(json.dumps({"argv": ["flow", str(p)]}) + "\n"
+                           for p in (s1, s2))
+            sproc = subprocess.run(
+                [sys.executable, str(WEBTAP), "serve"], cwd=serve_dir, input=reqs,
+                capture_output=True, text=True, timeout=300, check=False)
+            if sproc.returncode != 0:
+                failures.append(f"serve exited {sproc.returncode}: {sproc.stderr}")
+            else:
+                try:
+                    responses = [json.loads(ln) for ln in sproc.stdout.splitlines() if ln.strip()]
+                except json.JSONDecodeError as exc:
+                    responses = []
+                    failures.append(f"serve stdout not JSON lines: {exc}\n{sproc.stdout[:300]}")
+                if len(responses) != 2 or any(r.get("exit") != 0 for r in responses):
+                    failures.append(f"serve responses wrong: {responses!r}")
+                else:
+                    import re as _re
+                    evs = []
+                    for r in responses:
+                        m = _re.search(r"\|\s*evidence:\s*(\S+)", r.get("stdout", ""))
+                        if m:
+                            evs.append(m.group(1))
+                    if len(evs) != 2 or evs[0] == evs[1] \
+                            or not all((serve_dir / e).is_dir() for e in evs):
+                        failures.append(f"serve evidence dirs not separate: {evs}")
             print(proc.stdout, end="")
             if proc.stderr:
                 print(proc.stderr, end="", file=sys.stderr)

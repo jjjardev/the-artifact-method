@@ -1,19 +1,19 @@
-# The Artifact Method v0.8.0 Upgrade, "What's next?", "Spotless pass", Beta-Feedback Trim, and Speed Tier — Normative Specification
+# The Artifact Method v0.8.0 Upgrade, "What's next?", "Spotless pass", Beta-Feedback Trim, Speed Tier, and Ultra Speed — Normative Specification
 
-| Artifact | The Artifact Method skill: one pipeline, explicit lanes, "What's next?" guidance, a behavior-preserving spotless refactor, a beta-feedback trim, and the v0.12.0 speed tier |
+| Artifact | The Artifact Method skill: one pipeline, explicit lanes, "What's next?" guidance, a behavior-preserving spotless refactor, a beta-feedback trim, the v0.12.0 speed tier, and the v0.13.0 ultra-speed increment |
 |---|---|
 | Date | 2026-12-27 |
-| Status | FROZEN (revision 20) |
-| Decisions | 253 (D1 to D253), 0 OPEN |
+| Status | FROZEN (revision 21) |
+| Decisions | 265 (D1 to D265), 0 OPEN |
 | Completeness at draft | 100% |
-| Skill version | 0.12.0 |
+| Skill version | 0.13.0 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec
 
 Written for the AI Builder that implements this amendment and for the Oracle who freezes it.
 
-- Status FROZEN means this spec is the single source of truth for the upgrade, the "What's next?" increment, the "Spotless pass" refactor, the beta-feedback trim, and the v0.12.0 speed tier; implementation MUST conform or raise a spec query citing a decision number. (D2) (D135) (D200) (D245)
+- Status FROZEN means this spec is the single source of truth for the upgrade, the "What's next?" increment, the "Spotless pass" refactor, the beta-feedback trim, the v0.12.0 speed tier, and the v0.13.0 ultra-speed increment; implementation MUST conform or raise a spec query citing a decision number. (D2) (D135) (D200) (D245) (D263)
 - Lines beginning `NOTE:` are Oracle review annotations; the Scribe enumerates every NOTE and revises. (D48)
 - OPEN markers are unresolved; do not implement affected areas while OPEN items exist unless the Oracle records a waiver. (D48)
 - MUST, SHOULD, and MAY follow RFC 2119. (D48)
@@ -28,6 +28,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - The unified-structure requirement is to make docs, skill and code one coherent, spotless whole, not merely isolated cleanups. (D139)
 - This beta-feedback amendment (D201-D234) is the brownfield-extension increment whose baseline pin is the v0.10.1 full SWEEP plus both spec gates green; the cold review record lives in `spec/review-findings.md`, revision 19 is FROZEN after pass-4 closure, and every decision is cited normatively. (D201) (D202) (D233) (D234)
 - The v0.12.0 speed increment (D235-D253) is a brownfield-extension amendment whose baseline pin is the v0.11.0 full SWEEP (commit `791f60c`, receipt `/tmp/opencode/final-sweep-0.11.0.log`) plus both spec gates green; the cold-review loop closed with no blocker or major and revision 20 is FROZEN. (D235) (D245) (D252) (D253)
+- The v0.13.0 ultra-speed increment (D254-D265) is a brownfield-extension amendment whose baseline pin is the v0.12.0 full SWEEP exit 0 (commit `c1a3199`, tag `v0.12.0`, receipt `/tmp/opencode/release-v0.12.0/evidence/sweep.log`) plus both spec gates green; the cold-review loop closed with no blocker or major and revision 21 is FROZEN. (D254) (D262) (D263)
 
 ## 1. Goals and Non-Goals
 
@@ -44,6 +45,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - G-9. Unify docs, skill and code into one coherent structure with single homes for statements, pinned terminology, commands, dates and layering. (D139) (D162) (D166) (D178)
 - G-10. Address participant beta-test feedback across protocol, tooling, docs, and evidence, and trim fluff while keeping every pinned contract green. (D202) (D217)
 - G-11. Make TAM faster without weakening gates: blocking pre-review lint, Standard/Full tiers, 1+1 cold review default, persistent driver serve reuse for both drivers, timing hooks, and risk-scoped swarms. (D235) (D236) (D238) (D239) (D240) (D241) (D242) (D243)
+- G-12. Ultra-speed increment: pooled browser serve, batched device flows, incremental flow cache, warm-environment/CI caching guidance, timing telemetry reports, preloaded cold-review briefs, and deterministic evidence zips. (D254) (D255) (D256) (D257) (D258) (D259) (D260) (D261)
 
 ### 1.2 Non-Goals
 
@@ -79,6 +81,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - Risk tier: Standard (default) or Full is recorded in AGENTS.md and HANDOFF.md with the Standard/Full gate matrix in `references/lanes.md`; a recorded promotion reason is required when a Standard project grows new behavior, a data/security surface, or an unknown root cause. (D236) (D251)
 - Gate timing: stdlib-only `scripts/tam-time.py LOG --gate-id ID -- CMD...` appends `{"gate", "elapsed_s", "exit"}` JSON lines, creates parent dirs, logs no command arguments, validates ID against `[A-Za-z0-9._:/-]+`, and propagates child streams/exit; no new dependency. (D250) (D253)
 - Speed increment concern-area table: 8 applicable groups (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution/future-proofing 0.7; total 8.6); Privacy N/A (timing logs carry only gate id/elapsed/exit, no new personal data), Platform N/A (no new OS target; drivers stay Android/web). (D252)
+- Ultra-speed concern-area table: 8 applicable groups (same weights; total 8.6); Privacy N/A (cache keys hold hashes/paths, timing logs omit argv, no new personal data), Platform N/A (no new OS target; drivers stay Android/web). (D263)
 
 ## 3. Normative Behavior
 
@@ -197,8 +200,8 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.90. The failure taxonomy and `references/gate-matrix.json` add seven classes with exact gates: Cross-layer ABI mismatch -> Cross-layer contract test, Stage 7 device run; Dependency license drift -> Dependency license audit, Third-party notice parity check; CI environment drift -> CI smoke run on a hosted runner at Stage 6, Stage 9 green CI; AVD storage exhaustion -> Device storage preflight (adb shell df -h /data); Amendment citation drift -> Cold spec review loop, spec-diff and verify-spec-outputs; Policy-store unit mismatch -> Round-trip test over persisted policy values, Stage 7 device run; Cross-layer path resolution -> Stage 7 device run, Path-resolution unit test; `gate-check.py` selftest asserts the exact mapping. (D215) (D227)
 3.91. Method §13/§14 and ROADMAP record participant beta-run evidence (parallel lane exercised, security axis lens) while keeping the independent metered study, physical-device breadth, and metering open. `(manual)` (D216)
 3.92. The shipped-prose trim enforces line caps (SKILL.md <=280, The_Artifact_Method.md <=600, README.md <=260, docs/quickstart.md <=70) via `prompt_sync_check`, treats duplicated-rationale removal as a manual review criterion, and keeps every pinned contract (public paths, terminology, command inventory, links/anchors, no hand-quoted counts, chat verbatim sync, 15x7 What's next table) and the full SWEEP green. `(manual)` (D217) (D231)
-3.93. (Historical, satisfied at v0.11.0; current rule 3.108/AC-159.) Ship as 0.11.0 with a CHANGELOG entry covering beta feedback and trim; all live stamps read 0.11.0 in lockstep via `bump-version.py`. (D218) (D220) (D246)
-3.94. AC-33 (v0.10.0), AC-48 (v0.10.1), 3.66, 3.93 and AC-39 are historical acceptance records satisfied at their releases; current behavior changes (new verifier rules, `--preflight`, `shell` verb/step) are governed by 3.78-3.92 and 3.94-3.110 while existing selftests and frozen trios stay green. (D220) (D246) (D253)
+3.93. (Historical, satisfied at v0.11.0; current rule 3.118/AC-244.) Ship as 0.11.0 with a CHANGELOG entry covering beta feedback and trim; all live stamps read 0.11.0 in lockstep via `bump-version.py`. (D218) (D220) (D246)
+3.94. AC-33 (v0.10.0), AC-48 (v0.10.1), 3.66, 3.93, 3.108 and AC-39 are historical acceptance records satisfied at their releases; current behavior changes (verifier rules, `--preflight`, `shell` verb/step, tiers, serve, cache, telemetry) are governed by 3.78-3.92, 3.94-3.107 and 3.109-3.120 while existing selftests and frozen trios stay green. (D220) (D246) (D253) (D264) (D265)
 3.95. The baseline pin is the v0.10.1 full SWEEP plus both spec gates green before edits, recorded with its receipt path in `HANDOFF.md`. `(manual)` (D201) (D229)
 3.96. Beta increment concern areas: 8 applicable (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution/future-proofing 0.7; total 8.6); Privacy N/A (no new personal data or collection surface), Platform N/A (no new OS or platform target). (D228)
 3.97. Cold review pass 1 findings are adjudicated and fixed in revision 19 with dispositions in `spec/review-findings.md`, and the same reviewer session re-checks per D38. `(manual)` (D230)
@@ -212,9 +215,19 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.105. `ac-runner.py run` reuses one persistent `serve` process per driver run when available; the failure predicate is start failure, death/EOF, malformed or incomplete response, or timeout; on failure it kills the server and reruns that same flow one-shot once, recording the one-shot result; selftests cover the persistent path, request isolation/stream purity, and fallback through fake drivers. (D241) (D249)
 3.106. Gate timing uses the stdlib-only `scripts/tam-time.py` with grammar `python3 scripts/tam-time.py LOG --gate-id ID -- CMD...`: LOG parent directories are created; ID must match `^[A-Za-z0-9._:/-]+$`; missing `--`, empty CMD, unknown flags, or invalid ID exit 2 without writing; it appends one JSON line `{"gate", "elapsed_s", "exit"}` without command arguments, streams child stdout/stderr, propagates the exit code, and has a selftest covering log schema, directory creation, redaction, and CLI rejections; no new dependency is added; Method §11, SKILL, and README document it. (D250) (D253)
 3.107. Risk-scoped swarm templates: Standard audit uses two correctness lenses; design uses two deconflicted lenses only when UI changed; Full uses two correctness lenses plus two security-axis attacker/auditor lenses when security triggers, two design lenses on any UI surface; security-axis triggers promote Standard to Full and `references/security-axis.md` states the attacker/auditor pair; SKILL briefs, Method Stages 4/5, `references/lanes.md`, and `references/security-axis.md` document these defaults; triggers match 3.100 and 3.101. `(manual)` (D243) (D251) (D253)
-3.108. Ship as 0.12.0 (minor): live stamps stay 0.11.0 through baseline and freeze, then `bump-version.py` moves every live stamp to 0.12.0 in lockstep with a `CHANGELOG.md` entry. (D244)
+3.108. (Historical, satisfied at v0.12.0; current rule 3.118/AC-244.) Ship as 0.12.0 (minor): live stamps stay 0.11.0 through baseline and freeze, then `bump-version.py` moves every live stamp to 0.12.0 in lockstep with a `CHANGELOG.md` entry. (D244) (D264)
 3.109. Freeze Gate: revision 20 stays REVIEW until the cold-review loop closes with no blocker or major, both spec gates PASS, and 0 OPEN, with the review record in `spec/review-findings.md`. `(manual)` (D245)
 3.110. Speed increment concern areas: 8 applicable (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution/future-proofing 0.7; total 8.6); Privacy N/A (timing logs carry only gate id/elapsed/exit, no new personal data), Platform N/A (no new OS target; drivers stay Android/web). (D252)
+3.111. `webtap.py serve` pools one Playwright browser runtime per serve process keyed by browser/headed config; each request creates a fresh context/page with storage state reloaded; a closed/dead browser is detected between requests and relaunched fresh on the next request; EOF closes browser and Playwright; selftests cover sequential no-leak and browser-death recovery, live smoke covers sequential no-leak flows. (D255) (D264)
+3.112. `uitap.py flow` accepts one or more JSON file paths: all file paths and all steps are preflighted before any flow executes (exit 2 on invalid later file/step); sequential execution in one process with one serial resolution; a unique evidence directory per file; abort on first non-zero flow with that exit code; latest-flow points at the final completed file and logs tag entries by file; unchanged single-file behavior; no cross-action tree cache is added because stale trees risk missed defects; selftests/smoke cover batch, evidence separation, preflight-before-execution, abort, latest-flow. (D256) (D264)
+3.113. `ac-runner.py run` supports optional `--cache-dir DIR` with `CACHE_SCHEMA = 1`; `--cache-dir` REQUIRES `--artifact FILE` and `--target-runtime STR` (missing or empty exits 2): cache key is sha256 over spec sha, mapping bytes hash, flow bytes hash, driver name, driver file hash, driver opts, timeout, target artifact file hash, target runtime identity, and schema version; entries store result fields plus `evidence_sha256` of a manifest covering every file under the evidence directory (sorted relative path plus file sha256); on hit the driver is skipped only after cached result schema, every manifest file existence/hash, and evidence index schema validation; JSON results mark `cached` true/false; missing/corrupt/stale entries rerun uncached; release acceptance runs omit `--cache-dir` (fresh uncached); selftests cover hit, stale invalidation, corrupt fallback, artifact/runtime key change, required flags. (D257) (D264) (D265)
+3.114. Warm-environment and CI caching guidance: `references/target-bridge.md` documents AVD snapshot save/load and warm reuse with exact headings "AVD snapshot hygiene" and "Cache invalidation", requires snapshots/caches to exclude credentials, user data, and secrets, invalidates on lockfile/SDK/toolchain/driver version change, and requires one fresh-environment cold-start smoke (no snapshot/cache) before release; `assets/AGENTS.template.md` documents Gradle/Flutter/Playwright dependency/build caches, cache invalidation, secret exclusion, and off-critical-path R8 caching; `prompt_sync_check` pins those exact headings/phrases. `(manual)` (D258) (D264) (D265)
+3.115. `scripts/tam-time.py` gains `report LOG [--json]` with schema `tam-time-report/1`: per gate sorted by gate id, `count`, `min_s`, `median_s` (statistics.median), `p95_s` (nearest-rank: sorted index ceil(0.95*n)-1 clamped to 0..n-1), `max_s`, `pass_rate` (exit==0 count / count, rounded to 4 decimals); JSON fields `tool`, `log`, `entries` (valid lines), `skipped`, `gates`; malformed lines are skipped and `warning: skipped N malformed line(s)` goes to stderr; zero valid lines emit an empty gates report and exit 0; missing/unreadable log exits 2; selftests cover formulas, JSON output, malformed skip, zero-valid-line behavior, missing/unreadable log. (D259) (D264)
+3.116. `references/scribe-protocol.md` defines a preloaded cold-review briefing pack (changed spec sections/AC diff, touched decisions, untouched baseline summary, prior findings ledger with dispositions, exact pre-review commands); later passes receive only the diff since the last pass in the same reviewer session; direct chat-edition mirror; SKILL and Method mention it. (D260)
+3.117. `make_release.py` writes evidence zip entries in fixed order (`SELFTEST.txt`, `TEST_NOTES.md`, `SHA256SUMS`), with fixed timestamps (1980-01-01 00:00:00), fixed mode external_attr 0o600<<16, and explicit ZIP_DEFLATED compresslevel=9 so repeated rebuilds with the same inputs are byte-identical and `--verify-published` is stable (scope: same Python/zlib version and identical evidence files); `make_release_check` verifies two builds from identical temp evidence are byte-identical. (D261) (D264)
+3.118. Ship as 0.13.0 (minor): live stamps stay 0.12.0 through baseline and freeze, then `bump-version.py` moves every live stamp to 0.13.0 in lockstep with a `CHANGELOG.md` entry. (D262)
+3.119. Freeze Gate: revision 21 stays REVIEW until the cold-review loop closes with no blocker or major, both spec gates PASS, and 0 OPEN, with the review record in `spec/review-findings.md`. `(manual)` (D263)
+3.120. Ultra-speed concern areas: 8 applicable (same weights as 3.110; total 8.6); Privacy N/A (cache keys hold hashes/paths, timing logs omit argv, no new personal data), Platform N/A (no new OS target; drivers stay Android/web). (D263)
 
 ## 4. Error-Handling Matrix
 
@@ -248,6 +261,11 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 | A Standard-tier project grows new behavior, data/security surface, or unknown root cause | Promote to Full with a recorded reason in AGENTS.md and HANDOFF.md | (D236) |
 | A `serve` request fails or times out | Kill the server process; fall back to one-shot driver invocation | (D241) |
 | A blocker recurs or a major remains after two review passes | A third pass runs; beyond three passes requires a recorded Oracle extension reason | (D247) (D253) |
+| A cache hit has stale/corrupt result or missing/changed evidence manifest | Ignore the cache, rerun that flow uncached, overwrite cache entry | (D257) (D264) |
+| A timing report log is missing or unreadable | Exit 2 with a clear error, write no report | (D259) (D264) |
+| Evidence zip rebuild bytes differ from published asset | Fail verification; rebuild deterministically from fixed inputs | (D261) (D264) |
+| Pooled browser dies between serve requests | Detect, discard runtime, relaunch fresh browser on the next request | (D255) (D264) |
+| A later batch flow file is invalid or a flow fails | Preflight all files/steps first; after execution starts abort on first non-zero file with its exit code | (D256) (D264) |
 ### 4.1 Refactor failure handling (not bound by 3.61 advisory precedence)
 
 Refactor failures follow this order: secret or 0600 drift → revert offending
@@ -281,6 +299,7 @@ projection drift. (D190) (D199)
 - Hygiene enforcement lives in stdlib tests inside `SWEEP`; drivers remain single-file with uniform internal section order and `check()`-based selftests. (D145) (D168) (D169) (D173)
 - Beta-feedback additions stay inside existing single-file scripts and references: AC/flow checks in `verify-spec-outputs.sh`, supersedes validation in both `verify-spec-outputs.sh` and `spec-diff.py`, preflight in `scope-check.py`, index schema in `ac-runner.py`, `shell` verb/step in `uitap.py`; no new dependency or shared runtime module. (D203) (D204) (D206) (D210) (D211) (D212)
 - Speed-tier additions live inside existing surfaces: `serve` in both single-file drivers, persistent client in `ac-runner.py`, `--strict-new-ac` in `verify-spec-outputs.sh`, stdlib single-file `scripts/tam-time.py` wrapper, and tier rules in references/docs; no shared runtime module or new dependency. (D239) (D240) (D241) (D250) (D251)
+- Ultra-speed additions stay in existing surfaces: pooled browser and fresh-context serve in `webtap.py`, batched multi-file flows in `uitap.py`, optional content-addressed cache in `ac-runner.py`, report mode in `tam-time.py`, cold-review briefing pack in `scribe-protocol.md`, deterministic evidence zip in `make_release.py`; no new dependency or shared module. (D255) (D256) (D257) (D259) (D260) (D261) (D264) (D265)
 
 ## 6. Locked Decisions Log
 
@@ -539,6 +558,18 @@ One line per decision; full entries live in decisions.md.
 - D251 Standard/Full tier gate matrix, lens sets, visual classifier criteria
 - D252 speed increment concern-area table
 - D253 pass-2 review corrections to revision 20
+- D254 v0.13.0 ultra-speed lane and v0.12.0 baseline pin
+- D255 webtap pooled-browser serve with fresh context per request
+- D256 uitap multi-file batched flows, no stale tree cache
+- D257 ac-runner optional content-addressed flow cache
+- D258 warm-environment and CI build caching guidance
+- D259 tam-time report aggregation mode
+- D260 preloaded cold-review briefing pack and diff-only later passes
+- D261 deterministic evidence zip timestamps
+- D262 ship as 0.13.0 with bump after freeze
+- D263 revision-21 conditional freeze gate and ultra-speed concern areas
+- D264 pass-1 review corrections for ultra-speed amendment
+- D265 pass-2 review corrections and AC consolidation
 
 ## 7. Acceptance Criteria
 
@@ -574,7 +605,7 @@ One line per decision; full entries live in decisions.md.
 - AC-30. No-prompt invocation without argument, with a stage/phase argument, with no project context, with an ambiguous stage and context present, and mid-Stage-0/1 interview each follow their specified branch within roughly 10 lines and under 150 words, with the two-sentence primer core. (D76) (D80) (D81) (D88) (D94) (D104) (D105) (D109) (D117)
 - AC-31. The feature creates no file and writes nothing, derives from the bounded read scope, cites governing decisions or ACs, and includes exact commands where a command exists for a mechanical gate or receipt. (D77) (D83) (D90) (D91) (D106) (D120)
 - AC-32. DRAFT/REVIEW with and without OPEN/NOTE items, stale handoff, failing sweep, open swarm findings, waivers and the D88/D109 branches each produce their specified suggestion under the §3.61 precedence, with no gate auto-advance; the D85 warning applies only when a frozen spec exists. (D84) (D85) (D86) (D87) (D89) (D101) (D116) (D117) (D124) (D133)
-- AC-33. (Historical, satisfied at v0.10.0; current rule AC-159.) Every live version stamp, including spec/spec.md and spec/decisions.md, reads 0.10.0 in lockstep while frozen target trios keep their historical stamps. (D100) (D111) (D220)
+- AC-33. (Historical, satisfied at v0.10.0; current rule AC-244.) Every live version stamp, including spec/spec.md and spec/decisions.md, reads 0.10.0 in lockstep while frozen target trios keep their historical stamps. (D100) (D111) (D220)
 - AC-34. Every role's stage or gate output ends with a distinct labelled '## What's next?' section carrying the checkpoint ID, one primary next step plus at most two alternatives, the exact brief, gate or receipt, command where applicable, and citations in terse imperative. (D79) (D92) (D93) (D95) (D96) (D108) (D119) (D122) (D123) (D129)
 - AC-35. The 7 applicable concern areas are resolved with 0 OPEN and the 3 N/A areas carry recorded reasons. (D75)
 - AC-36. At the 0.10.0 gate, the full v0.9.0 `SWEEP` plus `verify-spec-outputs.sh spec` and `spec-diff.py spec` are green and recorded as the baseline regression receipt. (D73) (D112)
@@ -589,7 +620,7 @@ One line per decision; full entries live in decisions.md.
 - AC-45. `The_Artifact_Method.md` carries a terminology section pinned by `prompt_sync_check`; README carries one command inventory pinned against each runtime script's `--help`; `shipped_links_check.py` checks relative links, section anchors and D7 tag-pinned absolute URLs across shipped `.md` files. (D163) (D164) (D165) (D196)
 - AC-46. `bump-version.py` sets the Method header date and CHANGELOG date from one `--date`, and `prompt_sync_check` pins their equality. (D167)
 - AC-47. Single-file drivers follow constants → helpers → core → CLI → selftest section order with uniform banners, and all selftest-capable scripts use `check()`-based assertions and `--selftest` dispatch inside their own file. (D159) (D168) (D169) (D173)
-- AC-48. (Historical, satisfied at v0.10.1; current rule AC-159.) Version bump to 0.10.1 in lockstep with all live stamps; `EXCLUDES` and `ATTESTED_FILES` keep their shape with no attested file dropped; D67 deferrals remain unless stdlib-cheap. (D152) (D153) (D161) (D220)
+- AC-48. (Historical, satisfied at v0.10.1; current rule AC-244.) Version bump to 0.10.1 in lockstep with all live stamps; `EXCLUDES` and `ATTESTED_FILES` keep their shape with no attested file dropped; D67 deferrals remain unless stdlib-cheap. (D152) (D153) (D161) (D220)
 - AC-49. Work order is inventory → freeze → hygiene gates → reversible structural steps → docs unification → verification; a step breaking a gate is reverted with reason recorded; acceptance stops are freeze, the hygiene checkpoint and the final AC-50 gate (no D35 phase gates), and no push occurs unasked. (D151) (D157) (D177) (D193)
 - AC-50. The 'Spotless pass' report and unified Oracle guides use second-person imperative voice; the final gate requires full SWEEP, zero hygiene findings, clean verification swarm and local zip checksum chain. (D155) (D158) (D178) (D180)
 - AC-51. `verify-spec-outputs.sh` emits a compound-AC warning for a word-boundary `and` token outside inline code. (D203) (D222)
@@ -653,7 +684,7 @@ One line per decision; full entries live in decisions.md.
 - AC-109. `ROADMAP.md` Done records the Locus Reader beta runs. (D216)
 - AC-110. `prompt_sync_check` enforces shipped-prose line caps: SKILL 280, Method 600, README 260, quickstart 70. (D217) (D231)
 - AC-111. The full SWEEP stays green after the trim. (D217)
-- AC-112. (Historical, satisfied at v0.11.0; current rule AC-159.) Every live version stamp reads 0.11.0 under `prompt_sync_check`. (D218) (D220) (D246)
+- AC-112. (Historical, satisfied at v0.11.0; current rule AC-244.) Every live version stamp reads 0.11.0 under `prompt_sync_check`. (D218) (D220) (D246)
 - AC-113. `CHANGELOG.md` carries a 0.11.0 entry describing the beta feedback. (D218)
 - AC-114. `spec/review-findings.md` contains revision-19 pass-1 findings with dispositions. (D230)
 - AC-115. `spec/review-findings.md` records revision-19 pass-2 findings with dispositions. (D233)
@@ -700,7 +731,7 @@ One line per decision; full entries live in decisions.md.
 - AC-156. `SKILL.md` briefs run design lenses only when UI changed. (D243)
 - AC-157. `The_Artifact_Method.md` Stages 4/5 state the risk-scoped swarm defaults. (D243)
 - AC-158. `CHANGELOG.md` carries a 0.12.0 entry describing the speed changes. (D244)
-- AC-159. Every live version stamp reads 0.12.0 after the release bump. (D244) (D246)
+- AC-159. (Historical, satisfied at v0.12.0; current rule AC-244.) Every live version stamp reads 0.12.0 after the release bump. (D244) (D246) (D264)
 - AC-160. `spec/review-findings.md` records the revision-20 cold review dispositions. (D245)
 - AC-161. Revision 20 is FROZEN with 0 OPEN. (D245)
 - AC-162. Both spec gates PASS on `spec/`. (D245)
@@ -755,6 +786,44 @@ One line per decision; full entries live in decisions.md.
 - AC-211. `verify-spec-outputs.sh` selftest covers custom spec-dir baseline. (D248) (D253)
 - AC-212. `scripts/tam-time.py` rejects invalid gate id or missing `--` with exit 2. (D250) (D253)
 - AC-213. Full design lenses run on any UI surface. (D251)
+- AC-214. `webtap.py serve` reuses one Playwright browser per serve process, relaunching fresh after death. (D255) (D264) (D265)
+- AC-215. `webtap.py serve` creates a fresh context/page per request with storage state reloaded. (D255)
+- AC-216. `webtap.py serve` closes the pooled browser, Playwright at EOF. (D255)
+- AC-217. `webtap.py` live smoke covers two sequential serve flows with no state leakage. (D255)
+- AC-218. `uitap.py flow` accepts multiple flow file paths, preflighting all files, all steps before any execution. (D256) (D264) (D265)
+- AC-219. Multi-file `uitap.py flow` runs in one process with one serial resolution. (D256)
+- AC-220. Multi-file `uitap.py flow` gives each file a unique evidence directory, latest-flow pointing at the final completed file with file-tagged logs. (D256) (D264) (D265)
+- AC-221. Multi-file `uitap.py flow` aborts on first non-zero flow with that exit code. (D256)
+- AC-222. `uitap.py` selftest covers multi-file batch behavior, preflight-before-execution, evidence separation, latest-flow. (D256) (D264)
+- AC-223. `ac-runner.py run` supports optional `--cache-dir DIR`, requires `--artifact FILE`, `--target-runtime STR` when caching. (D257) (D265)
+- AC-224. Cache key includes spec SHA, mapping bytes hash, flow hash, driver name, driver file hash, driver opts, timeout, artifact hash, runtime identity, schema version. (D257) (D264) (D265)
+- AC-225. Cache hit skips the driver only after validating cached result, evidence manifest hash over all evidence files, evidence index. (D257) (D264) (D265)
+- AC-226. JSON run results mark cached true/false. (D257)
+- AC-227. Stale, corrupt, or missing-evidence cache entries fall back to running the flow. (D257)
+- AC-228. `ac-runner.py` selftest covers cache hit, stale invalidation, corrupt fallback. (D257)
+- AC-229. `references/target-bridge.md` documents AVD snapshot save/load commands, warm reuse, snapshot hygiene, cache invalidation, fresh cold-start smoke. (D258) (D264) (D265)
+- AC-230. `assets/AGENTS.template.md` documents Gradle/Flutter/Playwright caches, cache invalidation, secret exclusion, off-critical-path R8 caching. (D258) (D264) (D265)
+- AC-231. `prompt_sync_check` pins the warm-environment cache guidance in docs. (D258)
+- AC-232. `tam-time.py report` emits per-gate count/min/median/p95/max/pass_rate with median, nearest-rank p95, pass-rate formulas. (D259) (D264)
+- AC-233. `tam-time.py report --json` uses schema `tam-time-report/1` fields tool/log/entries/skipped/gates. (D259) (D264)
+- AC-234. `tam-time.py report` skips malformed lines with stderr warning count, zero valid lines exit 0 with empty gates. (D259) (D264)
+- AC-235. `tam-time.py report` exits 2 on a missing or unreadable log. (D259) (D264)
+- AC-236. `tam-time.py` selftest covers report formulas, JSON output, malformed skip, zero-valid-line, missing/unreadable log. (D259) (D264)
+- AC-237. `references/scribe-protocol.md` defines the cold-review briefing pack fields. (D260)
+- AC-238. `references/scribe-protocol.md` requires later passes to receive only the diff since the last pass. (D260)
+- AC-239. The chat edition mirrors the cold-review briefing pack text. (D260)
+- AC-240. SKILL.md, The_Artifact_Method.md mention preloaded review briefs. (D260)
+- AC-241. `make_release.py` writes evidence zip fixed order, 1980-01-01 timestamps, 0o600 external_attr, compresslevel 9. (D261) (D264) (D265)
+- AC-242. `make_release_check.py` verifies two evidence zip rebuilds are byte-identical. (D261)
+- AC-243. `CHANGELOG.md` carries a 0.13.0 entry describing the ultra-speed changes. (D262)
+- AC-244. Every live version stamp reads 0.13.0 after the release bump. (D262)
+- AC-245. `spec/review-findings.md` records the revision-21 cold-review dispositions. (D263)
+- AC-246. Revision 21 is FROZEN with 0 OPEN. (D263)
+- AC-247. Both spec gates PASS on `spec/`. (D263)
+- AC-248. `HANDOFF.md` records the v0.12.0 baseline pin with its receipt path. (D254)
+- AC-249. `spec.md` records the ultra-speed concern-area table with 8 applicable groups, 2 N/A reasons. (D263)
+- AC-250. Release acceptance run omits `--cache-dir` for a fresh uncached run. (D257) (D264) (D265)
+- AC-251. `webtap.py` selftest covers browser-death recovery. (D255) (D264) (D265)
 
 
 ## 8. Performance Targets
@@ -778,4 +847,4 @@ One line per decision; full entries live in decisions.md.
 
 ## 10. Open Questions
 
-None; all questions were resolved before freeze by D8, D13, D32, D33, the 41 refactor questions (Q1-Q41, D140-D180), setup D136-D139, abstract D181, the beta-feedback trim decisions D201-D234, and the speed-tier decisions D235-D253. (D58) (D138) (D197) (D219) (D232) (D233) (D234) (D245) (D252) (D253)
+None; all questions were resolved before freeze by D8, D13, D32, D33, the 41 refactor questions (Q1-Q41, D140-D180), setup D136-D139, abstract D181, the beta-feedback trim decisions D201-D234, and the speed-tier decisions D235-D253, and the ultra-speed decisions D254-D265. (D58) (D138) (D197) (D219) (D232) (D233) (D234) (D245) (D252) (D253) (D263) (D264) (D265)

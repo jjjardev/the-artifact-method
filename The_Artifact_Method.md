@@ -1,7 +1,7 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.12.0
+**Version:** 0.13.0
 **Date:** 2026-12-27
 **Practice:** used on jjjardev's projects; separate-project public case studies
 (Monofile, `docs/case-study-monofile.md`; CubbiFile,
@@ -182,9 +182,12 @@ baseline fails closed; inherited identical compounds stay warnings) and
 chat-only non-normative abstract and runs a cold spec review: default is one
 cold pass plus one verification/disposition loop; a third pass runs when a
 blocker recurs or a major remains; beyond three passes requires a recorded
-Oracle extension. Findings and dispositions live next to the spec. Long
-sessions carry state in `HANDOFF.md` (read at start, verify hash, write at
-gates) and follow the context-fitting rules.
+Oracle extension. Preload the cold reviewer with the briefing pack (changed
+spec sections/AC diff, touched decisions, untouched baseline summary, prior
+findings ledger, exact pre-review commands); later passes get only the diff
+since the previous pass in the same session. Findings and dispositions live
+next to the spec. Long sessions carry state in `HANDOFF.md` (read at start,
+verify hash, write at gates) and follow the context-fitting rules.
 
 Freeze Gate mechanics: the trio is green only when
 `scripts/verify-spec-outputs.sh <spec-dir>` and `scripts/spec-diff.py
@@ -451,7 +454,12 @@ It creates parent directories, validates the gate id (`[A-Za-z0-9._:/-]+`),
 appends one JSON line `{gate, elapsed_s, exit}` without command arguments,
 streams child output, and propagates the exit code; missing `--`, empty
 command, unknown flags, or invalid id exit 2 without writing. Rejected CLI
-calls are exercised by its selftest.
+calls are exercised by its selftest. Aggregate recorded timings with
+`python3 scripts/tam-time.py report evidence/gate-times.log [--json]`: per-gate
+count, min, median (statistics.median), p95 (nearest-rank), max, pass_rate;
+`--json` emits schema `tam-time-report/1` with `tool`, `log`, `entries`,
+`skipped`, `gates`; malformed lines are skipped with a stderr warning; zero
+valid lines emit empty gates and exit 0; missing/unreadable log exits 2.
 
 ## 12. The Reusable Kit (copy to every new project)
 
@@ -514,9 +522,9 @@ header).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method:
-- Releases: `v0.6.0` through `v0.12.0` (GitHub releases with the skill zip and a
+- Releases: `v0.6.0` through `v0.13.0` (GitHub releases with the skill zip and a
   test-evidence zip). Per-version history: `CHANGELOG.md`.
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.12.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.13.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
   `ac-runner.py`, `scope-check.py`, `verify-spec-outputs.sh`; run each

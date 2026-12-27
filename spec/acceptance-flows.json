@@ -1066,6 +1066,196 @@
       "ac": "AC-213",
       "kind": "manual",
       "reason": "process: Full design lenses run on any UI surface"
+    },
+    {
+      "ac": "AC-214",
+      "kind": "manual",
+      "reason": "process: webtap serve pools one browser, relaunches fresh after death"
+    },
+    {
+      "ac": "AC-215",
+      "kind": "manual",
+      "reason": "process: webtap serve creates fresh context/page per request with storage state"
+    },
+    {
+      "ac": "AC-216",
+      "kind": "manual",
+      "reason": "process: webtap serve closes pooled browser and playwright at EOF"
+    },
+    {
+      "ac": "AC-217",
+      "kind": "manual",
+      "reason": "process: webtap live smoke covers two sequential serve flows without state leak"
+    },
+    {
+      "ac": "AC-218",
+      "kind": "manual",
+      "reason": "process: uitap flow accepts multiple files, preflights all files/steps before execution"
+    },
+    {
+      "ac": "AC-219",
+      "kind": "manual",
+      "reason": "process: multi-file uitap flow runs in one process with one serial resolution"
+    },
+    {
+      "ac": "AC-220",
+      "kind": "manual",
+      "reason": "process: multi-file uitap unique evidence dirs, latest-flow final completed, file-tagged logs"
+    },
+    {
+      "ac": "AC-221",
+      "kind": "manual",
+      "reason": "process: multi-file uitap flow aborts on first non-zero flow exit code"
+    },
+    {
+      "ac": "AC-222",
+      "kind": "manual",
+      "reason": "process: uitap selftest covers multi-file batch, preflight-before-execution, evidence separation, latest-flow"
+    },
+    {
+      "ac": "AC-223",
+      "kind": "manual",
+      "reason": "process: ac-runner --cache-dir requires --artifact and --target-runtime"
+    },
+    {
+      "ac": "AC-224",
+      "kind": "manual",
+      "reason": "process: cache key includes spec/mapping/flow/driver/opts/timeout/artifact/runtime/schema"
+    },
+    {
+      "ac": "AC-225",
+      "kind": "manual",
+      "reason": "process: cache hit validates result, all-evidence manifest hash, evidence index"
+    },
+    {
+      "ac": "AC-226",
+      "kind": "manual",
+      "reason": "process: ac-runner JSON results mark cached true/false"
+    },
+    {
+      "ac": "AC-227",
+      "kind": "manual",
+      "reason": "process: stale, corrupt, or missing-evidence cache entries rerun flow"
+    },
+    {
+      "ac": "AC-228",
+      "kind": "manual",
+      "reason": "process: ac-runner selftest covers cache hit, stale invalidation, corrupt fallback"
+    },
+    {
+      "ac": "AC-229",
+      "kind": "manual",
+      "reason": "process: target-bridge documents snapshot save/load, hygiene, invalidation, fresh cold-start smoke"
+    },
+    {
+      "ac": "AC-230",
+      "kind": "manual",
+      "reason": "process: AGENTS.template documents caches, invalidation, secret exclusion, off-path R8"
+    },
+    {
+      "ac": "AC-231",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check pins warm-environment cache guidance"
+    },
+    {
+      "ac": "AC-232",
+      "kind": "manual",
+      "reason": "process: tam-time report count/min/median/p95/max/pass_rate formulas"
+    },
+    {
+      "ac": "AC-233",
+      "kind": "manual",
+      "reason": "process: tam-time report --json schema tam-time-report/1 fields"
+    },
+    {
+      "ac": "AC-234",
+      "kind": "manual",
+      "reason": "process: tam-time report skips malformed with stderr warning, zero-valid exit 0 empty"
+    },
+    {
+      "ac": "AC-235",
+      "kind": "manual",
+      "reason": "process: tam-time report exits 2 on missing or unreadable log"
+    },
+    {
+      "ac": "AC-236",
+      "kind": "manual",
+      "reason": "process: tam-time selftest covers formulas, JSON, malformed, zero, unreadable"
+    },
+    {
+      "ac": "AC-237",
+      "kind": "manual",
+      "reason": "process: scribe-protocol defines cold-review briefing pack fields"
+    },
+    {
+      "ac": "AC-238",
+      "kind": "manual",
+      "reason": "process: scribe-protocol requires later passes receive diff since last pass"
+    },
+    {
+      "ac": "AC-239",
+      "kind": "manual",
+      "reason": "process: chat edition mirrors cold-review briefing pack text"
+    },
+    {
+      "ac": "AC-240",
+      "kind": "manual",
+      "reason": "process: SKILL and Method mention preloaded review briefs"
+    },
+    {
+      "ac": "AC-241",
+      "kind": "manual",
+      "reason": "process: make_release evidence zip fixed order, timestamps, 0600 attr, compresslevel 9"
+    },
+    {
+      "ac": "AC-242",
+      "kind": "manual",
+      "reason": "process: make_release_check verifies two evidence zip rebuilds byte-identical"
+    },
+    {
+      "ac": "AC-243",
+      "kind": "manual",
+      "reason": "process: CHANGELOG carries 0.13.0 ultra-speed entry"
+    },
+    {
+      "ac": "AC-244",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check pins all live 0.13.0 stamps"
+    },
+    {
+      "ac": "AC-245",
+      "kind": "manual",
+      "reason": "process: review-findings records revision-21 cold-review dispositions"
+    },
+    {
+      "ac": "AC-246",
+      "kind": "manual",
+      "reason": "process: spec.md status FROZEN revision 21 with 0 OPEN"
+    },
+    {
+      "ac": "AC-247",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs.sh and spec-diff.py PASS on spec/"
+    },
+    {
+      "ac": "AC-248",
+      "kind": "manual",
+      "reason": "process: HANDOFF.md records v0.12.0 baseline pin with receipt path"
+    },
+    {
+      "ac": "AC-249",
+      "kind": "manual",
+      "reason": "process: spec.md records ultra-speed concern-area table 8 applicable and 2 N/A"
+    },
+    {
+      "ac": "AC-250",
+      "kind": "manual",
+      "reason": "process: release acceptance run omits --cache-dir for fresh uncached run"
+    },
+    {
+      "ac": "AC-251",
+      "kind": "manual",
+      "reason": "process: webtap selftest covers browser-death recovery"
     }
   ]
 }

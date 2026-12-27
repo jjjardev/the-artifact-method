@@ -1,13 +1,12 @@
 # HANDOFF
 
-- Lane: `brownfield-extension` (v0.12.0 speed tier, D235-D253 on the revision-20 contract)
-- Stage and gate status: **Stage 9 RELEASED** — v0.12.0 published at `https://github.com/jjjardev/the-artifact-method/releases/tag/v0.12.0`; Stages 0/1 FROZEN revision 20 (253 decisions, 0 OPEN); cold review 3 passes (pass 1: 3 blockers, 4 majors, 4 minors; pass 2: 1 major, 7 minors; pass 3: 3 minors, 0 blockers/majors) in `spec/review-findings.md`; full 30-step `SWEEP` exit 0; installed copy synced and selftests green
-- Contract: `spec/spec.md` - SHA-256: `af1a55ca4d0d9ff041d75b71f3d82c8e241734532ff8dcad39d2aede24c17aa8`
-- Baseline pin: v0.11.0 (`791f60c`) full `SWEEP` exit 0 plus both spec gates green before edits, receipt `/tmp/opencode/final-sweep-0.11.0.log`
-- Gate receipts: `/tmp/opencode/sweep-0.12.0.log` (full `SWEEP` exit 0 before commit); `maintainer/make_release.py 0.12.0` sweep all 30 steps exit 0; prompt sync 109 checks; parity corpus 103 checks; verifier selftest 29/29; uitap 169 checks; webtap 291 checks; ac-runner 20 checks; scope-check 23 checks; gate-check 35 checks; tam-time 11 checks; hygiene ok; shipped links 30; whats-next 15/7; spec traceability 135 rules, 213 ACs, 47 manual; ac-runner coverage 213 ACs PASS; line caps SKILL 238, Method 564, README 209, quickstart 67
-- Release integrity: tag `v0.12.0` -> `c1a3199` (remote tag same); published skill zip `the-artifact-method.zip` SHA-256 `4a6302406f4d55526729eee48902bd0fafb1f0c9093c67f567d080fbb0d1170a` matches local build; downloaded evidence content matches local; `sha256sum -c SHA256SUMS` 53/53 OK; local evidence zip rebuilt bytes differ only from archive entry timestamps (automated `--verify-published` flags the evidence zip, extracted content and checksums identical) - recorded as an open tooling nit
-- Open items: none OPEN in the contract; all live stamps read 0.12.0; main `c1a3199` and tag pushed; installed copy at `~/.agents/skills/the-artifact-method` matches repo
-- Next brief: Oracle hands-on review of v0.12.0 speed defaults; optional v0.13 loop to make evidence zip byte-deterministic and measure gate timings
-- Environment facts: linux, Python 3.12.3, ruff 0.17.6, playwright 1.64.0 + chromium, no Android device attached; v0.11.0 baseline receipt reused from committed v0.11.0 tree
-- Open loops: D67 deferrals remain unless stdlib-cheap; no independent metered case study; physical-device breadth; metering unavailable on this host (`not metered` first-class); no controlled single-agent baseline for parallel lane; skills.sh/Snyk W011/W012/W013 inherent-capability flags remain; make_release evidence zip timestamp nondeterminism
-- Last updated: 2026-12-27 by the opencode agent (Builder, v0.12.0 release)
+- Lane: `brownfield-extension` (v0.13.0 ultra-speed, D254-D265 on the revision-21 contract)
+- Stage and gate status: **Stage 0/1 FROZEN revision 21** (265 decisions, 0 OPEN); cold review 3 passes (pass 1: 1 blocker, 2 majors, 5 minors; pass 2: 1 blocker, 3 minors; pass 3: 3 minor/nits, 0 blockers/majors) recorded in `spec/review-findings.md`; implementation complete; full `SWEEP` exit 0 (pre-commit `/tmp/opencode/sweep-0.13.0.log`)
+- Contract: `spec/spec.md` - SHA-256: `d578e9c57761daf5148b567c2fb7474a0a9b3e69615b60b79c8ebd5c61069235`
+- Baseline pin: v0.12.0 (`c1a3199`, tag `v0.12.0`) full `SWEEP` exit 0 plus both spec gates green before edits, receipt `/tmp/opencode/release-v0.12.0/evidence/sweep.log`
+- Gate receipts: prompt sync 111 checks; parity corpus 103 checks; verifier selftest 29/29; uitap 174 checks; webtap 293 checks; ac-runner 23 checks; tam-time 15 checks; scope-check 23 checks; gate-check 35 checks; make_release check 15 checks; hygiene ok; shipped links 30; whats-next 15/7; spec traceability 146 rules, 251 ACs, 49 manual; ac-runner coverage 251 ACs PASS; line caps SKILL 242, Method 572, README 209, quickstart 67
+- Open items: release v0.13.0 assets, tag/push, integrity verification, installed-copy sync pending
+- Next brief: publish v0.13.0 release and record final receipts
+- Environment facts: linux, Python 3.12.3, ruff 0.17.6, playwright 1.64.0 + chromium, no Android device attached; v0.12.0 baseline receipt reused from tagged release tree
+- Open loops: D67 deferrals remain unless stdlib-cheap; no independent metered case study; physical-device breadth; metering unavailable on this host (`not metered` first-class); no controlled single-agent baseline for parallel lane; skills.sh/Snyk W011/W012/W013 flags remain
+- Last updated: 2026-12-27 by the opencode agent (Builder, ultra-speed release gate)

@@ -200,6 +200,12 @@ check("--strict-new-ac" in scribe and "Standard" in read("references/lanes.md")
 check("serve" in read("references/target-bridge.md")
       and "tam-time.py" in method,
       "serve protocol and timing wrapper documented")
+_tb = read("references/target-bridge.md")
+check("AVD snapshot hygiene" in _tb and "Cache invalidation" in _tb
+      and "fresh-environment cold-start smoke" in _tb,
+      "warm-environment snapshot hygiene and cache invalidation guidance pinned")
+check("Cache invalidation" in agents and "off the critical path" in agents,
+      "AGENTS.template pins cache invalidation and off-critical-path caching")
 check("phase, wall_clock_s, tokens, requests" in method
       and "phase, wall_clock_s, tokens, requests" in skill,
       "metering record shape documented in SKILL and Method")

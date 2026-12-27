@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.12.0
+  version: 0.13.0
   author: jjjardev
 ---
 
@@ -66,7 +66,11 @@ and `scripts/spec-diff.py <spec-dir>`; compound ACs new or changed against the
 git `HEAD` baseline fail pre-review (no baseline fails closed). Default cold
 loop: one cold pass plus one verification loop; a third pass only on blocker
 recurrence or a remaining major; beyond three needs a recorded Oracle
-extension. Chat edition with no install: `assets/stage-0-1-chat.prompt.md`.
+extension. Preload the reviewer with the cold-review briefing pack (changed
+spec sections/AC diff, touched decisions, untouched baseline, prior findings
+ledger, exact pre-review commands) and send later passes only the diff since
+the previous pass in the same session. Chat edition:
+`assets/stage-0-1-chat.prompt.md`.
 
 ## Laws
 

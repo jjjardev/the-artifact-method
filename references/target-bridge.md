@@ -77,7 +77,10 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   version requests use normal `argv` (`["version"]`). `ac-runner.py run` reuses
   one serve process per driver run and falls back to one-shot on start failure,
   death/EOF, malformed/incomplete response, or timeout, rerunning that same
-  flow once.
+  flow once. webtap pools one browser runtime per serve process and creates a
+  fresh context/page (storage state reloaded) per request, relaunching after
+  browser death; uitap multi-file `flow a.json b.json ...` preflights all files
+  and steps before execution.
 - Treat flow JSON files as executable code (they can tap, type, and make
   raw HTTP requests): review a flow before running it, never run an
   untrusted one. Never put real credentials in a flow file — establish the
@@ -110,6 +113,30 @@ Low-memory and full-disk hosts bite before the app does; run this checklist:
   wipe user data.
 - Record storage and boot-stall workarounds in the project notes so the next
   run skips them.
+
+### AVD snapshot hygiene
+
+Warm AVD snapshots speed device runs, but snapshots/caches MUST exclude
+credentials, user data, and secrets: snapshot a clean AVD with no account or
+session state, no keystores/tokens, and no app private data; never snapshot a
+logged-in personal profile. Save/load with the emulator console:
+
+```bash
+adb emu avd snapshot save warm-clean
+adb emu avd snapshot load warm-clean
+```
+
+Reuse one warm AVD for repeated runs instead of creating cold AVDs, and run
+one fresh-environment cold-start smoke (no snapshot or cache) before release
+so cold boot, install, and first-run defects are not hidden.
+
+### Cache invalidation
+
+Invalidate Gradle/Flutter/Playwright/dev-server caches whenever dependency
+lockfiles, SDK/toolchain versions, driver versions, or signing/build inputs
+change (record the invalidation in the build notes); caches MUST exclude
+credentials and secrets. Keep R8/expensive packaging off the critical path by
+measuring once and caching the result, not by dropping the step.
 
 Same verb names, different semantics — the parity traps (set
 `TAM_PARITY_HINT=1` to get a one-line reminder from either driver when

@@ -2,6 +2,7 @@
 """tam-time.py: append per-gate elapsed time without logging command arguments.
 
 Usage: tam-time.py LOG --gate-id ID -- CMD...
+       tam-time.py report LOG [--json]
        tam-time.py selftest
 
 LOG parent directories are created. ID must match [A-Za-z0-9._:/-]+.
@@ -14,6 +15,8 @@ import os
 import re
 import subprocess
 import sys
+import math
+import statistics
 import tempfile
 import time
 
@@ -46,6 +49,68 @@ def parse_cli(argv):
     return log_path, gate, cmd
 
 
+def summarize(lines):
+    by_gate = {}
+    skipped = 0
+    entries = 0
+    for raw in lines:
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+            if not isinstance(obj, dict):
+                raise ValueError
+            gate = obj["gate"]
+            elapsed = obj["elapsed_s"]
+            code = obj["exit"]
+            if not isinstance(gate, str) or not gate:
+                raise ValueError
+            if isinstance(elapsed, bool) or not isinstance(elapsed, (int, float)):
+                raise ValueError
+            if not isinstance(code, int) or isinstance(code, bool):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+            skipped += 1
+            continue
+        entries += 1
+        by_gate.setdefault(gate, []).append((float(elapsed), code))
+    gates = []
+    for gate in sorted(by_gate):
+        vals = sorted(v for v, _ in by_gate[gate])
+        n = len(vals)
+        p95_idx = min(n - 1, max(0, math.ceil(0.95 * n) - 1))
+        passes = sum(1 for _, c in by_gate[gate] if c == 0)
+        gates.append({"gate": gate, "count": n,
+                      "min_s": vals[0], "median_s": round(statistics.median(vals), 4),
+                      "p95_s": vals[p95_idx], "max_s": vals[-1],
+                      "pass_rate": round(passes / n, 4)})
+    return entries, skipped, gates
+
+
+def report(log_path, as_json):
+    try:
+        with open(log_path, encoding="utf-8") as fh:
+            lines = fh.readlines()
+    except OSError as exc:
+        print(f"ERROR: cannot read timing log {log_path!r}: {exc}", file=sys.stderr)
+        return 2
+    entries, skipped, gates = summarize(lines)
+    if skipped:
+        print(f"warning: skipped {skipped} malformed line(s)", file=sys.stderr)
+    if as_json:
+        print(json.dumps({"tool": "tam-time-report/1", "log": log_path,
+                          "entries": entries, "skipped": skipped, "gates": gates},
+                         ensure_ascii=False, indent=2))
+        return 0
+    print("| gate | count | min_s | median_s | p95_s | max_s | pass_rate |")
+    print("|---|---|---|---|---|---|---|")
+    for g in gates:
+        print(f"| {g['gate']} | {g['count']} | {g['min_s']} | {g['median_s']} "
+              f"| {g['p95_s']} | {g['max_s']} | {g['pass_rate']} |")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in ("-h", "--help"):
@@ -56,6 +121,14 @@ def main(argv=None):
             print("ERROR: selftest takes no arguments", file=sys.stderr)
             return 2
         return selftest()
+    if argv and argv[0] == "report":
+        rest = argv[1:]
+        as_json = "--json" in rest
+        rest = [a for a in rest if a != "--json"]
+        if len(rest) != 1:
+            print("ERROR: usage: tam-time.py report LOG [--json]", file=sys.stderr)
+            return 2
+        return report(rest[0], as_json)
     try:
         log_path, gate, cmd = parse_cli(argv)
     except ValueError as exc:
@@ -131,6 +204,42 @@ def selftest():
             check(rc == 2, f"CLI rejects malformed invocation {bad[:3]!r}")
         after = len(open(log_path, encoding="utf-8").read().splitlines())
         check(after == before, "rejected CLI calls write no log line")
+        # Contract: report aggregation, JSON schema, malformed skip, zero/unreadable (D259/D264).
+        rlog = os.path.join(td, "report.log")
+        rows = [
+            {"gate": "b", "elapsed_s": 2.0, "exit": 0},
+            {"gate": "a", "elapsed_s": 1.0, "exit": 0},
+            {"gate": "a", "elapsed_s": 3.0, "exit": 1},
+            {"gate": "a", "elapsed_s": 2.0, "exit": 0},
+        ]
+        with open(rlog, "w", encoding="utf-8") as fh:
+            for r in rows:
+                fh.write(json.dumps(r) + "\n")
+            fh.write("not json\n")
+        rp = subprocess.run([sys.executable, script, "report", rlog, "--json"],
+                            capture_output=True, text=True, check=False)
+        rj = json.loads(rp.stdout) if rp.returncode == 0 else {}
+        gates = {g["gate"]: g for g in rj.get("gates", [])}
+        check(rp.returncode == 0 and rj.get("tool") == "tam-time-report/1"
+              and rj.get("entries") == 4 and rj.get("skipped") == 1
+              and "skipped 1 malformed" in rp.stderr,
+              "report json schema and malformed skip")
+        ga = gates.get("a", {})
+        check(ga.get("count") == 3 and ga.get("median_s") == 2.0
+              and ga.get("p95_s") == 3.0 and ga.get("pass_rate") == 0.6667,
+              "report median/p95/pass_rate formulas")
+        empty = os.path.join(td, "empty.log")
+        open(empty, "w", encoding="utf-8").write("bad\n")
+        rep_e = subprocess.run([sys.executable, script, "report", empty, "--json"],
+                               capture_output=True, text=True, check=False)
+        check(rep_e.returncode == 0 and json.loads(rep_e.stdout)["gates"] == [],
+              "report zero valid lines exits 0 empty gates")
+        rep_m = subprocess.run([sys.executable, script, "report", os.path.join(td, "nope")],
+                               capture_output=True, text=True, check=False)
+        rep_u = subprocess.run([sys.executable, script, "report", td],
+                               capture_output=True, text=True, check=False)
+        check(rep_m.returncode == 2 and rep_u.returncode == 2,
+              "report missing/unreadable log exits 2")
     if failures:
         print("selftest FAILED:")
         for f in failures:

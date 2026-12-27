@@ -297,3 +297,48 @@ Prior findings: S1-S8 all addressed. Pass 3 found 0 blockers, 0 majors,
 
 No blocker or major remains. D38 loop closed (3 minor passes plus this pass-3
 closure); revision 20 freezes FROZEN with 0 OPEN (D245).
+
+## 2026-12-27: v0.13.0 ultra-speed amendment (cold pass on revision 21, REVIEW)
+
+Reviewer: same cold reviewer session. Scope: revision 21 draft, D254-D264,
+acceptance mapping.
+
+### Pass 1 findings
+
+| id | severity | where (rev 21) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| F1 | blocker | 3.108/3.118, AC-159/AC-244; D262 | 0.13.0 bump requirement conflicted with unamended 0.12.0 rule | Contract unsatisfiable after bump | Mark old rule historical, update pointers | addressed: D264 marks 3.108/AC-159 historical at v0.12.0; AC-33/48/112/3.93 pointers -> AC-244 |
+| F2 | major | 3.113, AC-224/225; D257 | Cache key omitted artifact, device/browser, schema version, evidence freshness binding | Stale PASS reuse risk | Add hashes/runtime/schema, manifest binding, fresh release run | addressed: 3.113 includes artifact/runtime/schema, evidence_sha256 binding, `--artifact`/`--target-runtime`, release fresh run; AC-250..252 |
+| F3 | major | 3.114, 3.120, AC-229..231, §2; D258 | Warm caches/snapshots lacked secret exclusions, invalidation, cold-start smoke, pinned phrases | Privacy leak, stale toolchain, hidden cold-start defects | Add hygiene/exclusion/invalidation/fresh smoke/phrases | addressed: 3.114 headings "AVD snapshot hygiene"/"Cache invalidation", exclusions, invalidation triggers, fresh cold-start smoke, prompt_sync anchored; AC-253..256 |
+| F4 | minor | 3.115, AC-232..236; D259 | Report formulas/schema/zero-line/warning/unreadable behavior undefined | Incompatible metrics and rules | Specify formulas/schema/exit and unreadable selftest | addressed: 3.115 tam-time-report/1 schema, median/nearest-rank p95/pass_rate formulas, stderr warning, zero-valid-line exit 0, missing/unreadable exit 2; AC-257..260 |
+| F5 | minor | §4 matrix | No v0.13 failure rows | Inconsistent error handling | Add cache/log/zip/browser/batch rows | addressed: §4 rows for stale cache, timing log, zip mismatch, browser death, invalid later flow, batch abort |
+| F6 | minor | 3.111, AC-214..217; D255 | Pooled browser crash/death recovery undefined | One dead browser can poison requests | Detect/relaunch fresh runtime; fault selftest | addressed: 3.111 relaunch after death; AC-261/262 |
+| F7 | minor | 3.117, AC-241/242; D261 | Determinism only pinned timestamps; order/mode/compression/input scope open | Byte-identical test can fail/under-cover | Pin ZipInfo order/mode/compress and scope | addressed: 3.117 fixed order, 0o600 external_attr, compresslevel 9, same-input scope; AC-263 |
+| F8 | minor | 3.112, AC-218..222; D256 | Multi-file flow preflight/latest-flow/log behavior unspecified | Later invalid file can run after partial writes | Preflight all files/steps first; define latest-flow/logs | addressed: 3.112 preflight-before-execution, unique dirs, latest-flow final completed file, logs tagged; AC-264/265 |
+
+Status: revision 21 is REVIEW pending pass 2 from the same reviewer session.
+
+### Pass 2 (same reviewer session, revision 21)
+
+Prior findings: F1, F3-F8 addressed; F2 partially. Pass 2 found 1 blocker, 3 minors; all accepted and addressed in revision 21 (D265):
+
+| id | severity | where (rev 21) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| G1 | blocker | §7 AC order, 3.63 | D264 inserted AC-250..265 before AC-241..249 | Breaks 3.63 numeric ordering | Move AC-241..249 before new ACs | addressed: duplicates consolidated; order AC-1..AC-251 verified numerically ordered |
+| G2 | minor | 3.113, AC-252; D264 | evidence_sha256 bound only index.json | Stale referenced artifacts could pass cache hit | Bind manifest hash over all evidence files | addressed: D265 manifest covers every evidence-dir file; AC-225 updated |
+| G3 | minor | §0 line 31, 3.94, §5 | Stale D254-D263 range/3.94 range/missing §5 ultra surfaces | Misstates active rules/surfaces | Update range/scope/§5 entries | addressed: §0 D254-D265 cites D265; 3.94 excludes historical 3.108 and includes 3.109-3.120; §5 ultra-speed bullet added |
+| G4 | minor | AC-224..242 vs AC-250..265; mapping | D264 new ACs duplicated existing obligations | Drift/maintenance risk | Consolidate or retire duplicates | addressed: duplicates retired; details folded into existing ACs; only AC-250 (fresh run), AC-251 (browser-death selftest) retained; mapping regenerated |
+
+Also F2 partial closed: AC-223/3.113 require `--artifact` and `--target-runtime` whenever `--cache-dir` is used. Status: revision 21 is REVIEW pending pass 3 from the same reviewer session.
+
+### Pass 3 (same reviewer session, revision 21)
+
+Prior findings: G1-G3 addressed; G4/F2 addressed with minor A1/A2/A3; no blockers or majors. Minors fixed immediately:
+
+| id | severity | where (rev 21) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| A1 | minor | acceptance-flows AC-250/251 | Mapping reasons mismatched consolidated ACs | Coverage receipts stale | Regenerate reasons | addressed: AC-250 fresh run, AC-251 browser-death selftest |
+| A2 | minor | 3.111, AC-217/251, §4 | Live smoke browser-death coverage ambiguous | Could skip live smoke recovery | Narrow rule to match AC split | addressed: 3.111 selftests cover no-leak+browser-death, live smoke covers no-leak |
+| A3 | nit | §0 line 31; D265 | Missing D264/D265 citations in §0 line 31 | Stale citation | Add citations | addressed: §0 cites D264/D265 |
+
+No blocker or major remains; D38 loop closed. Revision 21 FROZEN with 0 OPEN (D263).

@@ -11,6 +11,8 @@ Exit: 0 ok, 1 failure.
 """
 import importlib.util
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +85,26 @@ for bad in ("HANDOFF.md", ".webtap/state.json", "outbound_data/vault.db",
             "evidence/sweep.log", "sub/.env.local"):
     check(mr.denied_shipped(["SKILL.md", bad]) == [bad],
           f"denylist rejects {bad}")
+
+# Contract: evidence zip rebuilds are byte-identical with fixed timestamps/order/mode (D261).
+with tempfile.TemporaryDirectory() as _td:
+    _ev = Path(_td) / "ev"
+    _ev.mkdir()
+    for _n, _b in (("SELFTEST.txt", b"selftest\n"), ("TEST_NOTES.md", b"notes\n"),
+                   ("SHA256SUMS", b"abc  SKILL.md\n")):
+        (_ev / _n).write_bytes(_b)
+    _z1 = Path(_td) / "a.zip"
+    _z2 = Path(_td) / "b.zip"
+    mr.build_evidence_zip(_ev, _z1)
+    mr.build_evidence_zip(_ev, _z2)
+    check(_z1.read_bytes() == _z2.read_bytes(),
+          "evidence zip rebuilds are byte-identical")
+    with zipfile.ZipFile(_z1) as _zf:
+        _infos = _zf.infolist()
+        check([i.filename for i in _infos] == ["SELFTEST.txt", "TEST_NOTES.md", "SHA256SUMS"]
+              and all(i.date_time == (1980, 1, 1, 0, 0, 0) for i in _infos)
+              and all(i.external_attr == (0o600 << 16) for i in _infos),
+              "evidence zip fixed order/timestamps/mode")
 
 if failures:
     print("make_release check FAILED:")

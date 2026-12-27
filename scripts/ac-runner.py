@@ -16,6 +16,7 @@ Usage:
   ac-runner.py run      [SPEC_DIR] [--mapping FILE] [--driver-path FILE]
                          [--driver-opt OPT]... [--timeout-s N]
                          [--allow-unmapped AC-1,AC-2] [--manifest FILE] [--json]
+                         [--cache-dir DIR --artifact FILE --target-runtime STR]
   ac-runner.py selftest
 
 SPEC_DIR holds spec.md (default ./spec). The mapping defaults to
@@ -35,6 +36,10 @@ Treat flow files as executable code (SECURITY.md).
 Exit codes: 0 pass (all ACs accounted; run: no FAIL/ERROR/UNMAPPED),
 1 coverage/execution failure, 2 usage/IO/schema error.
 A run with zero executed flows reports PASS-DECLARED, never a bare PASS.
+--cache-dir DIR requires --artifact FILE and --target-runtime STR; cache keys
+hash spec, mapping, flow, driver, driver opts, timeout, artifact, runtime and
+schema version; cached evidence is validated by a full evidence manifest hash;
+release acceptance runs MUST omit --cache-dir for a fresh uncached run.
 """
 import hashlib
 import json
@@ -51,6 +56,7 @@ HEADING_RE = re.compile(r"^## (?:7\.\s*)?Acceptance Criteria\s*$")
 NEXT_HEADING_RE = re.compile(r"^## ")
 # Contract: one receipt schema constant shared by flow output and the evaluator (D212).
 FLOW_INDEX_REQUIRED = ("passed", "failed", "steps_total", "steps")
+CACHE_SCHEMA = 1
 
 
 def index_schema_errors(index):
@@ -144,6 +150,84 @@ def parse_manifest(spec_dir):
                    "cited_decisions": sorted({d for a in acs for d in a["decisions"]})},
     }
     return manifest, errors
+
+
+def _file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _evidence_manifest(root):
+    entries = []
+    for base, _dirs, files in os.walk(root):
+        for name in files:
+            full = os.path.join(base, name)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            entries.append(f"{rel}:{_file_sha256(full)}")
+    return hashlib.sha256("\n".join(sorted(entries)).encode("utf-8")).hexdigest()
+
+
+def _cache_key(spec_sha, mapping_path, flow_path, driver, driver_path,
+               driver_opts, timeout_s, artifact_path, target_runtime):
+    payload = {
+        "schema": CACHE_SCHEMA,
+        "spec_sha": spec_sha,
+        "mapping_sha": _file_sha256(mapping_path),
+        "flow_sha": _file_sha256(flow_path),
+        "driver": driver,
+        "driver_sha": _file_sha256(driver_path),
+        "opts": list(driver_opts or []),
+        "timeout": str(timeout_s),
+        "artifact_sha": _file_sha256(artifact_path),
+        "runtime": target_runtime,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _cache_load(cache_dir, key):
+    path = os.path.join(cache_dir, key + ".json")
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            entry = json.load(fh)
+        if not isinstance(entry, dict) or entry.get("tool") != "ac-cache/1" \
+                or entry.get("schema") != CACHE_SCHEMA:
+            return None
+        result = entry.get("result")
+        evidence = entry.get("evidence")
+        manifest = entry.get("evidence_sha256")
+        if not isinstance(result, dict) or not isinstance(evidence, str) \
+                or not isinstance(manifest, str) or not os.path.isdir(evidence):
+            return None
+        if _evidence_manifest(evidence) != manifest:
+            return None
+        idx_path = os.path.join(evidence, "index.json")
+        with open(idx_path, encoding="utf-8-sig") as fh:
+            index = json.load(fh)
+        if index_schema_errors(index):
+            return None
+        return result
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def _cache_store(cache_dir, key, result, evidence):
+    if not evidence or not os.path.isdir(evidence):
+        return
+    try:
+        os.makedirs(cache_dir, exist_ok=True)
+        entry = {"tool": "ac-cache/1", "schema": CACHE_SCHEMA, "key": key,
+                 "result": result, "evidence": os.path.abspath(evidence),
+                 "evidence_sha256": _evidence_manifest(evidence)}
+        target = os.path.join(cache_dir, key + ".json")
+        tmp = target + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(entry, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, target)
+    except OSError:
+        pass
 
 
 def load_mapping(path):
@@ -373,7 +457,8 @@ def coverage(spec_dir, mapping_path, allow_unmapped, strict, as_json):
 
 
 def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
-              allow_unmapped, manifest_pin, as_json):
+              allow_unmapped, manifest_pin, as_json, cache_dir=None,
+              artifact_path=None, target_runtime=None):
     manifest, mapping, by_ac, errors = _load_manifest_and_mapping(spec_dir, mapping_path)
     if manifest is None:
         return _fail2(errors[0], as_json)
@@ -409,24 +494,36 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
         if case is None:
             verdict = "UNMAPPED" if ac["id"] not in allow_unmapped else "UNMAPPED-ALLOWED"
             results.append({"ac": ac["id"], "verdict": verdict, "driver": driver,
-                            "flow": None, "steps": None, "evidence": None, "error": None})
+                            "flow": None, "steps": None, "evidence": None,
+                            "error": None, "cached": False})
             continue
         if case["kind"] == "manual":
             results.append({"ac": ac["id"], "verdict": "MANUAL", "driver": driver,
                             "flow": None, "steps": None,
-                            "evidence": case.get("reason"), "error": None})
+                            "evidence": case.get("reason"), "error": None,
+                            "cached": False})
             continue
         if case["kind"] == "waived":
             results.append({"ac": ac["id"], "verdict": "WAIVED", "driver": driver,
                             "flow": None, "steps": None,
                             "evidence": f"{case.get('waiver_decision')}: {case.get('reason')}",
-                            "error": None})
+                            "error": None, "cached": False})
             continue
+        cache_key = None
+        if cache_dir:
+            cache_key = _cache_key(manifest["spec"]["sha256"], mapping_path,
+                                   case["_path"], driver, driver_path,
+                                   driver_opts, timeout_s, artifact_path,
+                                   target_runtime)
+            cached = _cache_load(cache_dir, cache_key)
+            if cached is not None:
+                results.append(dict(cached, cached=True))
+                continue
         resp = server.flow(case["_path"], timeout_s)
         if resp is PersistentDriver.TIMEOUT:
             results.append({"ac": ac["id"], "verdict": "ERROR", "driver": driver,
                             "flow": case["flow"], "steps": None, "evidence": None,
-                            "error": f"timeout after {timeout_s}s"})
+                            "error": f"timeout after {timeout_s}s", "cached": False})
             continue
         if resp is not None:
             rc, out, err = resp
@@ -471,9 +568,12 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                                        + "; ".join(idx_errs))
         else:
             verdict, error = "ERROR", f"driver exit {rc}: {(err or out).strip().splitlines()[:1]}"
-        results.append({"ac": ac["id"], "verdict": verdict, "driver": driver,
-                        "flow": case["flow"], "steps": steps_txt,
-                        "evidence": evidence, "error": error})
+        flow_result = {"ac": ac["id"], "verdict": verdict, "driver": driver,
+                       "flow": case["flow"], "steps": steps_txt,
+                       "evidence": evidence, "error": error, "cached": False}
+        results.append(flow_result)
+        if cache_key and verdict == "PASS":
+            _cache_store(cache_dir, cache_key, flow_result, evidence)
     server.close()
     bad = [r for r in results if r["verdict"] in ("FAIL", "ERROR", "UNMAPPED")]
     verdict = "PASS" if not bad else "FAIL"
@@ -645,6 +745,49 @@ sys.exit(0)
               and os.path.exists(os.path.join(spec_dir, ".fallback-tried"))
               and os.path.isfile(os.path.join(spec_dir, "ev-one-ac1", "index.json")),
               "run: malformed serve response falls back to one-shot same flow")
+        # Contract: content-addressed flow cache with stale/corrupt fallback (D257/D264/D265).
+        cflow = os.path.join(flows, "ac_cache.json")
+        with open(cflow, "w", encoding="utf-8") as fh:
+            json.dump([{"cmd": "goto", "exit": 0}], fh)
+        mc = os.path.join(spec_dir, "acceptance-flows-cache.json")
+        with open(mc, "w", encoding="utf-8") as fh:
+            json.dump({"tool": "ac-mapping/1", "driver": "webtap", "cases": [
+                {"ac": "AC-1", "kind": "flow", "flow": "flows/ac_cache.json"},
+                {"ac": "AC-2", "kind": "manual", "reason": "x"}]}, fh)
+        art = os.path.join(td, "app.bin")
+        open(art, "wb").write(b"artifact-v1")
+        cdir = os.path.join(td, "cache")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc_c1 = run_cases(spec_dir, mc, fake, [], 30, set(), None, True,
+                              cdir, art, "emu-1")
+        p1 = json.loads(out.getvalue())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc_c2 = run_cases(spec_dir, mc, fake, [], 30, set(), None, True,
+                              cdir, art, "emu-1")
+        p2 = json.loads(out.getvalue())
+        check(rc_c1 == 0 and rc_c2 == 0 and p1["results"][0]["cached"] is False
+              and p2["results"][0]["cached"] is True,
+              "run: cache miss then hit marks cached true/false")
+        with open(cflow, "w", encoding="utf-8") as fh:
+            json.dump([{"cmd": "tap", "exit": 0}], fh)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc_c3 = run_cases(spec_dir, mc, fake, [], 30, set(), None, True,
+                              cdir, art, "emu-1")
+        p3 = json.loads(out.getvalue())
+        check(rc_c3 == 0 and p3["results"][0]["cached"] is False,
+              "run: flow change invalidates cache")
+        cache_files = [os.path.join(cdir, n) for n in os.listdir(cdir)]
+        for cf in cache_files:
+            with open(cf, "w", encoding="utf-8") as fh:
+                fh.write("{corrupt")
+        with contextlib.redirect_stderr(io.StringIO()):
+            c_err1 = main(["run", spec_dir, "--cache-dir", cdir])
+            c_err2 = main(["run", spec_dir, "--cache-dir", cdir, "--artifact", art])
+        check(c_err1 == 2 and c_err2 == 2,
+              "run: cache-dir requires artifact and target-runtime")
         # Contract: one schema constant round-trips an emitted receipt through validation (D212).
         _receipt_ok = {"passed": 1, "failed": 0, "steps_total": 1, "steps": []}
         check(index_schema_errors(_receipt_ok) == [],
@@ -777,11 +920,16 @@ def main(argv=None):
     timeout_s = 300
     allow_unmapped = set()
     manifest_pin = None
+    cache_dir = None
+    artifact_path = None
+    target_runtime = None
     positional = []
     i = 0
     VALUE_FLAGS = {"--mapping": "mapping", "--driver-path": "driver_path",
                    "--driver-opt": "driver_opts", "--timeout-s": "timeout_s",
-                   "--allow-unmapped": "allow_unmapped", "--manifest": "manifest_pin"}
+                   "--allow-unmapped": "allow_unmapped", "--manifest": "manifest_pin",
+                   "--cache-dir": "cache_dir", "--artifact": "artifact_path",
+                   "--target-runtime": "target_runtime"}
     try:
         while i < len(rest):
             a = rest[i]
@@ -807,6 +955,12 @@ def main(argv=None):
                     allow_unmapped = _num_list(v)
                 elif key == "manifest_pin":
                     manifest_pin = v
+                elif key == "cache_dir":
+                    cache_dir = v
+                elif key == "artifact_path":
+                    artifact_path = v
+                elif key == "target_runtime":
+                    target_runtime = v
             elif a.startswith("--"):
                 print(f"ERROR: unknown option {a}", file=sys.stderr)
                 return 2
@@ -821,6 +975,18 @@ def main(argv=None):
         return 2
     if positional:
         spec_dir = positional[0]
+    if mode != "run" and (cache_dir or artifact_path or target_runtime):
+        print("ERROR: --cache-dir/--artifact/--target-runtime apply to run only",
+              file=sys.stderr)
+        return 2
+    if cache_dir:
+        if not artifact_path or not target_runtime:
+            print("ERROR: --cache-dir requires --artifact FILE and --target-runtime STR",
+                  file=sys.stderr)
+            return 2
+        if not os.path.isfile(artifact_path):
+            print(f"ERROR: --artifact not found: {artifact_path}", file=sys.stderr)
+            return 2
     if mapping is None:
         mapping = os.path.join(spec_dir, "acceptance-flows.json")
     if mode == "manifest":
@@ -843,7 +1009,8 @@ def main(argv=None):
     if mode == "coverage":
         return coverage(spec_dir, mapping, allow_unmapped, strict, as_json)
     return run_cases(spec_dir, mapping, driver_path, driver_opts, timeout_s,
-                     allow_unmapped, manifest_pin, as_json)
+                     allow_unmapped, manifest_pin, as_json, cache_dir,
+                     artifact_path, target_runtime)
 
 
 if __name__ == "__main__":

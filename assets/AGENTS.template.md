@@ -81,6 +81,12 @@ record any promotion reason here and in `HANDOFF.md`).
 - Stage 6 includes a hosted-runner CI smoke before public release, catching
   runner/setup drift and generated ignore files that hide build wrappers
   (`gradlew`, `gradle-wrapper.jar`).
+- Cache invalidation: invalidate Gradle/Flutter/Playwright dependency and
+  build caches when lockfiles, SDK/toolchain versions, or driver versions
+  change; caches MUST exclude credentials and secrets. Keep R8/expensive
+  packaging off the critical path by measuring once and caching the result.
+  For release, run one fresh-environment cold-start smoke without snapshot or
+  cache.
 
 ## Device/UI work (if applicable)
 
