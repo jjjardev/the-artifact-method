@@ -23,6 +23,12 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Done
 
+- **Software factory pipeline branding + docs trim** (0.18.0). TAM is
+  documented as a spec-driven software factory pipeline across SKILL, README,
+  POSITIONING, Method, CONTRIBUTING, STRUCTURE, skills.sh.json and GitHub
+  metadata; live prose trimmed with tighter caps; no behavior change.
+
+
 - **Optional post-loop final report** (0.17.0). `scripts/final-report.py
   build/check` collects contract state, context-completeness meter timeline,
   phase metering, gate timing, open loops, next brief and evidence into one

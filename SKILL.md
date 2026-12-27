@@ -1,28 +1,26 @@
 ---
 name: the-artifact-method
-description: Runs a spec-driven development pipeline (The Artifact Method, TAM) - a forced-choice interview that freezes a decision-complete spec, then gated build, audit, package, device/browser acceptance, fix and release stages where the human owns the gates. Use when the user says "interview me for a spec", "spec this idea", "draft the spec" or "freeze the spec", asks to build an app from a specification file, or wants TAM stages run on a TAM project. Also use when creating a project's spec, AGENTS.md, release workflow, or device-test evidence. Do not use for ordinary one-off coding tasks outside a spec-driven pipeline.
+description: Runs The Artifact Method (TAM), a spec-driven software factory pipeline - a forced-choice interview freezes a decision-complete spec, then gated build, audit, package, device/browser acceptance, fix and release stages where the human owns the gates. Use when the user says "interview me for a spec", "spec this idea", "draft the spec" or "freeze the spec", asks to build an app from a specification file, or wants TAM stages run on a TAM project. Also use when creating a project's spec, AGENTS.md, release workflow, or device-test evidence. Do not use for ordinary one-off coding tasks outside a spec-driven pipeline.
 compatibility: opencode, claude-code, codex, cursor, gemini-cli
 license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.17.0
+  version: 0.18.0
   author: jjjardev
 ---
 
 # The Artifact Method (TAM)
 
-A complete development lifecycle where a human who writes little or no code
-ships production-grade software by owning Intent, Contract, Sequencing and
-Gates. `The_Artifact_Method.md` is the human rationale and terminology
-reference; `docs/STRUCTURE.md` is the single map of every surface. Load the
-Method on demand (pipeline planning, contested gates, failure taxonomy), not
-for routine stage work.
+The Artifact Method (TAM) is a spec-driven **software factory pipeline** where
+a human who writes little or no code ships production-grade software by owning
+Intent, Contract, Sequencing and Gates. `The_Artifact_Method.md` is the human
+rationale and terminology reference; `docs/STRUCTURE.md` maps every surface.
+Load the Method on demand (pipeline planning, contested gates, failure
+taxonomy), not for routine stage work.
 
-Scope today: Android apps built with Flutter are the driver-tested path; web
-acceptance is driver-level through `scripts/webtap.py`; iOS and other stacks
-are untested. The design is framework-agnostic; treat the tooling as Android
-plus web until case studies broaden it.
+Tooling today: Android (Flutter) is driver-tested; web is driver-level through
+`scripts/webtap.py`; iOS and other stacks are untested.
 
 ## Pipeline (one pass per shipped version; the loop is mandatory)
 

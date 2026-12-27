@@ -3,8 +3,8 @@
   "notGrouped": "bottom",
   "groupings": [
     {
-      "title": "Spec-driven development",
-      "description": "One skill: forced-choice spec interview, frozen contract, gated build to device/browser acceptance.",
+      "title": "Software factory pipeline",
+      "description": "The Artifact Method (TAM): a spec-driven software factory pipeline with forced-choice interview, frozen contract, gated build, device/browser acceptance and evidence-based release.",
       "skills": ["the-artifact-method"]
     }
   ]

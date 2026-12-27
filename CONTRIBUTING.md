@@ -1,10 +1,10 @@
 # Contributing
 
-TAM is developed with TAM (see `RELEASE.md` for the maintainer release
-ceremony and `docs/STRUCTURE.md` for the single home of every statement). Contributors need the same pre-push sweep CI runs; its single
-source of truth is `SWEEP` in `maintainer/make_release.py` (see `RELEASE.md`
-§2 for the exact executable runner and step list). Install the dev tools and
-run that runner:
+TAM is a spec-driven software factory pipeline, developed with TAM itself. See
+`RELEASE.md` for the maintainer release ceremony and `docs/STRUCTURE.md` for
+the single home of every statement. Contributors run the same pre-push sweep
+CI runs; its source of truth is `SWEEP` in `maintainer/make_release.py` (exact
+runner and step list in `RELEASE.md` §2).
 
 ```sh
 python3 -m pip install "ruff==0.17.6" "playwright==1.64.0" "pillow==10.2.0"
@@ -14,21 +14,13 @@ python3 maintainer/make_release.py X.Y.Z --dry-run   # requires matching tag and
 
 Notes:
 
-- Python 3.10+ (CI covers 3.10–3.13). No other runtime dependencies;
-  `uitap.py` additionally needs `adb` on PATH for device runs (selftests
-  are target-free).
-- Selftest counts are not written down anywhere: the commands above print
-  them, and prose only says "selftest ok" (repo spec D5).
-- Releases are maintainer-cut (`RELEASE.md`); please don't bump versions
-  in feature PRs.
-- Security reports: see `SECURITY.md` (private advisories, please — not
-  public issues).
+- Python 3.10+ (CI covers 3.10–3.13). `uitap.py` needs `adb` on PATH for device
+  runs; selftests are target-free.
+- Selftest counts are not written in prose; commands print them (repo spec D5).
+- Releases are maintainer-cut (`RELEASE.md`); don't bump versions in PRs.
+- Security reports: see `SECURITY.md` (private advisories, not public issues).
+- Never post real credentials, tokens, cookies, or state files as evidence;
+  use placeholders. Be concrete and kind; PRs with receipt output move fastest.
 
-Response is best-effort from a solo maintainer; small, receipt-backed PRs
-(command output attached) move fastest.
-
-Conduct: be concrete and kind; never post real credentials, tokens, cookies,
-or state files as evidence (placeholder values only); the maintainer may
-close threads that cannot be acted on. There is deliberately no standalone
-code-of-conduct file while this remains a solo-maintainer project — revisit
-if volume outgrows solo triage.
+Best-effort response from a solo maintainer; there is no standalone
+code-of-conduct file while the project stays solo-maintained.

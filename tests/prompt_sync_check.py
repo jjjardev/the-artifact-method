@@ -61,6 +61,8 @@ readme = read("README.md")
 agents = read("assets/AGENTS.template.md")
 contrib = read("CONTRIBUTING.md")
 quickstart = read("docs/quickstart.md")
+positioning = read("POSITIONING.md")
+skills_json = read("skills.sh.json")
 
 # One public version line: every live stamp agrees. Frozen trios are not
 # checked (D37) and counts are not pinned (D5).
@@ -82,11 +84,12 @@ for _drv in ("uitap", "webtap"):
     _dv = rx(r'(?m)^VERSION = "(\d+\.\d+\.\d+)"$', read(f"scripts/{_drv}.py"),
              f"{_drv} VERSION")
     check(_dv == version, f"{_drv} VERSION == SKILL version ({version})")
-check(len(skill.splitlines()) <= 280,
-      f"SKILL.md is at or below the 280-line cap ({len(skill.splitlines())})")
-# Contract: the 0.11.0 trim caps duplicated rationale in the shipped prose (D231).
-for _name, _text, _cap in (("The_Artifact_Method.md", method, 600),
-                           ("README.md", readme, 260),
+check(len(skill.splitlines()) <= 260,
+      f"SKILL.md is at or below the 260-line cap ({len(skill.splitlines())})")
+# Contract: v0.18 trim caps duplicated rationale and filler in live prose (D306).
+for _name, _text, _cap in (("The_Artifact_Method.md", method, 520),
+                           ("README.md", readme, 180),
+                           ("POSITIONING.md", positioning, 30),
                            ("docs/quickstart.md", quickstart, 70)):
     check(len(_text.splitlines()) <= _cap,
           f"{_name} is at or below the {_cap}-line trim cap ({len(_text.splitlines())})")
@@ -375,7 +378,8 @@ for _name, _text in (("BETA-REPORT template", _beta_tpl), ("SKILL", skill),
     check("never include secrets" in " ".join(_text.lower().split()),
           f"{_name} warns never include secrets in a beta report")
 for _af in ("archive/historical-acs-v0.15.0.md", "archive/historical-rules-v0.16.md",
-            "archive/historical-acs-v0.17.0.md", "archive/historical-rules-v0.17.0.md"):
+            "archive/historical-acs-v0.17.0.md", "archive/historical-rules-v0.17.0.md",
+            "archive/historical-acs-v0.18.0.md", "archive/historical-rules-v0.18.0.md"):
     check((ROOT / "spec" / _af).is_file() and _af in _structure,
           f"spec archive file {_af} exists and is mapped in STRUCTURE")
 # Contract: optional final report surfaces stay in sync (D297/D298).
@@ -402,6 +406,13 @@ for _name, _text in (("SKILL", skill), ("Method", method),
                      ("README", readme), ("STRUCTURE", _structure)):
     check("never include secrets" in " ".join(_text.lower().split()),
           f"{_name} warns never include secrets for reports")
+
+# Contract: software factory pipeline branding stays consistent across surfaces (D305).
+for _name, _text in (("SKILL", skill), ("README", readme), ("POSITIONING", positioning),
+                     ("Method", method), ("STRUCTURE", structure),
+                     ("CONTRIBUTING", contrib), ("skills.sh.json", skills_json)):
+    check("software factory pipeline" in " ".join(_text.lower().split()),
+          f"{_name} positions TAM as a software factory pipeline")
 
 if failures:
     print("prompt sync FAILED:")

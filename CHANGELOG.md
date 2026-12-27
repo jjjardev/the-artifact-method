@@ -19,6 +19,11 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-27
+
+### Changed
+- Software factory pipeline branding and docs trim (D304-D311, v0.18.0): TAM is positioned as a spec-driven software factory pipeline across SKILL, README, POSITIONING, Method, CONTRIBUTING, STRUCTURE, skills.sh.json and GitHub description/topics (metadata updated post-release); promotional filler and duplicated rationale trimmed with tighter prompt_sync caps (SKILL 260, Method 520, README 180, POSITIONING 30, quickstart 70); 14 historical ACs and 28 verbose rules archived, active contract stays 299 ACs within budget.
+
 ## [0.17.0] - 2026-12-27
 
 ### Added
@@ -901,7 +906,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.14.0...v0.15.0

@@ -468,3 +468,21 @@ Dispositions: B1, M2-M4, m1, n1-n3 addressed; M1 partially (active-rule wording 
 - N4: 3.135 cites D302.
 
 No blocker or major remains; cold-review loop closed. Revision 25 FROZEN with 0 OPEN.
+
+## 2026-12-27: v0.18.0 software factory branding + docs trim (cold pass 1, revision 26 REVIEW)
+
+| id | severity | finding/resolution |
+|---|---|---|
+| B1 | blocker | AC-92 still claimed old caps; rewrote to SKILL 260/Method 520/README 180/POSITIONING 30/quickstart 70 and updated mapping reason. (D310) |
+| M1 | major | Residual 280-line caps in 3.73, AC-15, PT-6, §4.1 row and STRUCTURE; all updated to 260 with D306/D310 citations and AC-15 mapping. (D310) |
+| M2 | major | README lost "new and existing apps" scope; restored phrase within lane sentence and aligned AC-10 mapping. (D310) |
+| m1 | minor | 3.94 archive range fixed to v0.10.0-v0.18.0 with self-marked historical wording and D307/D310. (D310) |
+| m2 | minor | v0.18 rules archive 3.135/3.142 pointers updated to current Freeze Gate 3.154. (D310) |
+| n1 | nit | v0.18 rules archive entries prefixed with list markers. (D310) |
+| n2 | nit | Spec trimmed back under 102400 bytes (byte-neutral edits + shorter 3.94) with no contract change. (D310) |
+
+Status: pass-1 findings dispositioned as addressed; revision 26 remains REVIEW pending pass 2 from the same reviewer session.
+
+### Pass 2 (same reviewer session, revision 26)
+
+Dispositions: B1, M2, m1, m2, n1, n2 addressed; M1 partially (G-5 citation missing). Pass-2 finding N1 fixed in D311: G-5 cites D306/D310/D311 and G-5/3.94/3.144 trimmed so spec stays 102,395 bytes <=102400; no blockers or majors remain. Revision 26 FROZEN with 0 OPEN.
