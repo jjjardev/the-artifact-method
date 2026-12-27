@@ -51,14 +51,13 @@ shown in the phase-gate rows (D35).
 | phase-gate-2 | Full local sweep, prompt_sync_check, driver selftests, verifier and spec-diff; stop for Oracle | fix inside the phase; never advance a red gate | `run the phase gate sweep and stop for the Oracle` | green sweep receipt and phase report | `python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release as m; sys.exit(int(any(subprocess.run(c,cwd=m.ROOT).returncode for _,c in m.SWEEP)))"` | (D35) (D36) |
 | phase-gate-3 | Full local sweep, prompt_sync_check, driver selftests, verifier and spec-diff; stop for Oracle | fix inside the phase; never advance a red gate | `run the phase gate sweep and stop for the Oracle` | green sweep receipt and phase report | `python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_release as m; sys.exit(int(any(subprocess.run(c,cwd=m.ROOT).returncode for _,c in m.SWEEP)))"` | (D35) (D36) |
 
-## Optional post-release beta report
+## Optional post-loop reports
 
-After Stage 9 release, the AI harness that used TAM MAY write an optional TAM
-experience report; it is not a checkpoint ID and never gates release.
+After Stage 9 release or at the end of a TAM loop, the AI harness MAY write
+optional reports; they are not checkpoint IDs and never gate release.
 
-- Exact brief: `write a beta report on your TAM experience`
-- Command: `python3 scripts/beta-report.py new reports/beta-report.md --from-handoff HANDOFF.md` then `python3 scripts/beta-report.py check reports/beta-report.md`
-- Template: `assets/BETA-REPORT.template.md`; use `not metered` when unmetered and never include secrets.
+- Beta report (experience): exact brief `write a beta report on your TAM experience`; `python3 scripts/beta-report.py new reports/beta-report.md --from-handoff HANDOFF.md` then `check`; template `assets/BETA-REPORT.template.md`; use `not metered` when unmetered and never include secrets.
+- Final report (run record): exact brief `write the final report`; `python3 scripts/final-report.py build reports/final-report.md --spec-dir spec --handoff HANDOFF.md [--gate-log evidence/gate-times.log] [--meter-log evidence/meter.log]` then `check`; collects contract state, meter timeline, gates, open loops, next brief, evidence; never a gate and never include secrets.
 
 ## Condition precedence
 

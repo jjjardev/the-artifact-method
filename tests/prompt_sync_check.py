@@ -293,6 +293,7 @@ for _verb, _script in (("selftest", "scripts/uitap.py"),
                        ("selftest", "scripts/scope-check.py"),
                        ("gate-id", "scripts/tam-time.py"),
                        ("new", "scripts/beta-report.py"),
+                       ("build", "scripts/final-report.py"),
                        ("Version", "maintainer/bump-version.py"),
                        ("release", "maintainer/make_release.py")):
     _help = subprocess.run([sys.executable, _script, "--help"],
@@ -373,9 +374,34 @@ for _name, _text in (("BETA-REPORT template", _beta_tpl), ("SKILL", skill),
                      ("STRUCTURE", _structure)):
     check("never include secrets" in " ".join(_text.lower().split()),
           f"{_name} warns never include secrets in a beta report")
-for _af in ("archive/historical-acs-v0.15.0.md", "archive/historical-rules-v0.16.md"):
+for _af in ("archive/historical-acs-v0.15.0.md", "archive/historical-rules-v0.16.md",
+            "archive/historical-acs-v0.17.0.md", "archive/historical-rules-v0.17.0.md"):
     check((ROOT / "spec" / _af).is_file() and _af in _structure,
           f"spec archive file {_af} exists and is mapped in STRUCTURE")
+# Contract: optional final report surfaces stay in sync (D297/D298).
+_fr_brief = "write the final report"
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("README", readme)):
+    check(_fr_brief in " ".join(_text.split()),
+          f"{_name} carries exact final report brief")
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("AGENTS", agents),
+                     ("README", readme), ("STRUCTURE", _structure)):
+    check("final-report.py" in _text, f"{_name} names final-report script")
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("AGENTS", agents),
+                     ("README", readme), ("STRUCTURE", _structure)):
+    check(any(p in _text for p in _NONGATE) or "never a gate" in _text,
+          f"{_name} states final report is optional/non-gating")
+check('"final-report selftest"' in _mr
+      and "# step: final-report selftest" in read("RELEASE.md")
+      and "scripts/final-report.py" in _attested,
+      "final-report selftest in SWEEP/RELEASE and script attested")
+for _name, _text in (("SKILL", skill), ("Method", method),
+                     ("whats-next", _whats_next), ("AGENTS", agents),
+                     ("README", readme), ("STRUCTURE", _structure)):
+    check("never include secrets" in " ".join(_text.lower().split()),
+          f"{_name} warns never include secrets for reports")
 
 if failures:
     print("prompt sync FAILED:")

@@ -23,6 +23,11 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Done
 
+- **Optional post-loop final report** (0.17.0). `scripts/final-report.py
+  build/check` collects contract state, context-completeness meter timeline,
+  phase metering, gate timing, open loops, next brief and evidence into one
+  markdown report; optional, never a gate.
+
 - **Optional post-release beta report** (0.16.0). AI harnesses that used TAM
   can write a structured experience report after Stage 9 with
   `scripts/beta-report.py new/check` and `assets/BETA-REPORT.template.md`;

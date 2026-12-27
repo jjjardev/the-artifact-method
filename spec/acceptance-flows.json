@@ -70,1417 +70,1417 @@
     {
       "ac": "AC-14",
       "kind": "manual",
-      "reason": "process: phase receipts are deferred (D67)"
+      "reason": "process: the CUT list is verified by inspection"
     },
     {
       "ac": "AC-15",
       "kind": "manual",
-      "reason": "process: the CUT list is verified by inspection"
+      "reason": "process: prompt_sync_check asserts the 280-line cap"
     },
     {
       "ac": "AC-16",
       "kind": "manual",
-      "reason": "process: prompt_sync_check asserts the 280-line cap"
+      "reason": "process: the verifier selftest covers schema refusal through the seam"
     },
     {
       "ac": "AC-17",
       "kind": "manual",
-      "reason": "process: the verifier selftest covers schema refusal through the seam"
+      "reason": "process: the pilot is deferred with its threshold recorded (D32/D33)"
     },
     {
       "ac": "AC-18",
       "kind": "manual",
-      "reason": "process: the pilot is deferred with its threshold recorded (D32/D33)"
+      "reason": "process: re-review rounds are run by the Oracle with a subagent"
     },
     {
       "ac": "AC-19",
       "kind": "manual",
-      "reason": "process: re-review rounds are run by the Oracle with a subagent"
+      "reason": "process: not-green is demonstrated by running both tools on a draft trio"
     },
     {
       "ac": "AC-20",
       "kind": "manual",
-      "reason": "process: not-green is demonstrated by running both tools on a draft trio"
+      "reason": "process: the verifier selftest covers the default-dir manifest"
     },
     {
       "ac": "AC-21",
       "kind": "manual",
-      "reason": "process: the verifier selftest covers the default-dir manifest"
+      "reason": "process: tests/spec_traceability.py runs in the sweep"
     },
     {
       "ac": "AC-22",
       "kind": "manual",
-      "reason": "process: tests/spec_traceability.py runs in the sweep"
+      "reason": "process: the comment-rule lines are reviewed in the template and brief"
     },
     {
       "ac": "AC-23",
       "kind": "manual",
-      "reason": "process: the comment-rule lines are reviewed in the template and brief"
+      "reason": "process: the handoff template and AGENTS lines are reviewed by hand"
     },
     {
       "ac": "AC-24",
       "kind": "manual",
-      "reason": "process: the handoff template and AGENTS lines are reviewed by hand"
+      "reason": "process: the protocol's cold-review section is checked by prompt_sync_check"
     },
     {
       "ac": "AC-25",
       "kind": "manual",
-      "reason": "process: the protocol's cold-review section is checked by prompt_sync_check"
+      "reason": "process: the context-fitting reference and law text are reviewed by hand"
     },
     {
       "ac": "AC-26",
       "kind": "manual",
-      "reason": "process: the context-fitting reference and law text are reviewed by hand"
+      "reason": "process: tests/whats_next_check.py asserts the 15 canonical IDs and 7 headers"
     },
     {
       "ac": "AC-27",
       "kind": "manual",
-      "reason": "process: tests/whats_next_check.py asserts the 15 canonical IDs and 7 headers"
+      "reason": "process: prompt_sync_check pins the SKILL stub, brief line and three pointers"
     },
     {
       "ac": "AC-28",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins the SKILL stub, brief line and three pointers"
+      "reason": "process: whats-next check runs in SWEEP alongside prompt_sync_check"
     },
     {
       "ac": "AC-29",
       "kind": "manual",
-      "reason": "process: whats-next check runs in SWEEP alongside prompt_sync_check"
+      "reason": "process: no-prompt branches are prose rules marked (manual) per D71/D118"
     },
     {
       "ac": "AC-30",
       "kind": "manual",
-      "reason": "process: no-prompt branches are prose rules marked (manual) per D71/D118"
+      "reason": "process: read-only derivation, citations and commands are prose rules marked (manual) per D71/D118"
     },
     {
       "ac": "AC-31",
       "kind": "manual",
-      "reason": "process: read-only derivation, citations and commands are prose rules marked (manual) per D71/D118"
+      "reason": "process: condition precedence and error branches are prose rules marked (manual) per D71/D118"
     },
     {
       "ac": "AC-32",
       "kind": "manual",
-      "reason": "process: condition precedence and error branches are prose rules marked (manual) per D71/D118"
+      "reason": "process: emitted block shape is a prose rule marked (manual) per D71/D118"
     },
     {
       "ac": "AC-33",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins every live version stamp including the contract headers"
+      "reason": "process: stdlib hygiene test in SWEEP enforces zero TODO/FIXME/commented-out code and dead imports"
     },
     {
       "ac": "AC-34",
       "kind": "manual",
-      "reason": "process: emitted block shape is a prose rule marked (manual) per D71/D118"
+      "reason": "process: AST/grep verification and zero AST-identical duplicate helper bodies recorded in the inventory"
     },
     {
       "ac": "AC-35",
       "kind": "manual",
-      "reason": "process: full SWEEP and both spec gates run at the 0.10.0 gate with receipt"
+      "reason": "process: mechanical comment-tag check with exemption list plus manual narration judgment; rendered notes have no TODOs"
     },
     {
       "ac": "AC-36",
       "kind": "manual",
-      "reason": "process: refactor baseline records v0.10.0 sweep and final AC-49 gate"
+      "reason": "process: docs/STRUCTURE.md, SKILL.md stub and prompt_sync_check 280-line cap"
     },
     {
       "ac": "AC-37",
       "kind": "manual",
-      "reason": "process: stdlib hygiene test in SWEEP enforces zero TODO/FIXME/commented-out code and dead imports"
+      "reason": "process: prompt_sync_check term/command-date pins and extended shipped_links_check.py anchor/URL checks"
     },
     {
       "ac": "AC-38",
       "kind": "manual",
-      "reason": "process: before/after --help, selftest and parity corpus snapshots prove strict behavior preservation"
+      "reason": "process: bump-version.py --date and prompt_sync_check Method/CHANGELOG date equality"
     },
     {
       "ac": "AC-39",
       "kind": "manual",
-      "reason": "process: six inventory lenses and four cold verification lenses are read-only subagent swarms recorded in spec/refactor-inventory.md"
+      "reason": "process: selftest-capable scripts use uniform check()-based harness and --selftest dispatch inside each file"
     },
     {
       "ac": "AC-40",
       "kind": "manual",
-      "reason": "process: spec/refactor-inventory.md and spec/security-notes.md hold finding to receipt rows and 0600/secret checks"
+      "reason": "process: verify-spec-outputs selftest covers word-boundary `and` outside inline code"
     },
     {
       "ac": "AC-41",
       "kind": "manual",
-      "reason": "process: AST/grep verification and zero AST-identical duplicate helper bodies recorded in the inventory"
+      "reason": "process: verify-spec-outputs selftest covers word-boundary `plus` outside inline code"
     },
     {
       "ac": "AC-42",
       "kind": "manual",
-      "reason": "process: mechanical comment-tag check with exemption list plus manual narration judgment; rendered notes have no TODOs"
+      "reason": "process: verify-spec-outputs selftest covers semicolon outside inline code"
     },
     {
       "ac": "AC-43",
       "kind": "manual",
-      "reason": "process: docs/STRUCTURE.md, SKILL.md stub and prompt_sync_check 280-line cap"
+      "reason": "process: non-strict compound-AC warning stays non-fatal with exit 0 PASS"
     },
     {
       "ac": "AC-44",
       "kind": "manual",
-      "reason": "process: prompt_sync_check term/command-date pins and extended shipped_links_check.py anchor/URL checks"
+      "reason": "process: verify-spec-outputs selftest covers the compound-AC warning"
     },
     {
       "ac": "AC-45",
       "kind": "manual",
-      "reason": "process: bump-version.py --date and prompt_sync_check Method/CHANGELOG date equality"
+      "reason": "process: verify-spec-outputs selftest rejects non-earlier supersedes target"
     },
     {
       "ac": "AC-46",
       "kind": "manual",
-      "reason": "process: selftest-capable scripts use uniform check()-based harness and --selftest dispatch inside each file"
+      "reason": "process: verify-spec-outputs selftest rejects missing supersedes target"
     },
     {
       "ac": "AC-47",
       "kind": "manual",
-      "reason": "process: historical v0.10.1 version stamp lockstep with EXCLUDES/ATTESTED_FILES shape"
+      "reason": "process: spec-diff selftest rejects non-earlier supersedes target"
     },
     {
       "ac": "AC-48",
       "kind": "manual",
-      "reason": "process: historical work order stops at final AC-49 gate"
+      "reason": "process: spec-diff selftest rejects missing supersedes target"
     },
     {
       "ac": "AC-49",
       "kind": "manual",
-      "reason": "process: full SWEEP, zero hygiene findings, four-lens cold verification and local zip checksum chain"
+      "reason": "process: verify-spec-outputs selftest accepts valid semicolon-prefixed supersedes clause"
     },
     {
       "ac": "AC-50",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers word-boundary `and` outside inline code"
+      "reason": "process: spec-diff selftest accepts valid semicolon-prefixed supersedes clause"
     },
     {
       "ac": "AC-51",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers word-boundary `plus` outside inline code"
+      "reason": "process: both spec-gate selftests ignore semicolonless supersedes text"
     },
     {
       "ac": "AC-52",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers semicolon outside inline code"
+      "reason": "process: references/lanes.md documents visual-token amendment path"
     },
     {
       "ac": "AC-53",
       "kind": "manual",
-      "reason": "process: non-strict compound-AC warning stays non-fatal with exit 0 PASS"
+      "reason": "process: references/lanes.md states WCAG 2.1 AA 4.5:1 and 3:1 thresholds"
     },
     {
       "ac": "AC-54",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers the compound-AC warning"
+      "reason": "process: references/lanes.md states retained freeze, abstract, supersedes citation, no reopening"
     },
     {
       "ac": "AC-55",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest rejects non-earlier supersedes target"
+      "reason": "process: scope-check --help and selftest cover --preflight with --root"
     },
     {
       "ac": "AC-56",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest rejects missing supersedes target"
+      "reason": "process: scope-check selftest covers missing interface file failure"
     },
     {
       "ac": "AC-57",
       "kind": "manual",
-      "reason": "process: spec-diff selftest rejects non-earlier supersedes target"
+      "reason": "process: scope-check selftest covers missing path::Symbol token failure"
     },
     {
       "ac": "AC-58",
       "kind": "manual",
-      "reason": "process: spec-diff selftest rejects missing supersedes target"
+      "reason": "process: scope-check preflight passes existing interface files with named symbols present"
     },
     {
       "ac": "AC-59",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest accepts valid semicolon-prefixed supersedes clause"
+      "reason": "process: scope-check selftest covers preflight success"
     },
     {
       "ac": "AC-60",
       "kind": "manual",
-      "reason": "process: spec-diff selftest accepts valid semicolon-prefixed supersedes clause"
+      "reason": "process: scope-check selftest covers preflight failure"
     },
     {
       "ac": "AC-61",
       "kind": "manual",
-      "reason": "process: both spec-gate selftests ignore semicolonless supersedes text"
+      "reason": "process: references/target-bridge.md carries host/device hygiene checklist"
     },
     {
       "ac": "AC-62",
       "kind": "manual",
-      "reason": "process: references/lanes.md documents visual-token amendment path"
+      "reason": "process: target-bridge checklist includes df command, warm AVD, one-file staging, no wipe"
     },
     {
       "ac": "AC-63",
       "kind": "manual",
-      "reason": "process: references/lanes.md states WCAG 2.1 AA 4.5:1 and 3:1 thresholds"
+      "reason": "process: target-bridge checklist includes daemon stop, tester kill, AVD/Gradle sizing"
     },
     {
       "ac": "AC-64",
       "kind": "manual",
-      "reason": "process: references/lanes.md states retained freeze, abstract, supersedes citation, no reopening"
+      "reason": "process: SKILL.md links the target-bridge hygiene checklist"
     },
     {
       "ac": "AC-65",
       "kind": "manual",
-      "reason": "process: scope-check --help and selftest cover --preflight with --root"
+      "reason": "process: Method Stage 6 requires hosted-runner CI smoke"
     },
     {
       "ac": "AC-66",
       "kind": "manual",
-      "reason": "process: scope-check selftest covers missing interface file failure"
+      "reason": "process: SKILL gates rules require hosted-runner CI smoke at Stage 6"
     },
     {
       "ac": "AC-67",
       "kind": "manual",
-      "reason": "process: scope-check selftest covers missing path::Symbol token failure"
+      "reason": "process: Method Stage 6 names deprecated runner setup actions"
     },
     {
       "ac": "AC-68",
       "kind": "manual",
-      "reason": "process: scope-check preflight passes existing interface files with named symbols present"
+      "reason": "process: Method Stage 6 names generated ignore files hiding build wrappers"
     },
     {
       "ac": "AC-69",
       "kind": "manual",
-      "reason": "process: scope-check selftest covers preflight success"
+      "reason": "process: Method Stage 3 records emulator substitution as open loop"
     },
     {
       "ac": "AC-70",
       "kind": "manual",
-      "reason": "process: scope-check selftest covers preflight failure"
+      "reason": "process: SKILL gates rules state Stage 3 is not complete on driver smoke alone"
     },
     {
       "ac": "AC-71",
       "kind": "manual",
-      "reason": "process: references/target-bridge.md carries host/device hygiene checklist"
+      "reason": "process: verify-spec-outputs selftest covers retired flow-label failure"
     },
     {
       "ac": "AC-72",
       "kind": "manual",
-      "reason": "process: target-bridge checklist includes df command, warm AVD, one-file staging, no wipe"
+      "reason": "process: verify-spec-outputs selftest covers _external opt-out"
     },
     {
       "ac": "AC-73",
       "kind": "manual",
-      "reason": "process: target-bridge checklist includes daemon stop, tester kill, AVD/Gradle sizing"
+      "reason": "process: verify-spec-outputs selftest covers regex opt-out"
     },
     {
       "ac": "AC-74",
       "kind": "manual",
-      "reason": "process: SKILL.md links the target-bridge hygiene checklist"
+      "reason": "process: verify-spec-outputs matches flow labels case-insensitively with collapsed whitespace"
     },
     {
       "ac": "AC-75",
       "kind": "manual",
-      "reason": "process: Method Stage 6 requires hosted-runner CI smoke"
+      "reason": "process: verify-spec-outputs selftest covers flow-label match, failure, external, regex"
     },
     {
       "ac": "AC-76",
       "kind": "manual",
-      "reason": "process: SKILL gates rules require hosted-runner CI smoke at Stage 6"
+      "reason": "process: docs/flow.md documents flow-label rule, _external opt-out, regex opt-out"
     },
     {
       "ac": "AC-77",
       "kind": "manual",
-      "reason": "process: Method Stage 6 names deprecated runner setup actions"
+      "reason": "process: uitap --help lists shell verb"
     },
     {
       "ac": "AC-78",
       "kind": "manual",
-      "reason": "process: Method Stage 6 names generated ignore files hiding build wrappers"
+      "reason": "process: uitap selftest covers shell flow step translation"
     },
     {
       "ac": "AC-79",
       "kind": "manual",
-      "reason": "process: Method Stage 3 records emulator substitution as open loop"
+      "reason": "process: uitap selftest covers empty, non-list, empty-string shell rejection"
     },
     {
       "ac": "AC-80",
       "kind": "manual",
-      "reason": "process: SKILL gates rules state Stage 3 is not complete on driver smoke alone"
+      "reason": "process: uitap selftest covers non-zero shell exit mapping to 1"
     },
     {
       "ac": "AC-81",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers retired flow-label failure"
+      "reason": "process: uitap selftest covers shell parser, translation, validation, exit mapping"
     },
     {
       "ac": "AC-82",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers _external opt-out"
+      "reason": "process: docs/flow.md documents shell flow step"
     },
     {
       "ac": "AC-83",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers regex opt-out"
+      "reason": "process: docs/uitap.md documents shell verb"
     },
     {
       "ac": "AC-84",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs matches flow labels case-insensitively with collapsed whitespace"
+      "reason": "process: ac-runner.py defines FLOW_INDEX_REQUIRED constant with four keys"
     },
     {
       "ac": "AC-85",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers flow-label match, failure, external, regex"
+      "reason": "process: ac-runner run validates index.json through FLOW_INDEX_REQUIRED"
     },
     {
       "ac": "AC-86",
       "kind": "manual",
-      "reason": "process: docs/flow.md documents flow-label rule, _external opt-out, regex opt-out"
+      "reason": "process: ac-runner selftest round-trips emitted receipt through validation"
     },
     {
       "ac": "AC-87",
       "kind": "manual",
-      "reason": "process: uitap --help lists shell verb"
+      "reason": "process: ac-runner selftest rejects receipt missing steps key"
     },
     {
       "ac": "AC-88",
       "kind": "manual",
-      "reason": "process: uitap selftest covers shell flow step translation"
+      "reason": "process: Method section 11 defines metering record format and not metered value"
     },
     {
       "ac": "AC-89",
       "kind": "manual",
-      "reason": "process: uitap selftest covers empty, non-list, empty-string shell rejection"
+      "reason": "process: Method section 11 forbids estimates"
     },
     {
       "ac": "AC-90",
       "kind": "manual",
-      "reason": "process: uitap selftest covers non-zero shell exit mapping to 1"
+      "reason": "process: SKILL gates rules state metering convention and not metered first-class"
     },
     {
       "ac": "AC-91",
       "kind": "manual",
-      "reason": "process: uitap selftest covers shell parser, translation, validation, exit mapping"
+      "reason": "process: Method Stage 7 requires physical-device confirmation artifact"
     },
     {
       "ac": "AC-92",
       "kind": "manual",
-      "reason": "process: docs/flow.md documents shell flow step"
+      "reason": "process: SKILL gates rules require physical-device confirmation artifact"
     },
     {
       "ac": "AC-93",
       "kind": "manual",
-      "reason": "process: docs/uitap.md documents shell verb"
+      "reason": "process: Method section 7 taxonomy lists seven new failure classes"
     },
     {
       "ac": "AC-94",
       "kind": "manual",
-      "reason": "process: ac-runner.py defines FLOW_INDEX_REQUIRED constant with four keys"
+      "reason": "process: gate-matrix.json maps seven classes to 3.90 gates"
     },
     {
       "ac": "AC-95",
       "kind": "manual",
-      "reason": "process: ac-runner run validates index.json through FLOW_INDEX_REQUIRED"
+      "reason": "process: gate-check selftest asserts exact seven class-to-gate mappings"
     },
     {
       "ac": "AC-96",
       "kind": "manual",
-      "reason": "process: ac-runner selftest round-trips emitted receipt through validation"
+      "reason": "process: Method section 13 records parallel-lane field exercise and open independent study"
     },
     {
       "ac": "AC-97",
       "kind": "manual",
-      "reason": "process: ac-runner selftest rejects receipt missing steps key"
+      "reason": "process: Method section 14 records Locus Reader beta anchors"
     },
     {
       "ac": "AC-98",
       "kind": "manual",
-      "reason": "process: Method section 11 defines metering record format and not metered value"
+      "reason": "process: ROADMAP Done records Locus Reader beta runs"
     },
     {
       "ac": "AC-99",
       "kind": "manual",
-      "reason": "process: Method section 11 forbids estimates"
+      "reason": "process: prompt_sync_check enforces line caps 280/600/260/70"
     },
     {
       "ac": "AC-100",
       "kind": "manual",
-      "reason": "process: SKILL gates rules state metering convention and not metered first-class"
+      "reason": "process: full SWEEP green after trim"
     },
     {
       "ac": "AC-101",
       "kind": "manual",
-      "reason": "process: Method Stage 7 requires physical-device confirmation artifact"
+      "reason": "process: verify-spec-outputs selftest covers a clean single-claim AC without warning"
     },
     {
       "ac": "AC-102",
       "kind": "manual",
-      "reason": "process: SKILL gates rules require physical-device confirmation artifact"
+      "reason": "process: verify-spec-outputs selftest covers a frozen trio staying PASS with a compound warning"
     },
     {
       "ac": "AC-103",
       "kind": "manual",
-      "reason": "process: Method section 7 taxonomy lists seven new failure classes"
+      "reason": "process: scope-check selftest covers a partition with an empty interfaces list"
     },
     {
       "ac": "AC-104",
       "kind": "manual",
-      "reason": "process: gate-matrix.json maps seven classes to 3.90 gates"
+      "reason": "process: Method section 13 keeps physical-device breadth open"
     },
     {
       "ac": "AC-105",
       "kind": "manual",
-      "reason": "process: gate-check selftest asserts exact seven class-to-gate mappings"
+      "reason": "process: Method section 13 keeps metering open"
     },
     {
       "ac": "AC-106",
       "kind": "manual",
-      "reason": "process: Method section 13 records parallel-lane field exercise and open independent study"
+      "reason": "process: ROADMAP Now lists physical-device breadth as open"
     },
     {
       "ac": "AC-107",
       "kind": "manual",
-      "reason": "process: Method section 14 records Locus Reader beta anchors"
+      "reason": "process: ROADMAP Now lists metering as open"
     },
     {
       "ac": "AC-108",
       "kind": "manual",
-      "reason": "process: ROADMAP Done records Locus Reader beta runs"
+      "reason": "process: verify-spec-outputs selftest covers non-fatal exit 0 on a compound-AC warning"
     },
     {
       "ac": "AC-109",
       "kind": "manual",
-      "reason": "process: prompt_sync_check enforces line caps 280/600/260/70"
+      "reason": "process: references/lanes.md documents Standard/Full risk tiers"
     },
     {
       "ac": "AC-110",
       "kind": "manual",
-      "reason": "process: full SWEEP green after trim"
+      "reason": "process: references/lanes.md lists Full-tier promotion triggers"
     },
     {
       "ac": "AC-111",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers a clean single-claim AC without warning"
+      "reason": "process: references/lanes.md states tiers keep the same evidence shape"
     },
     {
       "ac": "AC-112",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers a frozen trio staying PASS with a compound warning"
+      "reason": "process: lanes.md defines visual-token auto-classification criteria"
     },
     {
       "ac": "AC-113",
       "kind": "manual",
-      "reason": "process: scope-check selftest covers a partition with an empty interfaces list"
+      "reason": "process: lanes.md requires visual-token classification recorded in AGENTS/HANDOFF"
     },
     {
       "ac": "AC-114",
       "kind": "manual",
-      "reason": "process: Method section 13 keeps physical-device breadth open"
+      "reason": "process: scribe-protocol sets default one cold pass plus one verification loop"
     },
     {
       "ac": "AC-115",
       "kind": "manual",
-      "reason": "process: Method section 13 keeps metering open"
+      "reason": "process: scribe-protocol allows third pass on blocker recurrence or remaining major"
     },
     {
       "ac": "AC-116",
       "kind": "manual",
-      "reason": "process: ROADMAP Now lists physical-device breadth as open"
+      "reason": "process: scribe-protocol requires clean machine pre-review before cold pass"
     },
     {
       "ac": "AC-117",
       "kind": "manual",
-      "reason": "process: ROADMAP Now lists metering as open"
+      "reason": "process: verify-spec-outputs help and parser expose --strict-new-ac"
     },
     {
       "ac": "AC-118",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers non-fatal exit 0 on a compound-AC warning"
+      "reason": "process: strict-new-ac fails new or changed compound AC against baseline file"
     },
     {
       "ac": "AC-119",
       "kind": "manual",
-      "reason": "process: references/lanes.md documents Standard/Full risk tiers"
+      "reason": "process: strict-new-ac selftest covers git HEAD baseline default behavior"
     },
     {
       "ac": "AC-120",
       "kind": "manual",
-      "reason": "process: references/lanes.md lists Full-tier promotion triggers"
+      "reason": "process: strict-new-ac suppresses inherited compound AC warnings after baseline match"
     },
     {
       "ac": "AC-121",
       "kind": "manual",
-      "reason": "process: references/lanes.md states tiers keep the same evidence shape"
+      "reason": "process: verify-spec-outputs selftest covers strict baseline pass"
     },
     {
       "ac": "AC-122",
       "kind": "manual",
-      "reason": "process: lanes.md defines visual-token auto-classification criteria"
+      "reason": "process: uitap --help lists serve verb"
     },
     {
       "ac": "AC-123",
       "kind": "manual",
-      "reason": "process: lanes.md requires visual-token classification recorded in AGENTS/HANDOFF"
+      "reason": "process: webtap --help lists serve verb"
     },
     {
       "ac": "AC-124",
       "kind": "manual",
-      "reason": "process: scribe-protocol sets default one cold pass plus one verification loop"
+      "reason": "process: both drivers serve loop responds JSON line with exit, stdout, stderr"
     },
     {
       "ac": "AC-125",
       "kind": "manual",
-      "reason": "process: scribe-protocol allows third pass on blocker recurrence or remaining major"
+      "reason": "process: both driver selftests cover serve version response"
     },
     {
       "ac": "AC-126",
       "kind": "manual",
-      "reason": "process: scribe-protocol requires clean machine pre-review before cold pass"
+      "reason": "process: ac-runner PersistentDriver reuses one serve process per run"
     },
     {
       "ac": "AC-127",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs help and parser expose --strict-new-ac"
+      "reason": "process: ac-runner falls back to one-shot subprocess on serve failure"
     },
     {
       "ac": "AC-128",
       "kind": "manual",
-      "reason": "process: strict-new-ac fails new or changed compound AC against baseline file"
+      "reason": "process: ac-runner selftest fake driver serves JSON lines and passes"
     },
     {
       "ac": "AC-129",
       "kind": "manual",
-      "reason": "process: strict-new-ac selftest covers git HEAD baseline default behavior"
+      "reason": "process: references/target-bridge.md documents serve protocol for both drivers"
     },
     {
       "ac": "AC-130",
       "kind": "manual",
-      "reason": "process: strict-new-ac suppresses inherited compound AC warnings after baseline match"
+      "reason": "process: Method section 11 documents tam-time log schema without command arguments"
     },
     {
       "ac": "AC-131",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers strict baseline pass"
+      "reason": "process: SKILL gates rules document tam-time.py timing capture"
     },
     {
       "ac": "AC-132",
       "kind": "manual",
-      "reason": "process: uitap --help lists serve verb"
+      "reason": "process: SKILL briefs scope Standard audit to two correctness lenses"
     },
     {
       "ac": "AC-133",
       "kind": "manual",
-      "reason": "process: webtap --help lists serve verb"
+      "reason": "process: SKILL briefs run design lenses only when UI changed"
     },
     {
       "ac": "AC-134",
       "kind": "manual",
-      "reason": "process: both drivers serve loop responds JSON line with exit, stdout, stderr"
+      "reason": "process: Method Stages 4/5 state risk-scoped swarm defaults"
     },
     {
       "ac": "AC-135",
       "kind": "manual",
-      "reason": "process: both driver selftests cover serve version response"
+      "reason": "process: scribe-protocol requires recorded Oracle extension beyond three review passes"
     },
     {
       "ac": "AC-136",
       "kind": "manual",
-      "reason": "process: ac-runner PersistentDriver reuses one serve process per run"
+      "reason": "process: tam-time selftest covers log line schema"
     },
     {
       "ac": "AC-137",
       "kind": "manual",
-      "reason": "process: ac-runner falls back to one-shot subprocess on serve failure"
+      "reason": "process: ac-runner selftest covers serve failure fallback to one-shot same flow"
     },
     {
       "ac": "AC-138",
       "kind": "manual",
-      "reason": "process: ac-runner selftest fake driver serves JSON lines and passes"
+      "reason": "process: serve per-request isolation like fresh invocation with separate evidence"
     },
     {
       "ac": "AC-139",
       "kind": "manual",
-      "reason": "process: references/target-bridge.md documents serve protocol for both drivers"
+      "reason": "process: serve stdout carries only JSON response lines"
     },
     {
       "ac": "AC-140",
       "kind": "manual",
-      "reason": "process: Method section 11 documents tam-time log schema without command arguments"
+      "reason": "process: serve bad JSON returns exit 2"
     },
     {
       "ac": "AC-141",
       "kind": "manual",
-      "reason": "process: SKILL gates rules document tam-time.py timing capture"
+      "reason": "process: security-axis.md states security triggers promote Standard to Full"
     },
     {
       "ac": "AC-142",
       "kind": "manual",
-      "reason": "process: SKILL briefs scope Standard audit to two correctness lenses"
+      "reason": "process: lanes.md contains Standard/Full gate matrix"
     },
     {
       "ac": "AC-143",
       "kind": "manual",
-      "reason": "process: SKILL briefs run design lenses only when UI changed"
+      "reason": "process: Standard audit uses two correctness lenses"
     },
     {
       "ac": "AC-144",
       "kind": "manual",
-      "reason": "process: Method Stages 4/5 state risk-scoped swarm defaults"
+      "reason": "process: Full audit uses two correctness lenses"
     },
     {
       "ac": "AC-145",
       "kind": "manual",
-      "reason": "process: scribe-protocol requires recorded Oracle extension beyond three review passes"
+      "reason": "process: Method Stages 4/5 describe Standard/Full lens sets"
     },
     {
       "ac": "AC-146",
       "kind": "manual",
-      "reason": "process: tam-time selftest covers log line schema"
+      "reason": "process: target-bridge.md defines serve per-request isolation"
     },
     {
       "ac": "AC-147",
       "kind": "manual",
-      "reason": "process: ac-runner selftest covers serve failure fallback to one-shot same flow"
+      "reason": "process: verify-spec-outputs help documents --strict-new-ac"
     },
     {
       "ac": "AC-148",
       "kind": "manual",
-      "reason": "process: serve per-request isolation like fresh invocation with separate evidence"
+      "reason": "process: scribe-protocol names verify-spec-outputs --strict-new-ac pre-review command"
     },
     {
       "ac": "AC-149",
       "kind": "manual",
-      "reason": "process: serve stdout carries only JSON response lines"
+      "reason": "process: tam-time logs gate id, elapsed seconds, exit code"
     },
     {
       "ac": "AC-150",
       "kind": "manual",
-      "reason": "process: serve bad JSON returns exit 2"
+      "reason": "process: README command inventory lists scripts/tam-time.py"
     },
     {
       "ac": "AC-151",
       "kind": "manual",
-      "reason": "process: security-axis.md states security triggers promote Standard to Full"
+      "reason": "process: tam-time propagates child exit code"
     },
     {
       "ac": "AC-152",
       "kind": "manual",
-      "reason": "process: lanes.md contains Standard/Full gate matrix"
+      "reason": "process: lanes.md requires uncertain visual-token promotion reasons recorded"
     },
     {
       "ac": "AC-153",
       "kind": "manual",
-      "reason": "process: Standard audit uses two correctness lenses"
+      "reason": "process: verify-spec-outputs selftest covers changed compound AC failure"
     },
     {
       "ac": "AC-154",
       "kind": "manual",
-      "reason": "process: Full audit uses two correctness lenses"
+      "reason": "process: verify-spec-outputs selftest covers new compound AC failure"
     },
     {
       "ac": "AC-155",
       "kind": "manual",
-      "reason": "process: Method Stages 4/5 describe Standard/Full lens sets"
+      "reason": "process: verify-spec-outputs selftest covers missing-baseline failure"
     },
     {
       "ac": "AC-156",
       "kind": "manual",
-      "reason": "process: target-bridge.md defines serve per-request isolation"
+      "reason": "process: both driver selftests cover serve bad JSON response"
     },
     {
       "ac": "AC-157",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs help documents --strict-new-ac"
+      "reason": "process: both driver selftests cover serve repeated requests"
     },
     {
       "ac": "AC-158",
       "kind": "manual",
-      "reason": "process: scribe-protocol names verify-spec-outputs --strict-new-ac pre-review command"
+      "reason": "process: both driver selftests cover serve EOF clean exit"
     },
     {
       "ac": "AC-159",
       "kind": "manual",
-      "reason": "process: tam-time logs gate id, elapsed seconds, exit code"
+      "reason": "process: both driver selftests cover serve per-request isolation"
     },
     {
       "ac": "AC-160",
       "kind": "manual",
-      "reason": "process: README command inventory lists scripts/tam-time.py"
+      "reason": "process: tam-time selftest covers directory creation"
     },
     {
       "ac": "AC-161",
       "kind": "manual",
-      "reason": "process: tam-time propagates child exit code"
+      "reason": "process: tam-time selftest covers argument redaction"
     },
     {
       "ac": "AC-162",
       "kind": "manual",
-      "reason": "process: lanes.md requires uncertain visual-token promotion reasons recorded"
+      "reason": "process: tam-time selftest covers CLI parsing rejections"
     },
     {
       "ac": "AC-163",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers changed compound AC failure"
+      "reason": "process: serve diagnostics appear in stderr field"
     },
     {
       "ac": "AC-164",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers new compound AC failure"
+      "reason": "process: serve loop stays alive after bad JSON"
     },
     {
       "ac": "AC-165",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers missing-baseline failure"
+      "reason": "process: security-axis.md states Full uses attacker/auditor lenses"
     },
     {
       "ac": "AC-166",
       "kind": "manual",
-      "reason": "process: both driver selftests cover serve bad JSON response"
+      "reason": "process: Standard design lenses run only when UI changed"
     },
     {
       "ac": "AC-167",
       "kind": "manual",
-      "reason": "process: both driver selftests cover serve repeated requests"
+      "reason": "process: Full audit adds two security attacker/auditor lenses when triggered"
     },
     {
       "ac": "AC-168",
       "kind": "manual",
-      "reason": "process: both driver selftests cover serve EOF clean exit"
+      "reason": "process: target-bridge.md defines serve JSON-only stdout"
     },
     {
       "ac": "AC-169",
       "kind": "manual",
-      "reason": "process: both driver selftests cover serve per-request isolation"
+      "reason": "process: target-bridge.md defines serve bad-JSON keep-alive"
     },
     {
       "ac": "AC-170",
       "kind": "manual",
-      "reason": "process: tam-time selftest covers directory creation"
+      "reason": "process: target-bridge.md defines serve EOF shutdown"
     },
     {
       "ac": "AC-171",
       "kind": "manual",
-      "reason": "process: tam-time selftest covers argument redaction"
+      "reason": "process: verify-spec-outputs help documents baseline resolution"
     },
     {
       "ac": "AC-172",
       "kind": "manual",
-      "reason": "process: tam-time selftest covers CLI parsing rejections"
+      "reason": "process: verify-spec-outputs help documents fail-closed missing baseline"
     },
     {
       "ac": "AC-173",
       "kind": "manual",
-      "reason": "process: serve diagnostics appear in stderr field"
+      "reason": "process: scribe-protocol names spec-diff pre-review command"
     },
     {
       "ac": "AC-174",
       "kind": "manual",
-      "reason": "process: serve loop stays alive after bad JSON"
+      "reason": "process: scribe-protocol states fail-closed baseline behavior"
     },
     {
       "ac": "AC-175",
       "kind": "manual",
-      "reason": "process: security-axis.md states Full uses attacker/auditor lenses"
+      "reason": "process: tam-time log omits command arguments"
     },
     {
       "ac": "AC-176",
       "kind": "manual",
-      "reason": "process: Standard design lenses run only when UI changed"
+      "reason": "process: tam-time propagates child stdout"
     },
     {
       "ac": "AC-177",
       "kind": "manual",
-      "reason": "process: Full audit adds two security attacker/auditor lenses when triggered"
+      "reason": "process: tam-time propagates child stderr"
     },
     {
       "ac": "AC-178",
       "kind": "manual",
-      "reason": "process: target-bridge.md defines serve JSON-only stdout"
+      "reason": "process: strict-new-ac treats whitespace-collapsed inherited AC as unchanged"
     },
     {
       "ac": "AC-179",
       "kind": "manual",
-      "reason": "process: target-bridge.md defines serve bad-JSON keep-alive"
+      "reason": "process: strict-new-ac resolves custom spec-dir baseline from repo root"
     },
     {
       "ac": "AC-180",
       "kind": "manual",
-      "reason": "process: target-bridge.md defines serve EOF shutdown"
+      "reason": "process: verifier selftest covers inherited-compound warning suppression"
     },
     {
       "ac": "AC-181",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs help documents baseline resolution"
+      "reason": "process: verify-spec-outputs selftest covers custom spec-dir baseline"
     },
     {
       "ac": "AC-182",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs help documents fail-closed missing baseline"
+      "reason": "process: tam-time rejects invalid gate id or missing -- with exit 2"
     },
     {
       "ac": "AC-183",
       "kind": "manual",
-      "reason": "process: scribe-protocol names spec-diff pre-review command"
+      "reason": "process: Full design lenses run on any UI surface"
     },
     {
       "ac": "AC-184",
       "kind": "manual",
-      "reason": "process: scribe-protocol states fail-closed baseline behavior"
+      "reason": "process: webtap serve pools one browser, relaunches fresh after death"
     },
     {
       "ac": "AC-185",
       "kind": "manual",
-      "reason": "process: tam-time log omits command arguments"
+      "reason": "process: webtap serve creates fresh context/page per request with storage state"
     },
     {
       "ac": "AC-186",
       "kind": "manual",
-      "reason": "process: tam-time propagates child stdout"
+      "reason": "process: webtap serve closes pooled browser and playwright at EOF"
     },
     {
       "ac": "AC-187",
       "kind": "manual",
-      "reason": "process: tam-time propagates child stderr"
+      "reason": "process: webtap live smoke covers two sequential serve flows without state leak"
     },
     {
       "ac": "AC-188",
       "kind": "manual",
-      "reason": "process: strict-new-ac treats whitespace-collapsed inherited AC as unchanged"
+      "reason": "process: uitap flow accepts multiple files, preflights all files/steps before execution"
     },
     {
       "ac": "AC-189",
       "kind": "manual",
-      "reason": "process: strict-new-ac resolves custom spec-dir baseline from repo root"
+      "reason": "process: multi-file uitap flow runs in one process with one serial resolution"
     },
     {
       "ac": "AC-190",
       "kind": "manual",
-      "reason": "process: verifier selftest covers inherited-compound warning suppression"
+      "reason": "process: multi-file uitap unique evidence dirs, latest-flow final completed, file-tagged logs"
     },
     {
       "ac": "AC-191",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest covers custom spec-dir baseline"
+      "reason": "process: multi-file uitap flow aborts on first non-zero flow exit code"
     },
     {
       "ac": "AC-192",
       "kind": "manual",
-      "reason": "process: tam-time rejects invalid gate id or missing -- with exit 2"
+      "reason": "process: uitap selftest covers multi-file batch, preflight-before-execution, evidence separation, latest-flow"
     },
     {
       "ac": "AC-193",
       "kind": "manual",
-      "reason": "process: Full design lenses run on any UI surface"
+      "reason": "process: ac-runner --cache-dir requires --artifact and --target-runtime"
     },
     {
       "ac": "AC-194",
       "kind": "manual",
-      "reason": "process: webtap serve pools one browser, relaunches fresh after death"
+      "reason": "process: cache key includes spec/mapping/flow/driver/opts/timeout/artifact/runtime/schema"
     },
     {
       "ac": "AC-195",
       "kind": "manual",
-      "reason": "process: webtap serve creates fresh context/page per request with storage state"
+      "reason": "process: cache hit validates result, all-evidence manifest hash, evidence index"
     },
     {
       "ac": "AC-196",
       "kind": "manual",
-      "reason": "process: webtap serve closes pooled browser and playwright at EOF"
+      "reason": "process: ac-runner JSON results mark cached true/false"
     },
     {
       "ac": "AC-197",
       "kind": "manual",
-      "reason": "process: webtap live smoke covers two sequential serve flows without state leak"
+      "reason": "process: stale, corrupt, or missing-evidence cache entries rerun flow"
     },
     {
       "ac": "AC-198",
       "kind": "manual",
-      "reason": "process: uitap flow accepts multiple files, preflights all files/steps before execution"
+      "reason": "process: ac-runner selftest covers cache hit, stale invalidation, corrupt fallback"
     },
     {
       "ac": "AC-199",
       "kind": "manual",
-      "reason": "process: multi-file uitap flow runs in one process with one serial resolution"
+      "reason": "process: target-bridge documents snapshot save/load, hygiene, invalidation, fresh cold-start smoke"
     },
     {
       "ac": "AC-200",
       "kind": "manual",
-      "reason": "process: multi-file uitap unique evidence dirs, latest-flow final completed, file-tagged logs"
+      "reason": "process: AGENTS.template documents caches, invalidation, secret exclusion, off-path R8"
     },
     {
       "ac": "AC-201",
       "kind": "manual",
-      "reason": "process: multi-file uitap flow aborts on first non-zero flow exit code"
+      "reason": "process: prompt_sync_check pins warm-environment cache guidance"
     },
     {
       "ac": "AC-202",
       "kind": "manual",
-      "reason": "process: uitap selftest covers multi-file batch, preflight-before-execution, evidence separation, latest-flow"
+      "reason": "process: tam-time report count/min/median/p95/max/pass_rate formulas"
     },
     {
       "ac": "AC-203",
       "kind": "manual",
-      "reason": "process: ac-runner --cache-dir requires --artifact and --target-runtime"
+      "reason": "process: tam-time report --json schema tam-time-report/1 fields"
     },
     {
       "ac": "AC-204",
       "kind": "manual",
-      "reason": "process: cache key includes spec/mapping/flow/driver/opts/timeout/artifact/runtime/schema"
+      "reason": "process: tam-time report skips malformed with stderr warning, zero-valid exit 0 empty"
     },
     {
       "ac": "AC-205",
       "kind": "manual",
-      "reason": "process: cache hit validates result, all-evidence manifest hash, evidence index"
+      "reason": "process: tam-time report exits 2 on missing or unreadable log"
     },
     {
       "ac": "AC-206",
       "kind": "manual",
-      "reason": "process: ac-runner JSON results mark cached true/false"
+      "reason": "process: tam-time selftest covers formulas, JSON, malformed, zero, unreadable"
     },
     {
       "ac": "AC-207",
       "kind": "manual",
-      "reason": "process: stale, corrupt, or missing-evidence cache entries rerun flow"
+      "reason": "process: scribe-protocol defines cold-review briefing pack fields"
     },
     {
       "ac": "AC-208",
       "kind": "manual",
-      "reason": "process: ac-runner selftest covers cache hit, stale invalidation, corrupt fallback"
+      "reason": "process: scribe-protocol requires later passes receive diff since last pass"
     },
     {
       "ac": "AC-209",
       "kind": "manual",
-      "reason": "process: target-bridge documents snapshot save/load, hygiene, invalidation, fresh cold-start smoke"
+      "reason": "process: chat edition mirrors cold-review briefing pack text"
     },
     {
       "ac": "AC-210",
       "kind": "manual",
-      "reason": "process: AGENTS.template documents caches, invalidation, secret exclusion, off-path R8"
+      "reason": "process: SKILL and Method mention preloaded review briefs"
     },
     {
       "ac": "AC-211",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins warm-environment cache guidance"
+      "reason": "process: make_release evidence zip fixed order, timestamps, 0600 attr, compresslevel 9"
     },
     {
       "ac": "AC-212",
       "kind": "manual",
-      "reason": "process: tam-time report count/min/median/p95/max/pass_rate formulas"
+      "reason": "process: make_release_check verifies two evidence zip rebuilds byte-identical"
     },
     {
       "ac": "AC-213",
       "kind": "manual",
-      "reason": "process: tam-time report --json schema tam-time-report/1 fields"
+      "reason": "process: release acceptance run omits --cache-dir for fresh uncached run"
     },
     {
       "ac": "AC-214",
       "kind": "manual",
-      "reason": "process: tam-time report skips malformed with stderr warning, zero-valid exit 0 empty"
+      "reason": "process: webtap selftest covers browser-death recovery"
     },
     {
       "ac": "AC-215",
       "kind": "manual",
-      "reason": "process: tam-time report exits 2 on missing or unreadable log"
+      "reason": "process: AGENTS receipt line names shot --receipt"
     },
     {
       "ac": "AC-216",
       "kind": "manual",
-      "reason": "process: tam-time selftest covers formulas, JSON, malformed, zero, unreadable"
+      "reason": "process: AGENTS includes --strict-new-ac pre-review"
     },
     {
       "ac": "AC-217",
       "kind": "manual",
-      "reason": "process: scribe-protocol defines cold-review briefing pack fields"
+      "reason": "process: SKILL Full triggers point to lanes.md"
     },
     {
       "ac": "AC-218",
       "kind": "manual",
-      "reason": "process: scribe-protocol requires later passes receive diff since last pass"
+      "reason": "process: README depth tiers renamed Pick your depth"
     },
     {
       "ac": "AC-219",
       "kind": "manual",
-      "reason": "process: chat edition mirrors cold-review briefing pack text"
+      "reason": "process: lanes uniform verification/disposition loop wording"
     },
     {
       "ac": "AC-220",
       "kind": "manual",
-      "reason": "process: SKILL and Method mention preloaded review briefs"
+      "reason": "process: scribe heading Oracle review loop"
     },
     {
       "ac": "AC-221",
       "kind": "manual",
-      "reason": "process: make_release evidence zip fixed order, timestamps, 0600 attr, compresslevel 9"
+      "reason": "process: SKILL states HANDOFF read/hash/write rule"
     },
     {
       "ac": "AC-222",
       "kind": "manual",
-      "reason": "process: make_release_check verifies two evidence zip rebuilds byte-identical"
+      "reason": "process: target-bridge notes .uitap/.webtap/custom gitignored runtime, external release evidence"
     },
     {
       "ac": "AC-223",
       "kind": "manual",
-      "reason": "process: release acceptance run omits --cache-dir for fresh uncached run"
+      "reason": "process: Method Stage 9 push main before tag"
     },
     {
       "ac": "AC-224",
       "kind": "manual",
-      "reason": "process: webtap selftest covers browser-death recovery"
+      "reason": "process: Method/README list tam-time.py"
     },
     {
       "ac": "AC-225",
       "kind": "manual",
-      "reason": "process: AGENTS receipt line names shot --receipt"
+      "reason": "process: README/target-bridge document ac-runner cache flags"
     },
     {
       "ac": "AC-226",
       "kind": "manual",
-      "reason": "process: AGENTS includes --strict-new-ac pre-review"
+      "reason": "process: whats-next notes phase-gate rows TAM-internal"
     },
     {
       "ac": "AC-227",
       "kind": "manual",
-      "reason": "process: SKILL Full triggers point to lanes.md"
+      "reason": "process: Method role header points Terminology and 3"
     },
     {
       "ac": "AC-228",
       "kind": "manual",
-      "reason": "process: README depth tiers renamed Pick your depth"
+      "reason": "process: quickstart target-free wording and current tag link"
     },
     {
       "ac": "AC-229",
       "kind": "manual",
-      "reason": "process: lanes uniform verification/disposition loop wording"
+      "reason": "process: deduplicated prose retains pinned phrases"
     },
     {
       "ac": "AC-230",
       "kind": "manual",
-      "reason": "process: scribe heading Oracle review loop"
+      "reason": "process: gate_parity_check.py exists and runs both gates"
     },
     {
       "ac": "AC-231",
       "kind": "manual",
-      "reason": "process: SKILL states HANDOFF read/hash/write rule"
+      "reason": "process: gate parity test covers missing source, legacy brand acceptance, dangling citations, shared rules"
     },
     {
       "ac": "AC-232",
       "kind": "manual",
-      "reason": "process: target-bridge notes .uitap/.webtap/custom gitignored runtime, external release evidence"
+      "reason": "process: spec-diff rejects ordinary entries lacking em-dash source suffix"
     },
     {
       "ac": "AC-233",
       "kind": "manual",
-      "reason": "process: Method Stage 9 push main before tag"
+      "reason": "process: verifier rejects dangling D citations in active lines"
     },
     {
       "ac": "AC-234",
       "kind": "manual",
-      "reason": "process: Method/README list tam-time.py"
+      "reason": "process: gate_parity_check in SWEEP and STEP_RESULT"
     },
     {
       "ac": "AC-235",
       "kind": "manual",
-      "reason": "process: README/target-bridge document ac-runner cache flags"
+      "reason": "process: ac-runner timeout triggers one-shot fallback"
     },
     {
       "ac": "AC-236",
       "kind": "manual",
-      "reason": "process: whats-next notes phase-gate rows TAM-internal"
+      "reason": "process: ac-runner results include cached bool"
     },
     {
       "ac": "AC-237",
       "kind": "manual",
-      "reason": "process: Method role header points Terminology and 3"
+      "reason": "process: ac-runner rejects non-string serve stdout/stderr"
     },
     {
       "ac": "AC-238",
       "kind": "manual",
-      "reason": "process: quickstart target-free wording and current tag link"
+      "reason": "process: ac-runner index schema enforces non-negative int (not bool) counts and sum/length invariants"
     },
     {
       "ac": "AC-239",
       "kind": "manual",
-      "reason": "process: deduplicated prose retains pinned phrases"
+      "reason": "process: ac-runner cache validates key and evidence path match"
     },
     {
       "ac": "AC-240",
       "kind": "manual",
-      "reason": "process: gate_parity_check.py exists and runs both gates"
+      "reason": "process: ac-runner selftests cover timeout/malformed/tampered cache"
     },
     {
       "ac": "AC-241",
       "kind": "manual",
-      "reason": "process: gate parity test covers missing source, legacy brand acceptance, dangling citations, shared rules"
+      "reason": "process: drivers FLOW_INDEX_KEYS equal ac-runner schema via parity test"
     },
     {
       "ac": "AC-242",
       "kind": "manual",
-      "reason": "process: spec-diff rejects ordinary entries lacking em-dash source suffix"
+      "reason": "process: parity corpus asserts serve_response parity"
     },
     {
       "ac": "AC-243",
       "kind": "manual",
-      "reason": "process: verifier rejects dangling D citations in active lines"
+      "reason": "process: parity corpus records clear --into/--in acceptance, uitap exit 2, exact redact arrays, target-bridge row"
     },
     {
       "ac": "AC-244",
       "kind": "manual",
-      "reason": "process: gate_parity_check in SWEEP and STEP_RESULT"
+      "reason": "process: tam-time rejects bool/nonfinite/negative elapsed"
     },
     {
       "ac": "AC-245",
       "kind": "manual",
-      "reason": "process: ac-runner timeout triggers one-shot fallback"
+      "reason": "process: tam-time escapes markdown pipes"
     },
     {
       "ac": "AC-246",
       "kind": "manual",
-      "reason": "process: ac-runner results include cached bool"
+      "reason": "process: tam-time selftest failure exits 2"
     },
     {
       "ac": "AC-247",
       "kind": "manual",
-      "reason": "process: ac-runner rejects non-string serve stdout/stderr"
+      "reason": "process: make_release builds zip and SHA from one tag tar deterministically"
     },
     {
       "ac": "AC-248",
       "kind": "manual",
-      "reason": "process: ac-runner index schema enforces non-negative int (not bool) counts and sum/length invariants"
+      "reason": "process: make_release_check verifies deterministic zip rebuilds with regular-file perms, symlinks, the-artifact-method/ prefix and fixed metadata"
     },
     {
       "ac": "AC-249",
       "kind": "manual",
-      "reason": "process: ac-runner cache validates key and evidence path match"
+      "reason": "process: make_release_check matches RELEASE list to SWEEP"
     },
     {
       "ac": "AC-250",
       "kind": "manual",
-      "reason": "process: ac-runner selftests cover timeout/malformed/tampered cache"
+      "reason": "process: RELEASE omits manual zip fallback"
     },
     {
       "ac": "AC-251",
       "kind": "manual",
-      "reason": "process: drivers FLOW_INDEX_KEYS equal ac-runner schema via parity test"
+      "reason": "process: prompt_sync_check verifies file maps"
     },
     {
       "ac": "AC-252",
       "kind": "manual",
-      "reason": "process: parity corpus asserts serve_response parity"
+      "reason": "process: verifier warns over 102400 bytes or 300 ACs"
     },
     {
       "ac": "AC-253",
       "kind": "manual",
-      "reason": "process: parity corpus records clear --into/--in acceptance, uitap exit 2, exact redact arrays, target-bridge row"
+      "reason": "process: spec records D291 archive pass with 299 ACs and no active waiver"
     },
     {
       "ac": "AC-254",
       "kind": "manual",
-      "reason": "process: tam-time rejects bool/nonfinite/negative elapsed"
+      "reason": "process: section 6 lists recent D288+ window with decisions.md pointer"
     },
     {
       "ac": "AC-255",
       "kind": "manual",
-      "reason": "process: tam-time escapes markdown pipes"
+      "reason": "process: stable spec title"
     },
     {
       "ac": "AC-256",
       "kind": "manual",
-      "reason": "process: tam-time selftest failure exits 2"
+      "reason": "process: compound lint suppresses inherited, warns/fails new/changed"
     },
     {
       "ac": "AC-257",
       "kind": "manual",
-      "reason": "process: make_release builds zip and SHA from one tag tar deterministically"
+      "reason": "process: repo spec zero compound warnings"
     },
     {
       "ac": "AC-258",
       "kind": "manual",
-      "reason": "process: make_release_check verifies deterministic zip rebuilds with regular-file perms, symlinks, the-artifact-method/ prefix and fixed metadata"
+      "reason": "process: tam-time accepts tokens/requests flags and logs fields"
     },
     {
       "ac": "AC-259",
       "kind": "manual",
-      "reason": "process: make_release_check matches RELEASE list to SWEEP"
+      "reason": "process: tam-time report aggregates tokens_total/requests_total/metered_entries"
     },
     {
       "ac": "AC-260",
       "kind": "manual",
-      "reason": "process: RELEASE omits manual zip fallback"
+      "reason": "process: omitted metering remains unmetered/not metered"
     },
     {
       "ac": "AC-261",
       "kind": "manual",
-      "reason": "process: prompt_sync_check verifies file maps"
+      "reason": "process: tam-time selftest covers token/request fields and aggregation"
     },
     {
       "ac": "AC-262",
       "kind": "manual",
-      "reason": "process: verifier warns over 102400 bytes or 300 ACs"
+      "reason": "process: context-fitting states min(220k, 50% window) violation"
     },
     {
       "ac": "AC-263",
       "kind": "manual",
-      "reason": "process: spec records D291 archive pass with 299 ACs and no active waiver"
+      "reason": "process: SKILL states min(220k token, 50% window) reset bound"
     },
     {
       "ac": "AC-264",
       "kind": "manual",
-      "reason": "process: section 6 lists recent D288+ window with decisions.md pointer"
+      "reason": "process: AGENTS template states min(220k token, 50% window) reset bound"
     },
     {
       "ac": "AC-265",
       "kind": "manual",
-      "reason": "process: stable spec title"
+      "reason": "process: HANDOFF template includes context estimate and reset marker"
     },
     {
       "ac": "AC-266",
       "kind": "manual",
-      "reason": "process: compound lint suppresses inherited, warns/fails new/changed"
+      "reason": "process: prompt_sync_check pins min(220k token, 50% window) rule"
     },
     {
       "ac": "AC-267",
       "kind": "manual",
-      "reason": "process: repo spec zero compound warnings"
+      "reason": "process: Method 13 and ROADMAP record F5 external adoption open loops"
     },
     {
       "ac": "AC-268",
       "kind": "manual",
-      "reason": "process: tam-time accepts tokens/requests flags and logs fields"
+      "reason": "process: beta report template carries metadata fields and seven sections"
     },
     {
       "ac": "AC-269",
       "kind": "manual",
-      "reason": "process: tam-time report aggregates tokens_total/requests_total/metered_entries"
+      "reason": "process: SKILL briefs carry exact optional beta report brief and script path"
     },
     {
       "ac": "AC-270",
       "kind": "manual",
-      "reason": "process: omitted metering remains unmetered/not metered"
+      "reason": "process: whats-next documents optional beta report outside 15-row table"
     },
     {
       "ac": "AC-271",
       "kind": "manual",
-      "reason": "process: tam-time selftest covers token/request fields and aggregation"
+      "reason": "process: Method Stage 9 states beta report optional after release never a gate"
     },
     {
       "ac": "AC-272",
       "kind": "manual",
-      "reason": "process: context-fitting states min(220k, 50% window) violation"
+      "reason": "process: AGENTS template points harnesses to beta report template and script"
     },
     {
       "ac": "AC-273",
       "kind": "manual",
-      "reason": "process: SKILL states min(220k token, 50% window) reset bound"
+      "reason": "process: README command inventory lists beta-report.py new/check/selftest"
     },
     {
       "ac": "AC-274",
       "kind": "manual",
-      "reason": "process: AGENTS template states min(220k token, 50% window) reset bound"
+      "reason": "process: beta-report new renders template with TAM version/HANDOFF metadata/date, creates parent dirs, refuses overwrite without --force"
     },
     {
       "ac": "AC-275",
       "kind": "manual",
-      "reason": "process: HANDOFF template includes context estimate and reset marker"
+      "reason": "process: beta-report check validates metadata headings placeholder-free metering values and secrets-free content via obvious-pattern rejection"
     },
     {
       "ac": "AC-276",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins min(220k token, 50% window) rule"
+      "reason": "process: beta-report check exits 1 listing report failures and exits 2 on usage/IO errors"
     },
     {
       "ac": "AC-277",
       "kind": "manual",
-      "reason": "process: Method 13 and ROADMAP record F5 external adoption open loops"
+      "reason": "process: beta-report selftest covers prefill overwrite refusal valid pass invalid metadata/metering/section failures each obvious secret pattern class and exit codes"
     },
     {
       "ac": "AC-278",
       "kind": "manual",
-      "reason": "process: beta report template carries metadata fields and seven sections"
+      "reason": "process: prompt_sync_check pins beta report docs and non-gate statements"
     },
     {
       "ac": "AC-279",
       "kind": "manual",
-      "reason": "process: SKILL briefs carry exact optional beta report brief and script path"
+      "reason": "process: SWEEP RELEASE markers and ATTESTED_FILES include beta report surfaces"
     },
     {
       "ac": "AC-280",
       "kind": "manual",
-      "reason": "process: whats-next documents optional beta report outside 15-row table"
+      "reason": "process: spec.md stays <=102400 bytes with <=300 ACs and no AC-count waiver"
     },
     {
       "ac": "AC-281",
       "kind": "manual",
-      "reason": "process: Method Stage 9 states beta report optional after release never a gate"
+      "reason": "process: spec archive holds pruned historical AC/rule files for v0.15.0, v0.16, v0.17.0"
     },
     {
       "ac": "AC-282",
       "kind": "manual",
-      "reason": "process: AGENTS template points harnesses to beta report template and script"
+      "reason": "process: verify selftest covers renumbered identical AC body inheritance"
     },
     {
       "ac": "AC-283",
       "kind": "manual",
-      "reason": "process: README command inventory lists beta-report.py new/check/selftest"
+      "reason": "process: final-report build writes report, creates parent dirs, computes spec SHA-256, refuses overwrite without --force"
     },
     {
       "ac": "AC-284",
       "kind": "manual",
-      "reason": "process: beta-report new renders template with TAM version/HANDOFF metadata/date, creates parent dirs, refuses overwrite without --force"
+      "reason": "process: final-report build requires spec.md/decisions.md/HANDOFF and exits 2 on missing inputs or bad date"
     },
     {
       "ac": "AC-285",
       "kind": "manual",
-      "reason": "process: beta-report check validates metadata headings placeholder-free metering values and secrets-free content via obvious-pattern rejection"
+      "reason": "process: final report metadata fields Project, TAM version, Report date, Lane, Risk tier, Spec status, Contract SHA-256"
     },
     {
       "ac": "AC-286",
       "kind": "manual",
-      "reason": "process: beta-report check exits 1 listing report failures and exits 2 on usage/IO errors"
+      "reason": "process: final report sections Run summary, Contract state, Meter timeline, Open loops, Next brief, Evidence"
     },
     {
       "ac": "AC-287",
       "kind": "manual",
-      "reason": "process: beta-report selftest covers prefill overwrite refusal valid pass invalid metadata/metering/section failures each obvious secret pattern class and exit codes"
+      "reason": "process: meter timeline renders completeness history, phase metering with not metered, gate timing summary"
     },
     {
       "ac": "AC-288",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins beta report docs and non-gate statements"
+      "reason": "process: contract state reports status, revision, decisions, AC count, acceptance mapping counts, open questions, SHA-256"
     },
     {
       "ac": "AC-289",
       "kind": "manual",
-      "reason": "process: SWEEP RELEASE markers and ATTESTED_FILES include beta report surfaces"
+      "reason": "process: final report without logs renders not metered and malformed log lines skip with warning count"
     },
     {
       "ac": "AC-290",
       "kind": "manual",
-      "reason": "process: spec.md stays <=102400 bytes with <=300 ACs and no AC-count waiver"
+      "reason": "process: final-report check validates metadata/sections/date/semver/SHA/obvious secret patterns with exit 1 invalid and 2 usage/IO/UTF-8"
     },
     {
       "ac": "AC-291",
       "kind": "manual",
-      "reason": "process: spec archive holds pruned historical ACs and historical rules files"
+      "reason": "process: final-report selftest covers build/check roundtrip, logs, not metered fields/lines, no-log not metered, overwrite, missing inputs, secret rejection, exit codes"
     },
     {
       "ac": "AC-292",
       "kind": "manual",
-      "reason": "process: verify selftest covers renumbered identical AC body inheritance"
+      "reason": "process: final report brief pinned in four docs, script path in six docs, prompt_sync, SWEEP, RELEASE markers, ATTESTED_FILES"
     },
     {
       "ac": "AC-293",
       "kind": "manual",
-      "reason": "process: CHANGELOG carries 0.16.0 entry"
+      "reason": "process: CHANGELOG carries 0.17.0 entry"
     },
     {
       "ac": "AC-294",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins all live version stamps at 0.16.0"
+      "reason": "process: prompt_sync_check pins every live version stamp at 0.17.0"
     },
     {
       "ac": "AC-295",
       "kind": "manual",
-      "reason": "process: review-findings records revision-24 dispositions"
+      "reason": "process: review-findings records revision-25 dispositions"
     },
     {
       "ac": "AC-296",
       "kind": "manual",
-      "reason": "process: spec status FROZEN revision 24 with 0 OPEN"
+      "reason": "process: spec status FROZEN revision 25 with 0 OPEN"
     },
     {
       "ac": "AC-297",
@@ -1490,12 +1490,12 @@
     {
       "ac": "AC-298",
       "kind": "manual",
-      "reason": "process: HANDOFF records v0.15.0 baseline pin with receipt path"
+      "reason": "process: HANDOFF records v0.16.0 baseline pin with receipt path"
     },
     {
       "ac": "AC-299",
       "kind": "manual",
-      "reason": "process: spec records v0.16.0 concern-area table with 8 applicable and 2 N/A reasons"
+      "reason": "process: spec records v0.17.0 concern-area table with 8 applicable and 2 N/A reasons"
     }
   ]
 }

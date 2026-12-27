@@ -19,6 +19,11 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-27
+
+### Added
+- Optional post-loop final report (D296-D303, v0.17.0): `scripts/final-report.py build/check` writes one markdown run record from `spec/`, `HANDOFF.md` and optional gate/meter logs with contract state, context-completeness meter timeline, phase metering (preserving `not metered` fields/lines), gate timing, open loops, next brief and evidence; optional, never a release gate, obvious secret patterns rejected; docs/pins synced. The v0.17.0 archive pass prunes 17 historical ACs to keep the active contract at 299 ACs within budget.
+
 ## [0.16.0] - 2026-12-27
 
 ### Added
@@ -896,7 +901,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.13.0...v0.14.0

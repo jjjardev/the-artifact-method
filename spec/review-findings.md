@@ -442,3 +442,29 @@ Pass-2 dispositions: B1-B3, M1-M4, m1-m7 addressed; n1 partial (README archive m
 - N7 root AGENTS.md lane descriptor updated to v0.16.0 beta-report + archive increment.
 
 No blocker or major remains; cold-review loop closed. Revision 24 FROZEN with 0 OPEN.
+
+## 2026-12-27: v0.17.0 final-report + archive increment (cold pass 1, revision 25 REVIEW)
+
+| id | severity | finding/resolution |
+|---|---|---|
+| B1 | major | Final-report "never includes secrets" lacked enforcement/doc pin coverage; added obvious-pattern secret rejection to check/build with per-class and build-refusal selftests, added never-include-secrets to SKILL/STRUCTURE (and existing surfaces), pinned by prompt_sync, and aligned 3.88/3.144/3.145/AC-290/291. (D302) |
+| M1 | minor | 3.94 active rule ranges contradicted historical list; now says all other rules 3.1-3.148 stay active. (D302) |
+| M2 | minor | 3.135 still pointed at Freeze Gate 3.142; updated to 3.148. (D302) |
+| M3 | minor | Archived AC pointers in v0.15/v0.17 archives pointed at 3.141/AC-294; updated to 3.147/AC-294. (D302) |
+| M4 | minor | Meter log rejected not metered wall_clock_s and literal not metered lines; parser now preserves them, selftest added, 3.88/3.144 updated. (D302) |
+| m1 | minor | D299 cited archive-map AC-291 after renumbering; clarified as AC-281 in D302 (append-only log). (D302) |
+| n1 | nit | Completeness history lacked v0.17 step; appended Final report R1 100%. (D302) |
+| n2 | nit | AC-292 mapping reason overstated brief pins; aligned to four brief docs/six script docs. (D302) |
+| n3 | nit | 3.129 carried stale v0.16 no-waiver wording; changed to this repo has no active AC-count waiver. (D302) |
+
+Status: pass-1 findings dispositioned as addressed; revision 25 remains REVIEW pending pass 2 from the same reviewer session.
+
+### Pass 2 (same reviewer session, revision 25)
+
+Dispositions: B1, M2-M4, m1, n1-n3 addressed; M1 partially (active-rule wording still omitted seven rules marked Historical). New pass-2 findings N1-N4 (all minor/nits) fixed in D303:
+- N1: 3.94 now says all rules not marked historical in their own text stay active.
+- N2: 3.113 restored evidence_sha256 construction (sorted relative path + sha256) and manifest file existence/hashes validation.
+- N3: §4 adds final-report obvious secret material row (build exit 2 writing nothing, check exit 1).
+- N4: 3.135 cites D302.
+
+No blocker or major remains; cold-review loop closed. Revision 25 FROZEN with 0 OPEN.
