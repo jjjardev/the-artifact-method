@@ -342,3 +342,45 @@ Prior findings: G1-G3 addressed; G4/F2 addressed with minor A1/A2/A3; no blocker
 | A3 | nit | §0 line 31; D265 | Missing D264/D265 citations in §0 line 31 | Stale citation | Add citations | addressed: §0 cites D264/D265 |
 
 No blocker or major remains; D38 loop closed. Revision 21 FROZEN with 0 OPEN (D263).
+
+## 2026-12-27: v0.14.0 coherence amendment (cold pass on revision 22, REVIEW)
+
+Reviewer: same cold reviewer session. Scope: revision 22 draft, D266-D274, acceptance mapping.
+
+### Pass 1 findings
+
+| id | severity | where (rev 22) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| B1 | blocker | 3.118/3.126, AC-244/290; D272 | 0.14 bump conflicted with current 0.13 version rule | Contract unsatisfiable after bump | Mark old rule historical, update pointers | addressed: D274 marks 3.118/AC-244 historical at v0.13.0, repoints 3.93/3.108/AC-33/48/112/159 to 3.126/AC-290 |
+| M1 | minor | §0/header | v0.14 paragraph missing citations/receipt, order stale, Status/Artifact rows omit coherence | Stale preface | Reorder/update rows/citations | addressed: v0.14 paragraph after v0.13 with D266/D272/D273/D274 and receipt; Status/Artifact updated |
+| M2 | minor | 3.121, AC-266; D267 | Dedupe scope/pinned phrases undefined | Could remove required fields | Enumerate preserved fields/phrases | addressed: 3.121 lists required operational fields/surfaces and prompt_sync phrases; AC-266 updated |
+| M3 | minor | 3.122, AC-268-270; D268 | Em-dash suffix/citation rule ownership undefined | Gates could disagree | Exact grammar/ownership/selftests | addressed: exact `— source:` suffix, optional `; supersedes:`; both gates enforce suffix+dangling scan; parity test fixtures; AC-268-270 updated |
+| M4 | minor | 3.123, AC-275-277; D269 | Index schema/cache path rules undefined; selftest gap | Implementation drift | Exact predicates/path compare/selftests | addressed: int non-negative/boolean rules, passed+failed<=steps_total, len(steps)==passed+failed; abspath key/evidence match; selftests listed; AC-275-277 updated |
+| M5 | minor | 3.124, AC-280/282; D270 | clear/in divergence and markdown escaping undefined | Parity/doc/report inconsistency | Specify divergence/parity row/escaping | addressed: webtap clear --into canonicalizes/redacts, uitap rejects, target-bridge row + parity corpus; escape `\\`, `|`, newline; AC-280/282 updated |
+| M6 | minor | 3.125, AC-285-288; D271 | RELEASE parsing/map scope/zip helper preservation undefined | Tests brittle/zip drops modes/symlinks | Define markers/scope/helper contract | addressed: `# step: <name>` markers matched to SWEEP; prompt_sync filename scope; zip preserves file set/modes/symlinks with equivalence test; AC-285-288 updated |
+
+Status: revision 22 is REVIEW pending pass 2 from the same reviewer session.
+
+### Pass 2 (same reviewer session, revision 22)
+
+Prior B1, M2-M6 addressed; M1 partially (v0.14 §0 paragraph missing); pass 2 found 1 blocker (C1) + 5 minors (C2-C6). Addressed in D275:
+
+| id | severity | where | finding | resolution/disposition |
+|---|---|---|---|---|
+| C1 | blocker | 3.122, AC-269/270; brand/logo-spec | Source suffix rule broke frozen brand legacy em-dash clauses | addressed: rule is em-dash suffix clause (source or legacy affirmation/audit); both gates require em dash; parity fixture accepts brand legacy |
+| C2 | minor | 3.124, AC-280 | clear/in divergence vague | addressed: webtap accepts clear --into/--in, uitap rejects both exit 2, redaction identical; parity corpus + target-bridge row |
+| C3 | minor | 3.125, AC-285 | zip mode fixed vs preserved conflict | addressed: preserve per-file permission bits/symlinks, fix archive metadata (dates/flags/uid-gid/create_system/compresslevel 9) |
+| C4 | minor | 3.125, AC-288 | filename scan could include cache files | addressed: scope fixed to scripts/*.py, scripts/*.sh, references/*.md, references/*.json, tests/*.py, maintainer/*.py |
+| C5 | minor | 3.94 | active rule range stale | addressed: excludes 3.118, includes 3.121-3.128 |
+| C6 | minor | 3.121, AC-259 | gitignore/default state wording incomplete | addressed: `.uitap/`/`.webtap/`/custom paths gitignored runtime, release bundles external |
+| M1 partial | minor | §0 | v0.14 paragraph missing | addressed: added after v0.13 with receipt and D266/D272/D273/D274/D275 |
+
+Status: revision 22 REVIEW pending pass 3 from same reviewer session.
+
+### Pass 3 (same reviewer session, revision 22)
+
+Prior C1, C3-C5, M1 addressed; C2/C6 partial and N1 minor fixed in D276:
+- N1: ordinary entries require exact `— source:`; legacy non-source em-dash allowed only for `brand/logo-spec`; parity fixtures cover both.
+- C2: exact redact_argv arrays and parser divergence stated for clear/in.
+- C6: AC-259 expanded to `.uitap/`/`.webtap/`/custom gitignored runtime + external evidence and mapping updated.
+No blocker or major remains; D38 loop closed. Revision 22 FROZEN with 0 OPEN (D273).

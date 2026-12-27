@@ -1,7 +1,7 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.13.0
+**Version:** 0.14.0
 **Date:** 2026-12-27
 **Practice:** used on jjjardev's projects; separate-project public case studies
 (Monofile, `docs/case-study-monofile.md`; CubbiFile,
@@ -10,7 +10,7 @@ v1.0.0/v1.1.0) are published; an independent, fully metered study is still owed
 **Owner / author:** jjjardev (the repository was created and is authored by
 jjjardev)
 **Author role:** the human directing the work is the **Oracle** (also called
-the Artifact Author); §3 is the source for every role name.
+the Artifact Author); Terminology and §3 define role names.
 
 ---
 
@@ -154,40 +154,26 @@ OPEN items (or recorded waivers).
 
 One pipeline, four lanes (`references/lanes.md`): greenfield,
 brownfield-fix, brownfield-extension, legacy single-file. A fix with new
-behavior reclassifies as an extension. Default risk tier is **Standard**;
-**Full** applies to greenfield, auth/crypto/secrets, migrations/data loss,
-native ABI, untrusted parsers/media/corpus, new platforms, security-axis
-triggers, or uncertain visual-token classification, with a recorded promotion
-reason in `AGENTS.md`/`HANDOFF.md`. Standard uses compressed entry, two
-correctness audit lenses, design lenses only when UI changed, affected corpus
-during fixes with full corpus at Stage 7 or a named pre-release gate with
-receipt, and mechanical hygiene plus one targeted final lens; Full uses the
-full interview, two correctness plus two security attacker/auditor lenses when
-triggered, two design lenses on any UI surface, up to three review rounds,
-full corpus at Stage 7, and 5-lens spotlessness. Evidence shape is identical;
-only depth changes. Purely presentational changes auto-classify as
-visual-token when their diff touches only presentation tokens/metrics (color,
-spacing, typography, radii, contrast) with no behavior, data, or test-logic
-lines; record classification and promotion reasons in `AGENTS.md`/`HANDOFF.md`.
-The visual-token contract is a token table with WCAG 2.1 AA contrast pairs
-(4.5:1 normal text, 3:1 large text or UI), compact failure-capable ACs, the
-same verifier, abstract, and cold review; behavior and data rules do not
-reopen.
+behavior reclassifies as an extension. The default Standard/Full risk tiers,
+visual-token auto-classification, promotion rules, and the Standard/Full gate
+matrix (entry depth, lens counts, review rounds, corpus scope, final lenses)
+live in `references/lanes.md`; record tier, classification, and promotion
+reasons in `AGENTS.md`/`HANDOFF.md`. Evidence shape is identical; only depth
+changes.
 
 Before cold review, run clean machine pre-review:
-`scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac` (new/changed
-compound ACs fail against git `HEAD` or `--baseline-spec FILE`; no resolvable
-baseline fails closed; inherited identical compounds stay warnings) and
-`scripts/spec-diff.py <spec-dir>`. Before every freeze the Scribe shows a
-chat-only non-normative abstract and runs a cold spec review: default is one
-cold pass plus one verification/disposition loop; a third pass runs when a
-blocker recurs or a major remains; beyond three passes requires a recorded
-Oracle extension. Preload the cold reviewer with the briefing pack (changed
-spec sections/AC diff, touched decisions, untouched baseline summary, prior
-findings ledger, exact pre-review commands); later passes get only the diff
-since the previous pass in the same session. Findings and dispositions live
-next to the spec. Long sessions carry state in `HANDOFF.md` (read at start,
-verify hash, write at gates) and follow the context-fitting rules.
+`scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac` and
+`scripts/spec-diff.py <spec-dir>` (syntax, fail-closed baseline, and
+`--strict-new-ac` details live in `references/scribe-protocol.md`). Before
+every freeze the Scribe shows a chat-only non-normative abstract and runs a
+cold spec review: default is one cold pass plus one verification/disposition
+loop; a third pass runs when a blocker recurs or a major remains; beyond three
+passes requires a recorded Oracle extension. Preload the cold reviewer with
+the briefing pack in `references/scribe-protocol.md`; later passes get only
+the diff since the previous pass in the same session. Findings and
+dispositions live next to the spec. Long sessions carry state in `HANDOFF.md`
+(read at start, verify hash, write at gates) and follow the context-fitting
+rules.
 
 Freeze Gate mechanics: the trio is green only when
 `scripts/verify-spec-outputs.sh <spec-dir>` and `scripts/spec-diff.py
@@ -267,12 +253,10 @@ one contract: single file, argparse, exit codes 0/1/2, target-free `selftest`,
 per-step evidence; `uitap.py` also has a `shell` verb/step for adb staging on
 the one device. Read `<driver> --help` for verbs and flags.
 
-Host hygiene on small machines: stop build daemons after compiles; kill leaked
-testers (e.g. `flutter_tester`); size AVD RAM and Gradle heap to the host (on
-~7.4 GiB: Gradle 1024 MiB + 768 MiB AVD, serialized); reuse a warm AVD rather
-than cold-booting; check `adb shell df -h /data` before a corpus run; when
-`/data` is full uninstall only the app under test and stage large corpora one
-file at a time - never wipe user data.
+Host/device hygiene, AVD snapshot hygiene, cache invalidation, and the
+fresh-environment cold-start smoke live in `references/target-bridge.md`
+(stop daemons, kill leaked testers, size AVD/Gradle, `df -h /data`, warm AVD,
+one-file staging, never wipe user data).
 
 ### Stage 7, Target Test (Black-Box Acceptance)
 
@@ -297,9 +281,10 @@ black-box flow on the same target.
 
 Mirror the previous release's asset set, naming, and signing first; if none
 exists, record the chosen format and signing standard in AGENTS.md - ask,
-never assume. Bump the version, tag, let CI build signed artifacts, write
-release notes, attach the evidence bundle, publish `SHA256SUMS`, and re-verify
-the integrity chain by downloading a published artifact and comparing hashes.
+never assume. Bump the version, commit locally, push main, then tag (never
+both in one command); let CI build signed artifacts, write release notes,
+attach the evidence bundle, publish `SHA256SUMS`, and re-verify the integrity
+chain by downloading a published artifact and comparing hashes.
 
 ### Gates and Security Checklist
 
@@ -448,18 +433,12 @@ metered` is a first-class honest value. Record the project total in requests
 and tokens. No counterfactual (no-method baseline) exists; these are API
 marginal costs excluding human time, hardware, and infrastructure.
 
-For per-gate timing, wrap gate commands with the stdlib helper:
-`python3 scripts/tam-time.py evidence/gate-times.log --gate-id <id> -- <cmd...>`.
-It creates parent directories, validates the gate id (`[A-Za-z0-9._:/-]+`),
-appends one JSON line `{gate, elapsed_s, exit}` without command arguments,
-streams child output, and propagates the exit code; missing `--`, empty
-command, unknown flags, or invalid id exit 2 without writing. Rejected CLI
-calls are exercised by its selftest. Aggregate recorded timings with
-`python3 scripts/tam-time.py report evidence/gate-times.log [--json]`: per-gate
-count, min, median (statistics.median), p95 (nearest-rank), max, pass_rate;
-`--json` emits schema `tam-time-report/1` with `tool`, `log`, `entries`,
-`skipped`, `gates`; malformed lines are skipped with a stderr warning; zero
-valid lines emit empty gates and exit 0; missing/unreadable log exits 2.
+For per-gate timing, use `scripts/tam-time.py`: it appends `{gate, elapsed_s,
+exit}` JSON lines without command arguments, streams child output, propagates
+the exit code, and is selftested. `tam-time.py report LOG [--json]` aggregates
+per-gate count/min/median/p95/max/pass_rate with schema `tam-time-report/1`;
+malformed lines are skipped with a warning; missing/unreadable log exits 2.
+Flags and grammar live in `--help`.
 
 ## 12. The Reusable Kit (copy to every new project)
 
@@ -486,7 +465,8 @@ valid lines emit empty gates and exit 0; missing/unreadable log exits 2.
    `references/parallel-build.md` plus `scripts/scope-check.py`,
    `assets/HANDOFF.template.md`.
 10. Verification tools: `scripts/verify-spec-outputs.sh`, `spec-diff.py`,
-    `gate-check.py`, `ac-runner.py`, `scope-check.py` (see `--help` and selftests).
+    `gate-check.py`, `ac-runner.py`, `scope-check.py`, `tam-time.py` (see
+    `--help` and selftests).
 
 ## 13. Open Loops (Honesty Clause)
 
@@ -522,13 +502,13 @@ header).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method:
-- Releases: `v0.6.0` through `v0.13.0` (GitHub releases with the skill zip and a
+- Releases: `v0.6.0` through `v0.14.0` (GitHub releases with the skill zip and a
   test-evidence zip). Per-version history: `CHANGELOG.md`.
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.13.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.14.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
-  `ac-runner.py`, `scope-check.py`, `verify-spec-outputs.sh`; run each
-  selftest.
+  `ac-runner.py`, `scope-check.py`, `tam-time.py`, `verify-spec-outputs.sh`;
+  run each selftest.
 - Process: read-only swarm rounds followed by fix loops and gated commits.
 - Not metered. CI runs the full local sweep including live smoke fixtures.
 

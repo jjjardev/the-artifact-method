@@ -1256,6 +1256,226 @@
       "ac": "AC-251",
       "kind": "manual",
       "reason": "process: webtap selftest covers browser-death recovery"
+    },
+    {
+      "ac": "AC-252",
+      "kind": "manual",
+      "reason": "process: AGENTS receipt line names shot --receipt"
+    },
+    {
+      "ac": "AC-253",
+      "kind": "manual",
+      "reason": "process: AGENTS includes --strict-new-ac pre-review"
+    },
+    {
+      "ac": "AC-254",
+      "kind": "manual",
+      "reason": "process: SKILL Full triggers point to lanes.md"
+    },
+    {
+      "ac": "AC-255",
+      "kind": "manual",
+      "reason": "process: README depth tiers renamed Pick your depth"
+    },
+    {
+      "ac": "AC-256",
+      "kind": "manual",
+      "reason": "process: lanes uniform verification/disposition loop wording"
+    },
+    {
+      "ac": "AC-257",
+      "kind": "manual",
+      "reason": "process: scribe heading Oracle review loop"
+    },
+    {
+      "ac": "AC-258",
+      "kind": "manual",
+      "reason": "process: SKILL states HANDOFF read/hash/write rule"
+    },
+    {
+      "ac": "AC-259",
+      "kind": "manual",
+      "reason": "process: target-bridge notes .uitap/.webtap/custom gitignored runtime, external release evidence"
+    },
+    {
+      "ac": "AC-260",
+      "kind": "manual",
+      "reason": "process: Method Stage 9 push main before tag"
+    },
+    {
+      "ac": "AC-261",
+      "kind": "manual",
+      "reason": "process: Method/README list tam-time.py"
+    },
+    {
+      "ac": "AC-262",
+      "kind": "manual",
+      "reason": "process: README/target-bridge document ac-runner cache flags"
+    },
+    {
+      "ac": "AC-263",
+      "kind": "manual",
+      "reason": "process: whats-next notes phase-gate rows TAM-internal"
+    },
+    {
+      "ac": "AC-264",
+      "kind": "manual",
+      "reason": "process: Method role header points Terminology and 3"
+    },
+    {
+      "ac": "AC-265",
+      "kind": "manual",
+      "reason": "process: quickstart target-free wording and current tag link"
+    },
+    {
+      "ac": "AC-266",
+      "kind": "manual",
+      "reason": "process: deduplicated prose retains pinned phrases"
+    },
+    {
+      "ac": "AC-267",
+      "kind": "manual",
+      "reason": "process: gate_parity_check.py exists and runs both gates"
+    },
+    {
+      "ac": "AC-268",
+      "kind": "manual",
+      "reason": "process: gate parity test covers missing source, legacy brand acceptance, dangling citations, shared rules"
+    },
+    {
+      "ac": "AC-269",
+      "kind": "manual",
+      "reason": "process: spec-diff rejects ordinary entries lacking em-dash source suffix"
+    },
+    {
+      "ac": "AC-270",
+      "kind": "manual",
+      "reason": "process: verifier rejects dangling D citations in active lines"
+    },
+    {
+      "ac": "AC-271",
+      "kind": "manual",
+      "reason": "process: gate_parity_check in SWEEP and STEP_RESULT"
+    },
+    {
+      "ac": "AC-272",
+      "kind": "manual",
+      "reason": "process: ac-runner timeout triggers one-shot fallback"
+    },
+    {
+      "ac": "AC-273",
+      "kind": "manual",
+      "reason": "process: ac-runner results include cached bool"
+    },
+    {
+      "ac": "AC-274",
+      "kind": "manual",
+      "reason": "process: ac-runner rejects non-string serve stdout/stderr"
+    },
+    {
+      "ac": "AC-275",
+      "kind": "manual",
+      "reason": "process: ac-runner index schema rejects negative counts/over-sum"
+    },
+    {
+      "ac": "AC-276",
+      "kind": "manual",
+      "reason": "process: ac-runner cache validates key and evidence path match"
+    },
+    {
+      "ac": "AC-277",
+      "kind": "manual",
+      "reason": "process: ac-runner selftests cover timeout/malformed/tampered cache"
+    },
+    {
+      "ac": "AC-278",
+      "kind": "manual",
+      "reason": "process: drivers FLOW_INDEX_KEYS equal ac-runner schema via parity test"
+    },
+    {
+      "ac": "AC-279",
+      "kind": "manual",
+      "reason": "process: parity corpus asserts serve_response parity"
+    },
+    {
+      "ac": "AC-280",
+      "kind": "manual",
+      "reason": "process: parity corpus records clear --into/--in acceptance, uitap exit 2, exact redact arrays, target-bridge row"
+    },
+    {
+      "ac": "AC-281",
+      "kind": "manual",
+      "reason": "process: tam-time rejects bool/nonfinite/negative elapsed"
+    },
+    {
+      "ac": "AC-282",
+      "kind": "manual",
+      "reason": "process: tam-time escapes markdown pipes"
+    },
+    {
+      "ac": "AC-283",
+      "kind": "manual",
+      "reason": "process: tam-time selftest failure exits 2"
+    },
+    {
+      "ac": "AC-284",
+      "kind": "manual",
+      "reason": "process: make_release builds zip and SHA from one tag tar deterministically"
+    },
+    {
+      "ac": "AC-285",
+      "kind": "manual",
+      "reason": "process: make_release_check verifies deterministic skill zip rebuilds"
+    },
+    {
+      "ac": "AC-286",
+      "kind": "manual",
+      "reason": "process: make_release_check matches RELEASE list to SWEEP"
+    },
+    {
+      "ac": "AC-287",
+      "kind": "manual",
+      "reason": "process: RELEASE omits manual zip fallback"
+    },
+    {
+      "ac": "AC-288",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check verifies file maps"
+    },
+    {
+      "ac": "AC-289",
+      "kind": "manual",
+      "reason": "process: CHANGELOG carries 0.14.0 entry"
+    },
+    {
+      "ac": "AC-290",
+      "kind": "manual",
+      "reason": "process: every live stamp reads 0.14.0"
+    },
+    {
+      "ac": "AC-291",
+      "kind": "manual",
+      "reason": "process: review-findings records revision-22 dispositions"
+    },
+    {
+      "ac": "AC-292",
+      "kind": "manual",
+      "reason": "process: spec.md FROZEN revision 22 with 0 OPEN"
+    },
+    {
+      "ac": "AC-293",
+      "kind": "manual",
+      "reason": "process: both spec gates PASS on spec/"
+    },
+    {
+      "ac": "AC-294",
+      "kind": "manual",
+      "reason": "process: HANDOFF records v0.13.0 baseline pin receipt"
+    },
+    {
+      "ac": "AC-295",
+      "kind": "manual",
+      "reason": "process: spec records coherence concern areas 8 applicable 2 N/A"
     }
   ]
 }

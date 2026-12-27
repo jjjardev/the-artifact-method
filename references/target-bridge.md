@@ -5,7 +5,9 @@ file before Stage 6b/7 work: MCP wiring, either driver, or any flow/evidence
 run. For verbs and flags, agents read `<driver> --help`; `docs/uitap.md` and
 `docs/webtap.md` are the human walkthroughs. Paths in this file
 (`scripts/…`, `docs/…`, `.webtap/…`) are relative to the skill folder root
-except `.webtap/` evidence/state, which lives in the target project.
+except `.webtap/`/`.uitap/` evidence/state, which defaults to gitignored
+runtime in the target project (point evidence outside via config/env for
+release bundles).
 
 ## Target bridge (optional, lean)
 
@@ -148,6 +150,7 @@ switching mid-session; first-run path: `docs/quickstart.md`):
 | `scroll-to` | swipe loop until found (`--max`) | one-shot scroll-into-view (first match) |
 | `--id` | Android resource-id (exact, or `--regex`) | CSS selector (`--regex` with `--id` is rejected) |
 | multiple matches | silently takes the first | strict miss unless `--nth`/position narrows — exceptions: `wait` passes when any match is visible, `scroll-to` takes the first, `text/clear --into` pick the first form control |
+| `clear` | rejects `--into`/`--in` (exit 2); redaction preserves argv tokens | accepts `--into`/`--in`; redaction preserves argv tokens |
 | `text --into` / `clear` | `text --into` taps the first EditText/TextField hit (else first hit) and settle-waits; `clear` has NO `--into` (focused field only, `--length`). Focused (no-`--into`) typing/clearing with nothing focused exits 2 on both | picks the first form control among matches; `clear` takes `--into`; focused typing with nothing focused exits 2 |
 | `wait-stable --save` | accessibility XML | ARIA snapshot text (values redacted) |
 | `find --json` | `{text,desc,id,class,package,clickable,enabled,focusable,focused,bounds:[x1,y1,x2,y2],center}` | `{role,name,tag,bounds:[x,y,w,h] or null}` (null = hidden/no box) |

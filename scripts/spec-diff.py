@@ -268,6 +268,10 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
                     fails.append(f"D{n} supersedes D{target}, which is not an earlier decision")
                 elif target not in decisions:
                     fails.append(f"D{n} supersedes D{target}, which does not exist")
+    _legacy_trio = os.path.normpath(spec_dir).replace(os.sep, "/").rstrip("/").endswith("brand/logo-spec")
+    for n, d in decisions.items():
+        if not ("—" in d["text"] and "source:" in d["text"]) and not (_legacy_trio and "—" in d["text"]):
+            fails.append(f"D{n} entry lacks — source: suffix")
     if not status:
         fails.append("spec.md has no Status header row (cannot prove FROZEN state)")
     for n in duplicates:
@@ -393,8 +397,8 @@ def selftest():
 
     header = "| Status | FROZEN (revision 1) |\n\n## 1. Goals\n"
     clean_dec = ("# log\n"
-                 "- D1 [DECIDED] a - source: Q1\n"
-                 "- D2 [DECIDED] b - source: Q2\n")
+                 "- D1 [DECIDED] a — source: Q1\n"
+                 "- D2 [DECIDED] b — source: Q2\n")
     clean_spec = header + "- G-1. goal one. (D1)\n- G-2. goal two. (D2)\n"
     with tempfile.TemporaryDirectory() as td:
         check(quiet(fixture(td, clean_dec, clean_spec), None, None, None,
@@ -403,43 +407,43 @@ def selftest():
         check(quiet(fixture(td, clean_dec, dangling), None, None, None,
                        set(), set(), False, False) == 1, "dangling citation fails")
         # Contract: supersedes declarations must be earlier existing decisions (D204).
-        sup_ok = ("# log\n- D1 [DECIDED] a - source: Q1\n"
-                  "- D2 [DECIDED] b - source: Q2; supersedes: D1\n")
+        sup_ok = ("# log\n- D1 [DECIDED] a — source: Q1\n"
+                  "- D2 [DECIDED] b — source: Q2; supersedes: D1\n")
         check(quiet(fixture(td, sup_ok, clean_spec), None, None, None,
                        set(), set(), False, False) == 0,
                "valid supersedes declaration passes")
-        sup_early = ("# log\n- D1 [DECIDED] a - source: Q1 supersedes: D2\n"
-                     "- D2 [DECIDED] b - source: Q2\n")
+        sup_early = ("# log\n- D1 [DECIDED] a — source: Q1 supersedes: D2\n"
+                     "- D2 [DECIDED] b — source: Q2\n")
         check(quiet(fixture(td, sup_early, clean_spec), None, None, None,
                        set(), set(), False, False) == 0,
                "supersedes requires the semicolon prefix")
-        sup_self = "# log\n- D1 [DECIDED] a - source: Q1; supersedes: D1\n"
+        sup_self = "# log\n- D1 [DECIDED] a — source: Q1; supersedes: D1\n"
         check(quiet(fixture(td, sup_self, header + "- G-1. goal. (D1)\n"), None, None, None,
                        set(), set(), False, False) == 1,
                "self supersedes declaration fails")
-        sup_missing = ("# log\n- D1 [DECIDED] a - source: Q1\n"
-                       "- D2 [DECIDED] b - source: Q2; supersedes: D9\n")
+        sup_missing = ("# log\n- D1 [DECIDED] a — source: Q1\n"
+                       "- D2 [DECIDED] b — source: Q2; supersedes: D9\n")
         check(quiet(fixture(td, sup_missing, clean_spec), None, None, None,
                        set(), set(), False, False) == 1,
                "missing supersedes target fails")
         uncited = header + "- G-1. goal. (D1)\n"
         check(quiet(fixture(td, clean_dec, uncited), 1, None, None,
                        set(), set(), False, False) == 1, "uncited amendment fails")
-        open_dec = ("# log\n- D1 [OPEN] a - source: Q1\n")
+        open_dec = ("# log\n- D1 [OPEN] a — source: Q1\n")
         check(quiet(fixture(td, open_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "open cited under FROZEN fails")
         open_spec = "| Status | DRAFT (revision 1) |\n\n## 1. Goals\n- G-1. goal. (D1)\n"
         check(quiet(fixture(td, open_dec, open_spec), None, None, None,
                        set(), set(), False, False) == 0, "open cited under DRAFT warns only")
-        waived_dec = "# log\n- D1 [OPEN→WAIVED] a - source: Q1\n"
+        waived_dec = "# log\n- D1 [OPEN→WAIVED] a — source: Q1\n"
         check(quiet(fixture(td, waived_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 0,
                "waived is not OPEN")
         snap = os.path.join(td, "snap.json")
         with open(snap, "w", encoding="utf-8") as fh:
             json.dump({"decisions": {"1": "DECIDED", "2": "DECIDED"}}, fh)
-        no_d2 = "# log\n- D1 [DECIDED] a - source: Q1\n"
+        no_d2 = "# log\n- D1 [DECIDED] a — source: Q1\n"
         check(quiet(fixture(td, no_d2, header + "- G-1. goal. (D1)\n"),
                        None, snap, None, set(), set(), False, False) == 1,
                "removed since snapshot fails")
@@ -448,8 +452,8 @@ def selftest():
                        set(), set(), True, False) == 1,
                "strict promotes warnings to failures")
         # Duplicate decision numbers fail
-        dup_dec = ("# log\n- D1 [DECIDED] a - source: Q1\n"
-                   "- D1 [DECIDED] again - source: Q2\n")
+        dup_dec = ("# log\n- D1 [DECIDED] a — source: Q1\n"
+                   "- D1 [DECIDED] again — source: Q2\n")
         check(quiet(fixture(td, dup_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "duplicate decision fails")
@@ -484,8 +488,8 @@ def selftest():
             check(main(["selftest", "extra"]) == 2, "selftest extra arg exits 2")
         # Append-only waiver: OPEN entry untouched, later DECIDED waiver cites it
         waiver_dec = ("# log\n"
-                      "- D1 [OPEN] a - source: Q1\n"
-                      "- D2 [DECIDED] Freeze waiver for D1 - waived for v1; source: freeze gate\n")
+                      "- D1 [OPEN] a — source: Q1\n"
+                      "- D2 [DECIDED] Freeze waiver for D1 — waived for v1; source: freeze gate\n")
         check(quiet(fixture(td, waiver_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 0,
                "append-only waiver decision satisfies FROZEN + uncited checks")
@@ -521,23 +525,23 @@ def selftest():
         # Waiver strictness: self-waiver, earlier waiver, and rejected waiver
         # must NOT waive an OPEN decision cited under FROZEN.
         open_frozen = header + "- G-1. goal. (D1)\n"
-        self_waiver = ("# log\n- D1 [OPEN] Self waiver for D1 - waived here - source: Q1\n")
+        self_waiver = ("# log\n- D1 [OPEN] Self waiver for D1 - waived here — source: Q1\n")
         check(quiet(fixture(td, self_waiver, open_frozen), None, None, None,
                        set(), set(), False, False) == 1, "OPEN self-waiver does not waive")
-        rejected = ("# log\n- D1 [OPEN] a - source: Q1\n"
-                    "- D2 [DECIDED] Waiver for D1 rejected; no waiver granted - source: Q2\n")
+        rejected = ("# log\n- D1 [OPEN] a — source: Q1\n"
+                    "- D2 [DECIDED] Waiver for D1 rejected; no waiver granted — source: Q2\n")
         check(quiet(fixture(td, rejected, open_frozen), None, None, None,
                        set(), set(), False, False) == 1, "rejected waiver does not waive")
-        earlier = ("# log\n- D1 [DECIDED] Waiver for D2 granted early - source: Q1\n"
-                   "- D2 [OPEN] b - source: Q2\n")
+        earlier = ("# log\n- D1 [DECIDED] Waiver for D2 granted early — source: Q1\n"
+                   "- D2 [OPEN] b — source: Q2\n")
         check(quiet(fixture(td, earlier, header + "- G-1. goal. (D2)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "earlier decision cannot waive a later OPEN")
         # Canonical multi-target waiver waives every listed decision
         multi_dec = ("# log\n"
-                     "- D1 [OPEN] a - source: Q1\n"
-                     "- D2 [OPEN] b - source: Q2\n"
-                     "- D3 [DECIDED] Freeze waiver for D1, D2 - waived for v1; source: freeze gate\n")
+                     "- D1 [OPEN] a — source: Q1\n"
+                     "- D2 [OPEN] b — source: Q2\n"
+                     "- D3 [DECIDED] Freeze waiver for D1, D2 — waived for v1; source: freeze gate\n")
         multi_spec = header + "- G-1. goal. (D1)\n- G-2. goal. (D2)\n"
         check(quiet(fixture(td, multi_dec, multi_spec), None, None, None,
                        set(), set(), False, False) == 0,
@@ -552,15 +556,15 @@ def selftest():
                          "Waiver for D1 withdrawn before freeze",
                          "Waiver for D1 unapproved",
                          "Waiver for D1 — source: Q2; waiver denied later"):
-            neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
-                       f"- D2 [DECIDED] {neg_text} - source: Q2\n")
+            neg_dec = ("# log\n- D1 [OPEN] a — source: Q1\n"
+                       f"- D2 [DECIDED] {neg_text} — source: Q2\n")
             check(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated waiver does not waive: {neg_text[:28]}")
         # In-place negated waiver status is still OPEN, not waived
         for bad_status in ("OPEN - WAIVER DENIED", "OPEN NOT WAIVED",
                            "OPEN (waived: no)"):
-            bad_dec = f"# log\n- D1 [{bad_status}] a - source: Q1\n"
+            bad_dec = f"# log\n- D1 [{bad_status}] a — source: Q1\n"
             check(quiet(fixture(td, bad_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated in-place status still OPEN: {bad_status}")
@@ -574,7 +578,7 @@ def selftest():
             json.dump(build_snapshot(
                 {1: {"status": "DECIDED", "text": "original wording"}},
                 "FROZEN (revision 1)", 1, {}), fh)
-        rewritten = "# log\n- D1 [DECIDED] TOTALLY DIFFERENT meaning - source: Q1\n"
+        rewritten = "# log\n- D1 [DECIDED] TOTALLY DIFFERENT meaning — source: Q1\n"
         check(quiet(fixture(td, rewritten, header + "- G-1. goal. (D1)\n"),
                        None, snap2, None, set(), set(), False, False) == 1,
                "in-place text rewrite since snapshot fails")
@@ -593,16 +597,16 @@ def selftest():
         # Contract: ONE canonical status rule with the verifier (exact
         # OPEN→WAIVED/OPEN→RESOLVED only), whitelist, header citations,
         # fenced decisions, sequential numbering, broader negations
-        ascii_dec = "# log\n- D1 [OPEN->WAIVED] a - source: Q1\n"
+        ascii_dec = "# log\n- D1 [OPEN->WAIVED] a — source: Q1\n"
         check(quiet(fixture(td, ascii_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "ascii-arrow waiver status is OPEN under FROZEN (canonical rule)")
-        garbage_dec = "# log\n- D1 [GARBAGE] a - source: Q1\n"
+        garbage_dec = "# log\n- D1 [GARBAGE] a — source: Q1\n"
         check(quiet(fixture(td, garbage_dec, header + "- G-1. goal. (D1)\n"),
                        None, None, None, set(), set(), False, False) == 1,
                "garbage status fails (whitelist)")
-        gap_dec = ("# log\n- D1 [DECIDED] a - source: Q1\n"
-                   "- D3 [DECIDED] c - source: Q3\n")
+        gap_dec = ("# log\n- D1 [DECIDED] a — source: Q1\n"
+                   "- D3 [DECIDED] c — source: Q3\n")
         gap_spec = header + "- G-1. goal. (D1)\n- G-3. goal. (D3)\n"
         check(quiet(fixture(td, gap_dec, gap_spec), None, None, None,
                        set(), set(), False, False) == 1,
@@ -613,7 +617,7 @@ def selftest():
         check(quiet(fixture(td, clean_dec, hdr_spec), 1, None, None,
                        set(), set(), False, False) == 1,
                "header-row and index citations are not normative")
-        fenced_dec = clean_dec + "```\n- D2 [DECIDED] dup example - source: Q9\n```\n"
+        fenced_dec = clean_dec + "```\n- D2 [DECIDED] dup example — source: Q9\n```\n"
         check(quiet(fixture(td, fenced_dec, clean_spec), None, None, None,
                        set(), set(), False, False) == 0,
                "fenced decision examples ignored")
@@ -621,8 +625,8 @@ def selftest():
                          "Denied: waiver for D1",
                          "We decline the waiver for D1",
                          "Freeze waiver for D1 — reopened later"):
-            neg_dec = ("# log\n- D1 [OPEN] a - source: Q1\n"
-                       f"- D2 [DECIDED] {neg_text} - source: Q2\n")
+            neg_dec = ("# log\n- D1 [OPEN] a — source: Q1\n"
+                       f"- D2 [DECIDED] {neg_text} — source: Q2\n")
             check(quiet(fixture(td, neg_dec, open_frozen), None, None, None,
                            set(), set(), False, False) == 1,
                    f"negated waiver does not waive (round-5): {neg_text[:28]}")

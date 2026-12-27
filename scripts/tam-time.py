@@ -66,7 +66,8 @@ def summarize(lines):
             code = obj["exit"]
             if not isinstance(gate, str) or not gate:
                 raise ValueError
-            if isinstance(elapsed, bool) or not isinstance(elapsed, (int, float)):
+            if isinstance(elapsed, bool) or not isinstance(elapsed, (int, float)) \
+                    or not math.isfinite(float(elapsed)) or elapsed < 0:
                 raise ValueError
             if not isinstance(code, int) or isinstance(code, bool):
                 raise ValueError
@@ -105,8 +106,11 @@ def report(log_path, as_json):
         return 0
     print("| gate | count | min_s | median_s | p95_s | max_s | pass_rate |")
     print("|---|---|---|---|---|---|---|")
+    def _md_cell(value):
+        return (" ".join(str(value).splitlines()).replace("\\", "\\\\")
+                .replace("|", "\\|"))
     for g in gates:
-        print(f"| {g['gate']} | {g['count']} | {g['min_s']} | {g['median_s']} "
+        print(f"| {_md_cell(g['gate'])} | {g['count']} | {g['min_s']} | {g['median_s']} "
               f"| {g['p95_s']} | {g['max_s']} | {g['pass_rate']} |")
     return 0
 
@@ -240,11 +244,22 @@ def selftest():
                                capture_output=True, text=True, check=False)
         check(rep_m.returncode == 2 and rep_u.returncode == 2,
               "report missing/unreadable log exits 2")
+        badnum = os.path.join(td, "badnum.log")
+        with open(badnum, "w", encoding="utf-8") as fh:
+            fh.write('{"gate":"g","elapsed_s":NaN,"exit":0}\n')
+            fh.write('{"gate":"g|pipe","elapsed_s":1.0,"exit":0}\n')
+            fh.write('{"gate":"h","elapsed_s":-1,"exit":0}\n')
+            fh.write('{"gate":"i","elapsed_s":true,"exit":0}\n')
+        rp2 = subprocess.run([sys.executable, script, "report", badnum],
+                             capture_output=True, text=True, check=False)
+        check(rp2.returncode == 0 and "skipped 3 malformed" in rp2.stderr
+              and "g\\|pipe" in rp2.stdout,
+              "report rejects invalid elapsed and escapes pipe cells")
     if failures:
         print("selftest FAILED:")
         for f in failures:
             print(f"  - {f}")
-        return 1
+        return 2
     print(f"selftest ok ({checks} checks)")
     return 0
 

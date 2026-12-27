@@ -49,36 +49,67 @@ python3 -c "import subprocess,sys; sys.path.insert(0,'maintainer'); import make_
 Equivalent step list (generated from `SWEEP`; `maintainer/make_release.py X.Y.Z --dry-run` prints it):
 
 ```sh
+# step: py_compile
 python3 -m py_compile scripts/*.py maintainer/*.py tests/*.py
+# step: ruff
 ruff check scripts maintainer tests
+# step: uitap selftest
 python3 scripts/uitap.py selftest
+# step: webtap selftest
 python3 scripts/webtap.py selftest
+# step: gate-check selftest
 python3 scripts/gate-check.py selftest
+# step: spec-diff selftest
 python3 scripts/spec-diff.py selftest
+# step: prompt sync
 python3 tests/prompt_sync_check.py
+# step: parity corpus
 python3 tests/parity_corpus.py
+# step: gate parity check
 python3 scripts/ac-runner.py selftest
+# step: ac-runner selftest
 python3 scripts/scope-check.py selftest
+# step: scope-check selftest
 python3 scripts/tam-time.py selftest
+# step: tam-time selftest
 python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
+# step: uitap smoke (fake adb)
 python3 tests/webtap_smoke.py            # needs Playwright + Chromium
+# step: webtap smoke (live)
 python3 tests/worked_reference_smoke.py  # needs Playwright + Chromium
+# step: worked reference smoke (live)
 bash scripts/verify-spec-outputs.sh selftest
+# step: verifier selftest
 bash scripts/verify-spec-outputs.sh brand/logo-spec
+# step: verify brand/logo-spec
 bash scripts/verify-spec-outputs.sh examples/minimal-spec
+# step: verify examples/minimal-spec
 bash scripts/verify-spec-outputs.sh spec
+# step: verify spec/
 python3 scripts/spec-diff.py brand/logo-spec
+# step: spec-diff brand/logo-spec
 python3 scripts/spec-diff.py examples/minimal-spec
+# step: spec-diff examples/minimal-spec
 python3 scripts/spec-diff.py spec
+# step: spec-diff spec/
 bash scripts/verify-spec-outputs.sh examples/worked-reference/spec
+# step: verify examples/worked-reference/spec
 python3 scripts/spec-diff.py examples/worked-reference/spec
+# step: spec-diff examples/worked-reference/spec
 python3 maintainer/make_demos.py --check
+# step: demo assets check
 python3 tests/make_release_check.py
+# step: make_release check
 python3 tests/shipped_links_check.py
+# step: shipped links check
 python3 tests/spec_traceability.py
+# step: spec traceability
 python3 tests/whats_next_check.py
+# step: whats-next check
 python3 scripts/ac-runner.py coverage spec
+# step: hygiene check
 git add -A                               # stage first: the sweep must see untracked files too
+# step: spec AC coverage
 git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}|[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}|Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"  # expect nothing
 git grep -iEn -e "-----BEGIN [A-Z ]*PRIVATE KEY-----" -e "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}" -e "[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}" -e "Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}" HEAD  # expect nothing in the tagged tree
 ```
@@ -109,13 +140,12 @@ mkdir -p /tmp/opencode/release-vX.Y.Z/evidence
   script builds both zips and prints the publish command — use it:
   `python3 maintainer/make_release.py X.Y.Z [--publish] [--verify-published]`).
   `ATTESTED_FILES` there is the required core subset that must be present.
-- Evidence zip: `(cd evidence && zip ../tam-vX.Y.Z-test-evidence.zip SELFTEST.txt TEST_NOTES.md SHA256SUMS)`
+- Evidence zip: built deterministically by `maintainer/make_release.py` (fixed entry order/timestamps/mode/compression).
 - Skill zip: curated by the `EXCLUDES` list in `maintainer/make_release.py`
   (repo-only surfaces: brand/, spec/, case studies, tests/, maintainer
   tooling, demo and logo PNG assets, social preview, `.github/`). The script
-  builds it and asserts zero PNGs; for a manual fallback, mirror its
-  `EXCLUDES` into the `git archive` command (do not keep a second copy here
-  to drift).
+  builds it deterministically from the tag tar and asserts zero PNGs; do not
+  keep a second manual zip recipe here.
 
 ## 5. Publish + integrity chain
 

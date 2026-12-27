@@ -65,10 +65,19 @@ def index_schema_errors(index):
         return ["index is not an object"]
     errs = [k for k in FLOW_INDEX_REQUIRED if k not in index]
     if not errs:
-        if not isinstance(index.get("passed"), int) or not isinstance(index.get("failed"), int):
-            errs.append("passed/failed must be integers")
-        if not isinstance(index.get("steps_total"), int) or not isinstance(index.get("steps"), list):
-            errs.append("steps_total/steps must be int/list")
+        for k in ("passed", "failed", "steps_total"):
+            v = index.get(k)
+            if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+                errs.append(f"{k} must be a non-negative integer")
+        if not isinstance(index.get("steps"), list):
+            errs.append("steps must be a list")
+        if not errs:
+            if any(not isinstance(s, dict) for s in index["steps"]):
+                errs.append("steps entries must be objects")
+            if index["passed"] + index["failed"] > index["steps_total"]:
+                errs.append("passed + failed exceeds steps_total")
+            if len(index["steps"]) != index["passed"] + index["failed"]:
+                errs.append("len(steps) must equal passed + failed")
     return errs
 
 
@@ -193,13 +202,16 @@ def _cache_load(cache_dir, key):
         with open(path, encoding="utf-8-sig") as fh:
             entry = json.load(fh)
         if not isinstance(entry, dict) or entry.get("tool") != "ac-cache/1" \
-                or entry.get("schema") != CACHE_SCHEMA:
+                or entry.get("schema") != CACHE_SCHEMA or entry.get("key") != key:
             return None
         result = entry.get("result")
         evidence = entry.get("evidence")
         manifest = entry.get("evidence_sha256")
         if not isinstance(result, dict) or not isinstance(evidence, str) \
                 or not isinstance(manifest, str) or not os.path.isdir(evidence):
+            return None
+        if not isinstance(result.get("evidence"), str) \
+                or os.path.abspath(result["evidence"]) != os.path.abspath(evidence):
             return None
         if _evidence_manifest(evidence) != manifest:
             return None
@@ -372,7 +384,9 @@ class PersistentDriver:
             self.close()
             return None
         if not isinstance(resp, dict) or not {"exit", "stdout", "stderr"} <= set(resp) \
-                or not isinstance(resp.get("exit"), int) or isinstance(resp.get("exit"), bool):
+                or not isinstance(resp.get("exit"), int) or isinstance(resp.get("exit"), bool) \
+                or not isinstance(resp.get("stdout"), str) \
+                or not isinstance(resp.get("stderr"), str):
             self.close()
             return None
         return (resp["exit"], resp.get("stdout") or "", resp.get("stderr") or "")
@@ -521,10 +535,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                 continue
         resp = server.flow(case["_path"], timeout_s)
         if resp is PersistentDriver.TIMEOUT:
-            results.append({"ac": ac["id"], "verdict": "ERROR", "driver": driver,
-                            "flow": case["flow"], "steps": None, "evidence": None,
-                            "error": f"timeout after {timeout_s}s", "cached": False})
-            continue
+            resp = None
         if resp is not None:
             rc, out, err = resp
         else:
@@ -536,7 +547,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
             except subprocess.TimeoutExpired:
                 results.append({"ac": ac["id"], "verdict": "ERROR", "driver": driver,
                                 "flow": case["flow"], "steps": None, "evidence": None,
-                                "error": f"timeout after {timeout_s}s"})
+                                "error": f"timeout after {timeout_s}s", "cached": False})
                 continue
         evidence = None
         m = re.search(r"\|\s*evidence:\s*(\S+)", out)
@@ -783,18 +794,47 @@ sys.exit(0)
         for cf in cache_files:
             with open(cf, "w", encoding="utf-8") as fh:
                 fh.write("{corrupt")
+        hang = os.path.join(td, "hang_driver.py")
+        with open(hang, "w", encoding="utf-8") as fh:
+            fh.write('''import json, os, sys, time
+if len(sys.argv) > 1 and sys.argv[1] == "serve":
+    time.sleep(5)
+    sys.exit(0)
+flow_path = sys.argv[-1]
+root = os.path.join(os.getcwd(), "ev-hang")
+os.makedirs(root, exist_ok=True)
+json.dump({"passed": 1, "failed": 0, "steps_total": 1, "steps": [{}]},
+          open(os.path.join(root, "index.json"), "w"))
+print(f"flow passed | evidence: {root}")
+sys.exit(0)
+''')
+        mh = os.path.join(spec_dir, "acceptance-flows-hang.json")
+        with open(mh, "w", encoding="utf-8") as fh:
+            json.dump({"tool": "ac-mapping/1", "driver": "webtap", "cases": [
+                {"ac": "AC-1", "kind": "flow", "flow": "flows/ac_cache.json"},
+                {"ac": "AC-2", "kind": "manual", "reason": "x"}]}, fh)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc_h = run_cases(spec_dir, mh, hang, [], 0.3, set(), None, True)
+        ph = json.loads(out.getvalue())
+        check(rc_h == 0 and ph["results"][0]["verdict"] == "PASS"
+              and ph["results"][0]["cached"] is False,
+              "run: serve timeout falls back to one-shot same flow")
         with contextlib.redirect_stderr(io.StringIO()):
             c_err1 = main(["run", spec_dir, "--cache-dir", cdir])
             c_err2 = main(["run", spec_dir, "--cache-dir", cdir, "--artifact", art])
         check(c_err1 == 2 and c_err2 == 2,
               "run: cache-dir requires artifact and target-runtime")
         # Contract: one schema constant round-trips an emitted receipt through validation (D212).
-        _receipt_ok = {"passed": 1, "failed": 0, "steps_total": 1, "steps": []}
+        _receipt_ok = {"passed": 1, "failed": 0, "steps_total": 1, "steps": [{}]}
         check(index_schema_errors(_receipt_ok) == [],
               "index schema accepts an emitted receipt")
         _receipt_bad = {"passed": 1, "failed": 0, "steps_total": 1}
         check(bool(index_schema_errors(_receipt_bad)),
               "index schema rejects a receipt missing steps")
+        check(bool(index_schema_errors({"passed": -1, "failed": 0, "steps_total": 1, "steps": []}))
+              and bool(index_schema_errors({"passed": 2, "failed": 1, "steps_total": 2, "steps": [{}, {}, {}]})),
+              "index schema rejects negative or over-sum counts")
         # No-index fake -> ERROR, not PASS
         with open(os.path.join(flows, "ac2.json"), "w", encoding="utf-8") as fh:
             json.dump([{"cmd": "tap", "exit": 0, "noindex": True}], fh)

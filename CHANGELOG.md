@@ -19,6 +19,12 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-27
+
+### Changed
+- Coherence pass (D266-D276, v0.14.0): unified docs pointers with one home per statement, fixed stale receipt/pre-review/evidence/warm-cache wording and inventories; aligned the two spec gates with a gate parity test (`tests/gate_parity_check.py`) and em-dash source suffix/dangling-citation parity; tightened ac-runner serve timeout fallback, result shape, index schema, and cache key/evidence validation; unified driver flow-index constants and serve-response parity tests; hardened `tam-time.py` report validation/escaping/exit codes; made release skill zip and `SHA256SUMS` derive from one tag tar with deterministic archive metadata and synced RELEASE markers; `prompt_sync_check` now verifies file maps.
+
+
 ## [0.13.0] - 2026-12-27
 
 ### Added
@@ -879,7 +885,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.1...v0.11.0

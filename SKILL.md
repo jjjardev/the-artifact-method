@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.13.0
+  version: 0.14.0
   author: jjjardev
 ---
 
@@ -59,18 +59,17 @@ and device/browser bridge. **Gate** = human acceptance plus its evidence.
 work** - before Round 1, drafting, review, and freeze. Do not run the
 interview from memory. It covers modes, the loop, drafting, the review loop,
 and the Freeze Gate; outputs are `spec/spec.md`, `spec/decisions.md`, and
-`spec/open-questions.md`, using `references/question-taxonomy.md`,
-`references/expert-defaults.md`, and `references/spec-template.md`. Before
-cold review, run `scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac`
-and `scripts/spec-diff.py <spec-dir>`; compound ACs new or changed against the
-git `HEAD` baseline fail pre-review (no baseline fails closed). Default cold
-loop: one cold pass plus one verification loop; a third pass only on blocker
+`spec/open-questions.md`, using the references it names. Before cold review,
+run `scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac` and
+`scripts/spec-diff.py <spec-dir>`; compound ACs new or changed against the git
+`HEAD` baseline fail pre-review (no baseline fails closed). Default cold loop:
+one cold pass plus one verification loop; a third pass only on blocker
 recurrence or a remaining major; beyond three needs a recorded Oracle
-extension. Preload the reviewer with the cold-review briefing pack (changed
-spec sections/AC diff, touched decisions, untouched baseline, prior findings
-ledger, exact pre-review commands) and send later passes only the diff since
-the previous pass in the same session. Chat edition:
-`assets/stage-0-1-chat.prompt.md`.
+extension. Preload the reviewer with the briefing pack in
+`references/scribe-protocol.md`; later passes get diff-only in the same
+session. Read `HANDOFF.md` at session start, verify its contract hash, and
+write it at gates and before reset (`assets/HANDOFF.template.md`). Chat
+edition: `assets/stage-0-1-chat.prompt.md`.
 
 ## Laws
 
@@ -129,15 +128,11 @@ Greenfield, brownfield-fix, brownfield-extension, and legacy single-file. A
 lane scales ceremony and sets the contract; it never changes stages or laws.
 **MUST READ `references/lanes.md` before classifying a project.** Record the
 lane in AGENTS.md, the handoff, and any partition table; a fix that grows new
-behavior stops, reclassifies, and amends first. Standard risk tier is the
-default; Full applies to greenfield, auth/crypto/secrets, migrations/data
-loss, native ABI, untrusted parsers/media/corpus, new platforms, or security
-triggers, and promotion is recorded with a reason in AGENTS.md/HANDOFF.md.
-Visual-token diffs auto-classify when they touch only presentation tokens or
-metrics (color, spacing, typography, radii, contrast) with no behavior, data,
-or test-logic lines; record the classification in AGENTS.md/HANDOFF.md and
-promote uncertain diffs to Full. Starting: run Stages 0/1, review `NOTE:`
-lines, freeze, copy
+behavior stops, reclassifies, and amends first. Standard risk tier is the default; Full triggers,
+visual-token auto-classification, and the gate matrix live in
+`references/lanes.md`. Record tier/classification and any promotion reason in
+AGENTS.md/HANDOFF.md. Starting: run Stages 0/1, review `NOTE:` lines, freeze,
+copy
 `assets/AGENTS.template.md` to `AGENTS.md`, and fill placeholders (`<PROJECT>`,
 `<SPEC_FILE>`, `<ANALYZE_CMD>`, `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`,
 `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` = installed skill folder). Issue
@@ -172,10 +167,10 @@ before fan-out; the harness owns shared surfaces and serial integration.
 - Stage 6 includes a hosted-runner CI smoke before public release, catching
   runner drift (deprecated runner setup actions) and generated ignore files
   hiding build wrappers such as `gradlew`/`gradle-wrapper.jar`.
-- Host hygiene on small machines: stop build daemons, kill leaked testers
-  (`flutter_tester`), size AVD RAM and Gradle heap to the host, check
-  `adb shell df -h /data`, reuse warm AVDs, stage large corpora one file at a
-  time; never wipe user data (`references/target-bridge.md`).
+- Host/device hygiene and cache rules: `references/target-bridge.md` (stop
+  daemons, kill leaked testers, size AVD/Gradle, `adb shell df -h /data`, warm
+  AVDs, one-file corpus staging, never wipe user data; cache invalidation and
+  fresh cold-start smoke).
 - Stage 9 format is project-defined: mirror the previous release first; if
   none exists, record the format and signing standard in AGENTS.md. Ask;
   never assume the ceremony.

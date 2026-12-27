@@ -26,6 +26,8 @@ boundary and on every no-prompt invocation.
 
 ## Checkpoint decision table
 
+Phase-gate rows apply to TAM's own phased work; user projects map to stages 0-9/6b.
+
 Canonical set: exactly 15 checkpoint IDs in the order below; exactly 7 columns;
 `alternatives` is the sole cell allowed blank (D115, D119, D131). `SWEEP` is
 the list in `maintainer/make_release.py`, run mechanically via the command

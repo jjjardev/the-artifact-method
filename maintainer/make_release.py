@@ -76,6 +76,7 @@ SWEEP = [
     ("spec-diff selftest", [sys.executable, "scripts/spec-diff.py", "selftest"]),
     ("prompt sync", [sys.executable, "tests/prompt_sync_check.py"]),
     ("parity corpus", [sys.executable, "tests/parity_corpus.py"]),
+    ("gate parity check", [sys.executable, "tests/gate_parity_check.py"]),
     ("ac-runner selftest", [sys.executable, "scripts/ac-runner.py", "selftest"]),
     ("scope-check selftest", [sys.executable, "scripts/scope-check.py", "selftest"]),
     ("tam-time selftest", [sys.executable, "scripts/tam-time.py", "selftest"]),
@@ -110,6 +111,7 @@ STEP_RESULT = {
     "spec-diff selftest": r"selftest ok \(\d+ checks\)",
     "prompt sync": r"prompt sync ok \(\d+ checks\)",
     "parity corpus": r"parity corpus ok \(\d+ checks\)",
+    "gate parity check": r"gate parity ok \(\d+ checks\)",
     "ac-runner selftest": r"selftest ok \(\d+ checks\)",
     "scope-check selftest": r"selftest ok \(\d+ checks\)",
     "tam-time selftest": r"selftest ok \(\d+ checks\)",
@@ -220,6 +222,38 @@ def build_evidence_zip(ev, ev_zip):
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o600 << 16
             z.writestr(info, (ev / f).read_bytes(), compresslevel=9)
+
+
+def build_skill_zip_from_tar(tar_bytes, zip_path, prefix="the-artifact-method/"):
+    """Deterministic skill zip from one tag tar; preserves files/modes/symlinks (D271/D275)."""
+    import io
+    import tarfile
+    files = []
+    with tarfile.open(fileobj=io.BytesIO(tar_bytes)) as tar:
+        for m in tar.getmembers():
+            if m.isdir():
+                continue
+            if m.isfile():
+                data = tar.extractfile(m).read()
+                mode = 0o100000 | (m.mode & 0o777)
+            elif m.issym():
+                data = m.linkname.encode("utf-8")
+                mode = 0o120777
+            elif m.islnk():
+                data = m.linkname.encode("utf-8")
+                mode = 0o120777
+            else:
+                raise ValueError(f"unsupported tar member type: {m.name}")
+            files.append((m.name, data, mode))
+    files.sort(key=lambda x: x[0])
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name, data, mode in files:
+            info = zipfile.ZipInfo(prefix + name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = mode << 16
+            z.writestr(info, data, compresslevel=9)
+    return {name: data for name, data, _ in files}
 
 
 def main(argv=None):
@@ -342,16 +376,15 @@ def main(argv=None):
     if flow:
         lines.append(f"webtap smoke flow: {flow.group(1)}/{flow.group(2)} steps")
 
-    # Contract: build the curated install zip from the tag archive
+    # Contract: one tag tar drives both the curated zip and SHA256SUMS deterministically (D271/D275).
     out.mkdir(parents=True, exist_ok=True)
     skill_zip = out / "the-artifact-method.zip"
-    r = run(["git", "archive", "--format=zip", "--prefix=the-artifact-method/",
-             f"-o{skill_zip}", tag, "--", ".", *EXCLUDES])
-    if r.returncode != 0:
-        return fail2(f"skill zip build failed: {r.stderr.strip()}")
-    with zipfile.ZipFile(skill_zip) as z:
-        shipped = sorted(n[len("the-artifact-method/"):] for n in z.namelist()
-                         if not n.endswith("/"))
+    proc = subprocess.run(["git", "archive", "--format=tar", tag, "--", ".", *EXCLUDES],
+                          cwd=ROOT, capture_output=True, check=False)
+    if proc.returncode != 0:
+        return fail2("git archive of tag failed")
+    members = build_skill_zip_from_tar(proc.stdout, skill_zip)
+    shipped = sorted(members)
     pngs = [n for n in shipped if n.endswith(".png")]
     if pngs:
         return fail2(f"skill zip contains PNGs (brand/logo-spec D49): {pngs[:3]}")
@@ -362,20 +395,7 @@ def main(argv=None):
     if missing_core:
         return fail2(f"required core file missing from the install zip: {missing_core}")
 
-    # Contract: SHA256SUMS covers every file shipped in the install zip
     import hashlib
-    import io
-    import tarfile
-    proc = subprocess.run(["git", "archive", "--format=tar", tag], cwd=ROOT,
-                          capture_output=True, check=False)
-    if proc.returncode != 0:
-        return fail2("git archive of tag failed")
-    members = {}
-    with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tar:
-        for name in tar.getnames():
-            members[name] = tar.extractfile(name).read() \
-                if tar.getmember(name).isfile() else b""
-    # git archive without --prefix stores bare paths.
     sums = []
     for f in shipped:
         data = members.get(f)

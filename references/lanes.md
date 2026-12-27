@@ -44,7 +44,7 @@ schema, security surface, or unknown root cause is recorded with a reason in
 | Gate / depth | Standard (default) | Full |
 |---|---|---|
 | Entry interview | Compressed by stakes | Full Scribe interview |
-| Cold review | 1 cold pass + 1 verification loop | Up to 3 review rounds |
+| Cold review | 1 cold pass + 1 verification/disposition loop (third only on recurrence/major; >3 recorded Oracle extension) | 1 cold pass + 1 verification/disposition loop (third only on recurrence/major; >3 recorded Oracle extension) |
 | Audit lenses | 2 correctness lenses | 2 correctness + 2 security-axis attacker/auditor lenses when security triggers |
 | Design lenses | 2 deconflicted lenses only when UI changed | 2 deconflicted lenses on any UI surface |
 | Corpus scope | Affected subset during fix loops; full corpus once at Stage 7 or a named pre-release gate with receipt | Full corpus at Stage 7 |

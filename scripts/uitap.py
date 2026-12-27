@@ -76,7 +76,8 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.13.0"
+VERSION = "0.14.0"
+FLOW_INDEX_KEYS = ("passed", "failed", "steps_total", "steps")
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 

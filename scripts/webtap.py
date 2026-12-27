@@ -120,7 +120,8 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.13.0"
+VERSION = "0.14.0"
+FLOW_INDEX_KEYS = ("passed", "failed", "steps_total", "steps")
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -197,7 +198,7 @@ def _private_open(path):
 
 SENSITIVE_KEY_RE = re.compile(
     r"(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|"
-    r"access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|"
+    r"access[-_]?key|private[-_]?key|auth|session|sid|jwt|bearer|"
     r"credential|cookie|signature|hmac|csrf|xsrf|code|(?<![a-z])pin(?![a-z])|(?<![a-z])otp(?![a-z]))",
     re.IGNORECASE,
 )
@@ -506,7 +507,7 @@ def redact_url(url):
     except ValueError:
         # Malformed URL (e.g. bad IPv6 brackets): never return it verbatim;
         # scrub key=value secrets textually instead (full sensitive list).
-        return re.sub(r"(?i)(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|csrf|xsrf|code)=[^&\s;]+",
+        return re.sub(r"(?i)(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|session|sid|jwt|bearer|credential|signature|hmac|csrf|xsrf|code)=[^&\s;]+",
                       r"\1=REDACTED", str(url))
     query = _redact_pairs(parts.query) if parts.query else parts.query
     # Fragments can carry tokens (#access_token=...), but hash ROUTES must
@@ -571,7 +572,7 @@ def redact_text(text):
     # (the spaced pattern would otherwise eat the "=" as the value).
     # (?<![A-Za-z]) (not \b) so compound keys like client_secret= also match:
     # underscore is a word character and would defeat \b.
-    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|sessionid|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie|csrf|xsrf)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
+    text = re.sub(r"(?i)(?<![A-Za-z])(token|secret|password|passwd|pwd|passphrase|passcode|api[-_]?key|access[-_]?key|private[-_]?key|auth|session|sid|jwt|bearer|credential|signature|hmac|code|otp|pin|secret[-_]?key|session[-_]?id|auth[-_]?token|access[-_]?token|client[-_]?secret|authtoken|accesstoken|clientsecret|cookie|csrf|xsrf)([\"']?\s*[:=]\s*[\"']?)[^\s&,;\"']+",
                   r"\1\2REDACTED", text)
     # Two-word labels first: "pin code 123456" must not eat "code" as the value.
     text = re.sub(r"(?i)(?<![A-Za-z])((?:verification|pin|access|security|one[- ]time)\s+code|otp)(\s*[:=]?\s+)(?![=\s])[^\s&,;:]+",

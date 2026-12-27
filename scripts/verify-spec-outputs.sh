@@ -449,13 +449,15 @@ else:
     valid_status = {"DECIDED", "DELEGATED", "INFERRED", "INHERITED", "OPEN"}
     nums = []
     open_count = 0
+    _legacy_trio = str(d).replace(os.sep, "/").rstrip("/").endswith("brand/logo-spec") or \
+        str(d.resolve()).replace(os.sep, "/").rstrip("/").endswith("brand/logo-spec")
     for label, n, status, rest in entries:
         nums.append(int(n))
         s = status.strip()
         if s not in valid_status and s not in ("OPEN→WAIVED", "OPEN→RESOLVED"):
             errors.append(f"2.1 {label} invalid STATUS [{s}]")
-        if "—" not in rest:
-            errors.append(f"2.1 {label} entry lacks source/suffix citation")
+        if not ("—" in rest and "source:" in rest) and not (_legacy_trio and "—" in rest):
+            errors.append(f"2.1 {label} entry lacks — source: suffix")
         if s == "OPEN":
             open_count += 1
     if nums and nums != list(range(1, len(nums) + 1)):
@@ -558,6 +560,11 @@ else:
                 errors.append(f"2.2 untraceable normative statement at spec.md:{i} (no such decision D{dangling[0]}): {line[:70]}")
             elif not cites and not re.search(r"\(OPEN\b|—\s*OPEN\b|\bOPEN\s*$", line.strip()):
                 errors.append(f"2.2 untraceable normative statement at spec.md:{i}: {line[:70]}")
+    # Contract: dangling D citations fail on any active line, matching spec-diff (D268/D274).
+    for i, line in active_lines:
+        for _m in re.finditer(r"\bD(\d+)\b", line):
+            if int(_m.group(1)) not in valid_dec:
+                errors.append(f"2.2 dangling decision citation D{_m.group(1)} at spec.md:{i}: {line[:70]}")
     # Contract: single-claim AC lint ignores inline code, warns without failing (D222).
     for _ac in ac_list:
         _plain = re.sub(r"`[^`]*`", "", _ac["text"])

@@ -12,6 +12,9 @@ Exit: 0 ok, 1 failure.
 import importlib.util
 import sys
 import tempfile
+import io
+import re
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -105,6 +108,34 @@ with tempfile.TemporaryDirectory() as _td:
               and all(i.date_time == (1980, 1, 1, 0, 0, 0) for i in _infos)
               and all(i.external_attr == (0o600 << 16) for i in _infos),
               "evidence zip fixed order/timestamps/mode")
+
+# Contract: deterministic skill zip preserves tar files/modes/symlinks; RELEASE markers match SWEEP.
+with tempfile.TemporaryDirectory() as _td:
+    _tar_buf = io.BytesIO()
+    with tarfile.open(fileobj=_tar_buf, mode="w") as _tf:
+        _d = b"#!/bin/sh\necho hi\n"
+        _i = tarfile.TarInfo("bin/run.sh")
+        _i.size = len(_d); _i.mode = 0o755
+        _tf.addfile(_i, io.BytesIO(_d))
+        _i2 = tarfile.TarInfo("link.md")
+        _i2.type = tarfile.SYMTYPE; _i2.linkname = "target.md"
+        _tf.addfile(_i2)
+    _z1 = Path(_td) / "s1.zip"; _z2 = Path(_td) / "s2.zip"
+    _m1 = mr.build_skill_zip_from_tar(_tar_buf.getvalue(), _z1)
+    mr.build_skill_zip_from_tar(_tar_buf.getvalue(), _z2)
+    check(_z1.read_bytes() == _z2.read_bytes(), "skill zip rebuilds byte-identical")
+    with zipfile.ZipFile(_z1) as _zf:
+        _infos = {i.filename: i for i in _zf.infolist()}
+        check(sorted(_m1) == ["bin/run.sh", "link.md"]
+              and _zf.read("the-artifact-method/bin/run.sh") == b"#!/bin/sh\necho hi\n"
+              and (_infos["the-artifact-method/bin/run.sh"].external_attr >> 16) == 0o100755
+              and _zf.read("the-artifact-method/link.md") == b"target.md"
+              and (_infos["the-artifact-method/link.md"].external_attr >> 16) == 0o120777,
+              "skill zip preserves files/modes/symlinks")
+_release = (ROOT / "RELEASE.md").read_text(encoding="utf-8")
+_markers = re.findall(r"(?m)^# step: (.+)$", _release)
+check(_markers == [n for n, _ in mr.SWEEP],
+      "RELEASE.md # step markers match SWEEP names in order")
 
 if failures:
     print("make_release check FAILED:")

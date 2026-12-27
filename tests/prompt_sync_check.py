@@ -317,6 +317,17 @@ check("### Freeze Gate" in scribe, "scribe-protocol keeps the Freeze Gate sectio
 check("Verb / flag" in read("references/target-bridge.md"),
       "target-bridge keeps the parity table")
 
+
+# Contract: file inventory maps stay complete for tracked source patterns (D271/D275).
+_structure = read("docs/STRUCTURE.md")
+_readme = read("README.md")
+for _pat in ("scripts/*.py", "scripts/*.sh", "references/*.md", "references/*.json",
+             "tests/*.py", "maintainer/*.py"):
+    for _fp in sorted(ROOT.glob(_pat)):
+        check(_fp.name in _structure, f"{_fp.name} listed in docs/STRUCTURE.md")
+for _fp in sorted(ROOT.glob("scripts/*.py")) + sorted(ROOT.glob("scripts/*.sh")):
+    check(_fp.name in _readme, f"{_fp.name} listed in README inventory/map")
+
 if failures:
     print("prompt sync FAILED:")
     for f in failures:

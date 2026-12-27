@@ -176,6 +176,38 @@ for _name, _mod in DRIVERS:
         check(_stat.S_IMODE(_p.stat().st_mode) & 0o077 == 0,
               f"{_name}._private_open writes 0600")
 
+
+# Contract: serve_response JSON envelopes match across drivers (D270).
+for _case in ((0, "ok token=abc123", ""), (2, "", "bad token=abc123")):
+    _parity_case("serve_response", lambda mod, rc, out, err: mod.serve_response(rc, out, err),
+                 *(_case[0], _case[1], _case[2]), secrets=("abc123",))
+
+# Contract: local flow-index key constants equal ac-runner schema (D270).
+_ac_spec = importlib.util.spec_from_file_location("ac_runner", ROOT / "scripts" / "ac-runner.py")
+_ac = importlib.util.module_from_spec(_ac_spec)
+_ac_spec.loader.exec_module(_ac)
+for _name, _mod in DRIVERS:
+    check(getattr(_mod, "FLOW_INDEX_KEYS", None) == _ac.FLOW_INDEX_REQUIRED,
+          f"{_name}.FLOW_INDEX_KEYS equals ac-runner FLOW_INDEX_REQUIRED")
+
+# Contract: clear --into/--in parser divergence documented; redaction identical (D270/D276).
+import contextlib as _ctx
+import io as _io
+def _parses(mod, argv):
+    try:
+        with _ctx.redirect_stderr(_io.StringIO()):
+            mod.build_parser().parse_args(argv)
+        return True
+    except SystemExit:
+        return False
+check(_parses(webtap, ["clear", "--into", "Field"]) and _parses(webtap, ["clear", "--in", "Field"]),
+      "webtap clear accepts --into and --in")
+check(not _parses(uitap, ["clear", "--into", "Field"]) and not _parses(uitap, ["clear", "--in", "Field"]),
+      "uitap clear rejects --into and --in")
+check(uitap.redact_argv(["clear", "--into", "Field"]) == webtap.redact_argv(["clear", "--into", "Field"]) == ["clear", "--into", "Field"]
+      and uitap.redact_argv(["clear", "--in", "Field"]) == webtap.redact_argv(["clear", "--in", "Field"]) == ["clear", "--in", "Field"],
+      "clear redact_argv arrays identical across drivers")
+
 if failures:
     print("parity corpus FAILED:")
     for f in failures:

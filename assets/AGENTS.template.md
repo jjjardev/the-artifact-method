@@ -28,9 +28,9 @@ record any promotion reason here and in `HANDOFF.md`).
 - **Claims need receipts.** Every "done" or "fixed" carries evidence: command
   output, test results, screenshots, checksums. A web claim needs a `webtap.py`
   receipt (screenshot plus JSON receipt, or a flow step directory); an Android
-  claim needs a numbered `uitap.py shot` plus stdout (`--log FILE` for an audit
-  trail). Single `uitap.py` commands have no JSON receipt writer (flow steps
-  do).
+  claim needs a numbered `uitap.py shot --receipt` (PNG plus
+  `<name>.receipt.json`) or flow step directory (`--log FILE` for an audit
+  trail).
 - **Comments earn their place.** Keep why, invariants, contracts, decision
   citations, and traps; no narration, commented-out code, or
   changelog-in-comments.
@@ -59,9 +59,10 @@ record any promotion reason here and in `HANDOFF.md`).
   for implementation. After three failed fixes, growing workarounds, or
   rationalizing a failing case, write the verified state to files and reset
   instead of pushing on (`<SKILL_DIR>/references/context-fitting.md`).
-- Before announcing a freeze, run both `verify-spec-outputs.sh spec` and
-  `spec-diff.py spec` from `<SKILL_DIR>/scripts/` and do not announce until
-  both PASS; likewise run `gate-check.py` for swarm findings.
+- Before cold review, run `verify-spec-outputs.sh spec --strict-new-ac` and
+  `spec-diff.py spec` from `<SKILL_DIR>/scripts/`. Before announcing a freeze,
+  run both `verify-spec-outputs.sh spec` and `spec-diff.py spec` and do not
+  announce until both PASS; likewise run `gate-check.py` for swarm findings.
 - Follow the stage order: correctness before design, design before deploy,
   deploy before device test, device test before release. Stage 3 use is hands
   on - a driver smoke does not complete it.
@@ -82,11 +83,11 @@ record any promotion reason here and in `HANDOFF.md`).
   runner/setup drift and generated ignore files that hide build wrappers
   (`gradlew`, `gradle-wrapper.jar`).
 - Cache invalidation: invalidate Gradle/Flutter/Playwright dependency and
-  build caches when lockfiles, SDK/toolchain versions, or driver versions
-  change; caches MUST exclude credentials and secrets. Keep R8/expensive
-  packaging off the critical path by measuring once and caching the result.
-  For release, run one fresh-environment cold-start smoke without snapshot or
-  cache.
+  build caches when lockfiles, SDK/toolchain versions, driver versions, or
+  signing inputs change; caches MUST exclude credentials and secrets. Keep
+  R8/expensive packaging off the critical path by measuring once and caching
+  the result; run one fresh-environment cold-start smoke for release
+  (`<SKILL_DIR>/references/target-bridge.md`).
 
 ## Device/UI work (if applicable)
 
