@@ -99,4 +99,8 @@ documented by `python3 scripts/uitap.py flow --help` plus the shared step
 reference in [docs/flow.md](flow.md). The `shell` verb (and the matching flow
 step, whose `command` must be a non-empty list of non-empty strings) runs an
 `adb shell` command for corpus staging and cleanup on the one device; it exits
-1 when the device command fails.
+1 when the device command fails. `uitap.py serve` runs a persistent JSON-lines
+loop (one `{"argv": [...]}` request per line, one `{"exit", "stdout", "stderr"}`
+response per line, JSON-only stdout, per-request isolation, bad JSON exit 2
+keep-alive, EOF exit 0); `ac-runner.py run` reuses one serve process per run
+with one-shot fallback.

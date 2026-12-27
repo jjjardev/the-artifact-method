@@ -3,9 +3,12 @@
 Loaded when a project's security stakes exceed the checklist: load before
 Stage 4 (audit swarm) whenever the project touches credentials, files,
 network/auth, untrusted content, release signing, or supply chain — or the
-Oracle asks for it. Otherwise record a one-line waiver (Oracle override,
-`SKILL.md` Laws) in the project notes; the §5 checklist in
-`The_Artifact_Method.md` remains the floor for every project.
+Oracle asks for it. These security-axis triggers are Full-tier triggers:
+a Standard project hitting any of them promotes to Full with a recorded reason
+in `AGENTS.md`/`HANDOFF.md`, and Full runs the attacker/auditor pair below.
+Otherwise record a one-line waiver (Oracle override, `SKILL.md` Laws) in the
+project notes; the §5 checklist in `The_Artifact_Method.md` remains the floor
+for every project.
 
 This file specifies the axis. Participant beta runs exercised it as a
 dedicated audit lens (findings → decisions → waivers in the project's

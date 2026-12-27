@@ -81,11 +81,11 @@ rough, unmetered first-run estimates.
 
 ## Demo assets
 
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.11.0/assets/demo/demo-round1.gif" alt="Round 1 reenactment: forced-choice questions, expert defaults, Context completeness: 38%" width="480">
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.11.0/assets/demo/demo-webtap.gif" alt="webtap flow tapping confirm-gated delete on a localhost page" width="480">
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.11.0/assets/demo/demo-evidence.png" alt="Flow evidence composite with receipt and TEST_NOTES verdict" width="480">
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.11.0/assets/demo/cubbifile-library.png" alt="CubbiFile library captured during TAM device acceptance" width="200">
-<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.11.0/assets/demo/cubbifile-weather.png" alt="CubbiFile weather app with restored data" width="200">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.12.0/assets/demo/demo-round1.gif" alt="Round 1 reenactment: forced-choice questions, expert defaults, Context completeness: 38%" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.12.0/assets/demo/demo-webtap.gif" alt="webtap flow tapping confirm-gated delete on a localhost page" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.12.0/assets/demo/demo-evidence.png" alt="Flow evidence composite with receipt and TEST_NOTES verdict" width="480">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.12.0/assets/demo/cubbifile-library.png" alt="CubbiFile library captured during TAM device acceptance" width="200">
+<img src="https://raw.githubusercontent.com/jjjardev/the-artifact-method/v0.12.0/assets/demo/cubbifile-weather.png" alt="CubbiFile weather app with restored data" width="200">
 
 ## Scope and requirements
 
@@ -119,8 +119,9 @@ Commands are pinned against each script's `--help`; use them verbatim.
 | Gate check | `scripts/gate-check.py FINDINGS` | Refuse auto-accept without an independent gate (also `selftest`) |
 | Acceptance runner | `scripts/ac-runner.py coverage spec` | Map and execute acceptance flows (also `manifest`, `run`, `selftest`) |
 | Scope check | `scripts/scope-check.py PARTITION.json --diff-paths FILE` | Reject out-of-scope parallel diffs; `--preflight` checks interfaces (also `--path P`, `selftest`) |
-| Android driver | `scripts/uitap.py selftest` | Driver checks, no device (also `version`, `shot`, `flow`, `shell`) |
-| Web driver | `scripts/webtap.py selftest` | Driver checks, no browser (also `version`, `shot`, `flow`, `doctor`) |
+| Gate timing | `scripts/tam-time.py LOG --gate-id ID -- CMD` | Append `{gate, elapsed_s, exit}` JSON line; no command args logged (also `selftest`) |
+| Android driver | `scripts/uitap.py selftest` | Driver checks, no device (also `version`, `shot`, `flow`, `shell`, `serve`) |
+| Web driver | `scripts/webtap.py selftest` | Driver checks, no browser (also `version`, `shot`, `flow`, `doctor`, `serve`) |
 | Release builder | `maintainer/make_release.py X.Y.Z --dry-run` | Print/run the `SWEEP` and build release assets |
 | Version bump | `maintainer/bump-version.py X.Y.Z --dry-run` | Apply the single version line across all live stamps |
 
@@ -178,7 +179,7 @@ failure taxonomy, cost model, and open loops are in `The_Artifact_Method.md`.
 | `SKILL.md` | Router: pipeline, laws, briefs, gates, stubs, `## What's next?` |
 | `The_Artifact_Method.md` | Full human reference: roles, taxonomy, kit, fact ledger |
 | `references/` | Scribe protocol, taxonomy, defaults, spec template, target bridge, security axis, lanes, context fitting, parallel build, gate matrix, spec schema, `whats-next.md` |
-| `docs/` | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) surface map, driver walkthroughs, case studies (absolute links: [Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.11.0/docs/case-study-monofile.md), [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.11.0/docs/case-study-cubbifile.md), [independent study kit](https://github.com/jjjardev/the-artifact-method/blob/v0.11.0/docs/independent-case-study.md)) |
+| `docs/` | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) surface map, driver walkthroughs, case studies (absolute links: [Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.12.0/docs/case-study-monofile.md), [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.12.0/docs/case-study-cubbifile.md), [independent study kit](https://github.com/jjjardev/the-artifact-method/blob/v0.12.0/docs/independent-case-study.md)) |
 | `examples/` | `minimal-spec/` trio, `worked-reference/` runnable run, `round1-excerpt.md` |
 | `assets/` | `AGENTS.template.md`, `HANDOFF.template.md`, chat edition |
 | `scripts/` | Runtime tools: `uitap.py`, `webtap.py`, `ac-runner.py`, `gate-check.py`, `spec-diff.py`, `scope-check.py`, `verify-spec-outputs.sh` |
@@ -189,10 +190,10 @@ failure taxonomy, cost model, and open loops are in `The_Artifact_Method.md`.
 
 ## Evidence and support
 
-TAM is developed with TAM (v0.6.0 through v0.11.0). That is a self-hosted case,
-not independent validation: [Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.11.0/docs/case-study-monofile.md)
+TAM is developed with TAM (v0.6.0 through v0.12.0). That is a self-hosted case,
+not independent validation: [Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.12.0/docs/case-study-monofile.md)
 (Flutter/Android, frozen spec rev 9, signed v1.0.0) and
-[CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.11.0/docs/case-study-cubbifile.md)
+[CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.12.0/docs/case-study-cubbifile.md)
 (rebrand, hardening, 12 transferred apps, rev 28, public v1.0.0) are separate
 projects by the same author; participant beta runs (Locus Reader v1.0.0 and
 v1.1.0) exercised parallel builds, the security lens, and a 39-file device

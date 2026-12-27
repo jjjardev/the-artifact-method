@@ -51,6 +51,7 @@ Commands:
   notifications [--package PKG] [--list] count/list notifications by app
   flow <file.json>                       run a step sequence on one device
   shell <command...>                     run adb shell command (corpus staging)
+  serve                                  persistent JSON-lines command loop
   screen                                 physical size and density
   selftest                               internal checks, no device needed
   version                                print the tool version
@@ -75,7 +76,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -968,6 +969,7 @@ def selftest():
         (["shot", "x"], "shot"),
         (["flow", "x.json"], "flow"),
         (["shell", "rm", "-f", "/sdcard/x"], "shell"),
+        (["serve"], "serve"),
         (["screen"], "screen"),
         (["version"], "version"),
     ]
@@ -1061,6 +1063,19 @@ def selftest():
         with open(os.path.join(root, "TEST_NOTES.md"), encoding="utf-8") as fh:
             notes = fh.read()
         check("passed 1/1 steps" in notes, "flow notes pass verdict")
+
+    # Contract: persistent serve loop answers JSON lines without crashing (D235).
+    _srv_in = io.StringIO('{"argv": ["version"]}\nnot-json\n{"argv": ["version"]}\n')
+    _srv_out = io.StringIO()
+    check(serve_loop(_srv_in, _srv_out, build_parser()) == 0, "serve EOF exits 0")
+    _srv_lines = [json.loads(x) for x in _srv_out.getvalue().splitlines() if x.strip()]
+    check(len(_srv_lines) == 3 and _srv_lines[0]["exit"] == 0
+          and "uitap" in _srv_lines[0]["stdout"]
+          and _srv_lines[1]["exit"] == 2 and _srv_lines[1]["stderr"]
+          and _srv_lines[2]["exit"] == 0,
+          "serve loop handles version, bad JSON, bad-JSON keep-alive")
+    check(_srv_lines[0] == _srv_lines[2],
+          "serve repeated requests isolated")
 
     # Redaction: typed secrets must not reach receipts/notes verbatim.
     # Semantic now: text values are always masked, order-independent.
@@ -1733,6 +1748,8 @@ def build_parser():
     shl = new_sub("shell", help="run an adb shell command (staging, cleanup)")
     shl.add_argument("command", nargs=argparse.REMAINDER,
                      help="command words passed to adb shell")
+
+    new_sub("serve", help="persistent JSON-lines command loop (reuses one process)")
 
     new_sub("screen", help="physical size and density")
     new_sub("selftest", help="internal checks, no device needed")
@@ -2947,6 +2964,53 @@ def _parse_args_redacted(parser, argv):
         raise
 
 
+def serve_response(rc, out_text, err_text):
+    return json.dumps({"exit": rc, "stdout": redact_text(out_text or ""),
+                       "stderr": redact_text(err_text or "")}, ensure_ascii=False)
+
+
+def serve_loop(stdin, stdout, parser):
+    """Persistent JSON-lines loop: request {"argv": [...]}, response {exit,stdout,stderr} (D235)."""
+    import contextlib
+    import io
+    for raw in stdin:
+        line = raw.strip()
+        if not line:
+            continue
+        out_buf, err_buf = io.StringIO(), io.StringIO()
+        rc = 2
+        try:
+            req = json.loads(line)
+            argv = req.get("argv") if isinstance(req, dict) else None
+            if not isinstance(argv, list) or not argv \
+                    or not all(isinstance(a, str) for a in argv):
+                raise ValueError('request must be {"argv": ["cmd", ...]}')
+            try:
+                with contextlib.redirect_stderr(err_buf):
+                    args = parser.parse_args(argv)
+            except SystemExit:
+                rc = 2
+                stdout.write(serve_response(rc, "", err_buf.getvalue()) + "\n")
+                stdout.flush()
+                continue
+            with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                if args.cmd in ("version", "selftest", "flow"):
+                    rc = run_command(args, None, Logger(None))
+                else:
+                    try:
+                        serial = resolve_serial(args.serial)
+                        rc = run_command(args, serial, Logger(None))
+                    except AdbError as exc:
+                        print(f"ERROR: {redact_text(str(exc))}", file=sys.stderr)
+                        rc = 2
+        except (json.JSONDecodeError, ValueError) as exc:
+            rc = 2
+            err_buf.write(str(exc))
+        stdout.write(serve_response(rc, out_buf.getvalue(), err_buf.getvalue()) + "\n")
+        stdout.flush()
+    return 0
+
+
 def main():
     try:
         sys.stdout.reconfigure(line_buffering=True)
@@ -2965,6 +3029,8 @@ def main():
     if args.cmd == "version":
         print(f"uitap {VERSION}")
         return 0
+    if args.cmd == "serve":
+        return serve_loop(sys.stdin, sys.stdout, build_parser())
     if args.cmd == "flow":
         # Defer serial resolution into cmd_flow: a malformed flow file must
         # be reported (with evidence) before any adb/device error.

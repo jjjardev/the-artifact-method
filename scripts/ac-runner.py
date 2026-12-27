@@ -27,7 +27,10 @@ SPEC_DIR holds spec.md (default ./spec). The mapping defaults to
               "reason": "..."}]}
 Flow paths resolve relative to the mapping file. One flow per AC by
 design: drivers abort a flow on its first failed step, so a shared flow
-would mask later ACs. Treat flow files as executable code (SECURITY.md).
+would mask later ACs. Run reuses one persistent `serve` driver process per
+run and falls back to a one-shot driver call for the same flow on serve
+startup failure, death/EOF, malformed/incomplete response, or timeout.
+Treat flow files as executable code (SECURITY.md).
 
 Exit codes: 0 pass (all ACs accounted; run: no FAIL/ERROR/UNMAPPED),
 1 coverage/execution failure, 2 usage/IO/schema error.
@@ -37,6 +40,7 @@ import hashlib
 import json
 import os
 import re
+import select
 import subprocess
 import sys
 import tempfile
@@ -232,6 +236,86 @@ def _emit(payload, as_json, human_lines, verdict):
     return 0 if verdict.startswith("PASS") else 1
 
 
+class PersistentDriver:
+    """One serve process per run with strict one-shot fallback (D241/D249)."""
+    TIMEOUT = object()
+
+    def __init__(self, driver_path, cwd, driver_opts):
+        self.driver_path = driver_path
+        self.cwd = cwd
+        self.driver_opts = list(driver_opts or [])
+        self.proc = None
+
+    def _start(self):
+        cmd = [sys.executable, self.driver_path] + self.driver_opts + ["serve"]
+        self.proc = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                     text=True, bufsize=1)
+
+    def flow(self, flow_path, timeout_s):
+        if self.proc is None or self.proc.poll() is not None:
+            self.close()
+            try:
+                self._start()
+            except OSError:
+                return None
+        try:
+            self.proc.stdin.write(json.dumps({"argv": ["flow", flow_path]}) + "\n")
+            self.proc.stdin.flush()
+        except (OSError, ValueError):
+            self.close()
+            return None
+        try:
+            ready, _, _ = select.select([self.proc.stdout], [], [],
+                                        float(timeout_s) if timeout_s else None)
+        except (OSError, ValueError, TypeError):
+            self.close()
+            return None
+        if not ready:
+            self.close(kill=True)
+            return self.TIMEOUT
+        try:
+            line = self.proc.stdout.readline()
+        except OSError:
+            self.close()
+            return None
+        if not line:
+            self.close()
+            return None
+        try:
+            resp = json.loads(line)
+        except json.JSONDecodeError:
+            self.close()
+            return None
+        if not isinstance(resp, dict) or not {"exit", "stdout", "stderr"} <= set(resp) \
+                or not isinstance(resp.get("exit"), int) or isinstance(resp.get("exit"), bool):
+            self.close()
+            return None
+        return (resp["exit"], resp.get("stdout") or "", resp.get("stderr") or "")
+
+    def close(self, kill=False):
+        p = self.proc
+        self.proc = None
+        if p is None:
+            return
+        try:
+            if p.poll() is None:
+                if kill:
+                    p.kill()
+                else:
+                    try:
+                        p.stdin.close()
+                    except OSError:
+                        pass
+                    p.terminate()
+            p.wait(timeout=5)
+        except Exception:
+            try:
+                p.kill()
+            except Exception:
+                pass
+
+
 def _load_manifest_and_mapping(spec_dir, mapping_path):
     """Shared preflight for coverage and run_cases (D149)."""
     manifest, errors = parse_manifest(spec_dir)
@@ -319,6 +403,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
         return 2
     results = []
     cwd = os.path.dirname(os.path.abspath(mapping_path))
+    server = PersistentDriver(driver_path, cwd, driver_opts)
     for ac in manifest["acceptance_criteria"]:
         case = by_ac.get(ac["id"])
         if case is None:
@@ -337,16 +422,25 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                             "evidence": f"{case.get('waiver_decision')}: {case.get('reason')}",
                             "error": None})
             continue
-        cmd = [sys.executable, driver_path] + list(driver_opts) + ["flow", case["_path"]]
-        try:
-            proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
-                                  timeout=timeout_s, check=False)
-            rc, out, err = proc.returncode, proc.stdout or "", proc.stderr or ""
-        except subprocess.TimeoutExpired:
+        resp = server.flow(case["_path"], timeout_s)
+        if resp is PersistentDriver.TIMEOUT:
             results.append({"ac": ac["id"], "verdict": "ERROR", "driver": driver,
                             "flow": case["flow"], "steps": None, "evidence": None,
                             "error": f"timeout after {timeout_s}s"})
             continue
+        if resp is not None:
+            rc, out, err = resp
+        else:
+            cmd = [sys.executable, driver_path] + list(driver_opts) + ["flow", case["_path"]]
+            try:
+                proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
+                                      timeout=timeout_s, check=False)
+                rc, out, err = proc.returncode, proc.stdout or "", proc.stderr or ""
+            except subprocess.TimeoutExpired:
+                results.append({"ac": ac["id"], "verdict": "ERROR", "driver": driver,
+                                "flow": case["flow"], "steps": None, "evidence": None,
+                                "error": f"timeout after {timeout_s}s"})
+                continue
         evidence = None
         m = re.search(r"\|\s*evidence:\s*(\S+)", out)
         if m:
@@ -380,6 +474,7 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
         results.append({"ac": ac["id"], "verdict": verdict, "driver": driver,
                         "flow": case["flow"], "steps": steps_txt,
                         "evidence": evidence, "error": error})
+    server.close()
     bad = [r for r in results if r["verdict"] in ("FAIL", "ERROR", "UNMAPPED")]
     verdict = "PASS" if not bad else "FAIL"
     executed = sum(1 for r in results if r["verdict"] in ("PASS", "FAIL", "ERROR"))
@@ -456,21 +551,40 @@ def selftest():
         # Fake driver: reads flow JSON, writes evidence/index.json, exits per step[0].
         fake = os.path.join(td, "fake_driver.py")
         with open(fake, "w", encoding="utf-8") as fh:
-            fh.write(
-                "import json, os, sys\n"
-                "flow_path = sys.argv[-1]\n"
-                "steps = json.load(open(flow_path, encoding='utf-8'))\n"
-                "code = int(steps[0].get('exit', 0)) if steps else 0\n"
-                "root = os.path.join(os.getcwd(), 'ev-fake-' + os.path.splitext(os.path.basename(flow_path))[0])\n"
-                "os.makedirs(root, exist_ok=True)\n"
-                "if not steps[0].get('noindex'):\n"
-                "    idx = {'passed': 0 if code else len(steps), 'failed': 1 if code else 0,\n"
-                "           'steps_total': len(steps),\n"
-                "           'steps': [{'cmd': steps[0].get('cmd', '?'), 'exit': code,\n"
-                "                      'error': 'boom' if code else None}]}\n"
-                "    json.dump(idx, open(os.path.join(root, 'index.json'), 'w'))\n"
-                "print(f\"flow {'FAILED' if code else 'passed'} | evidence: {root}\")\n"
-                "sys.exit(code)\n")
+            fh.write('''import json, os, sys
+if len(sys.argv) > 1 and sys.argv[1] == "serve":
+    open(".serve-used", "w").close()
+    for line in sys.stdin:
+        req = json.loads(line)
+        flow_path = (req.get("argv") or ["", ""])[-1]
+        steps = json.load(open(flow_path, encoding="utf-8"))
+        code = int(steps[0].get("exit", 0)) if steps else 0
+        root = os.path.join(os.getcwd(), "ev-fake-" + os.path.splitext(os.path.basename(flow_path))[0])
+        os.makedirs(root, exist_ok=True)
+        if not steps[0].get("noindex"):
+            idx = {"passed": 0 if code else len(steps), "failed": 1 if code else 0,
+                   "steps_total": len(steps),
+                   "steps": [{"cmd": steps[0].get("cmd", "?"), "exit": code,
+                              "error": "boom" if code else None}]}
+            json.dump(idx, open(os.path.join(root, "index.json"), "w"))
+        out = f"flow {'FAILED' if code else 'passed'} | evidence: {root}\\n"
+        sys.stdout.write(json.dumps({"exit": code, "stdout": out, "stderr": ""}) + "\\n")
+        sys.stdout.flush()
+    sys.exit(0)
+flow_path = sys.argv[-1]
+steps = json.load(open(flow_path, encoding="utf-8"))
+code = int(steps[0].get("exit", 0)) if steps else 0
+root = os.path.join(os.getcwd(), "ev-fake-one-" + os.path.splitext(os.path.basename(flow_path))[0])
+os.makedirs(root, exist_ok=True)
+if not steps[0].get("noindex"):
+    idx = {"passed": 0 if code else len(steps), "failed": 1 if code else 0,
+           "steps_total": len(steps),
+           "steps": [{"cmd": steps[0].get("cmd", "?"), "exit": code,
+                      "error": "boom" if code else None}]}
+    json.dump(idx, open(os.path.join(root, "index.json"), "w"))
+print(f"flow {'FAILED' if code else 'passed'} | evidence: {root}")
+sys.exit(code)
+''')
         flows = os.path.join(spec_dir, "flows")
         os.makedirs(flows)
         for name, steps in (("ac1.json", [{"cmd": "goto", "exit": 0}]),
@@ -492,6 +606,45 @@ def selftest():
         verdicts = {r["ac"]: r["verdict"] for r in payload["results"]}
         check(rc == 1 and verdicts == {"AC-1": "PASS", "AC-2": "FAIL"},
                "run: pass+fail continue-across-cases, json mode")
+        check(os.path.exists(os.path.join(spec_dir, ".serve-used")),
+              "run: persistent serve process was used")
+        check(os.path.isfile(os.path.join(spec_dir, "ev-fake-ac1", "index.json"))
+              and os.path.isfile(os.path.join(spec_dir, "ev-fake-ac2", "index.json")),
+              "run: persistent flows keep separate evidence dirs")
+        # Contract: serve failure falls back to one-shot for the same flow (D249).
+        fake_fail = os.path.join(td, "fake_fail.py")
+        with open(fake_fail, "w", encoding="utf-8") as fh:
+            fh.write('''import json, os, sys
+if len(sys.argv) > 1 and sys.argv[1] == "serve":
+    open(".fallback-tried", "w").close()
+    sys.stdout.write('{"bad": true}\\n')
+    sys.stdout.flush()
+    for _line in sys.stdin:
+        pass
+    sys.exit(0)
+flow_path = sys.argv[-1]
+steps = json.load(open(flow_path, encoding="utf-8"))
+root = os.path.join(os.getcwd(), "ev-one-" + os.path.splitext(os.path.basename(flow_path))[0])
+os.makedirs(root, exist_ok=True)
+idx = {"passed": len(steps), "failed": 0, "steps_total": len(steps),
+       "steps": [{"cmd": "goto", "exit": 0}]}
+json.dump(idx, open(os.path.join(root, "index.json"), "w"))
+print(f"flow passed | evidence: {root}")
+sys.exit(0)
+''')
+        mfb = os.path.join(spec_dir, "acceptance-flows-fb.json")
+        with open(mfb, "w", encoding="utf-8") as fh:
+            json.dump({"tool": "ac-mapping/1", "driver": "webtap", "cases": [
+                {"ac": "AC-1", "kind": "flow", "flow": "flows/ac1.json"},
+                {"ac": "AC-2", "kind": "manual", "reason": "x"}]}, fh)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc_fb = run_cases(spec_dir, mfb, fake_fail, [], 30, set(), None, True)
+        pfb = json.loads(out.getvalue())
+        check(rc_fb == 0 and pfb["results"][0]["verdict"] == "PASS"
+              and os.path.exists(os.path.join(spec_dir, ".fallback-tried"))
+              and os.path.isfile(os.path.join(spec_dir, "ev-one-ac1", "index.json")),
+              "run: malformed serve response falls back to one-shot same flow")
         # Contract: one schema constant round-trips an emitted receipt through validation (D212).
         _receipt_ok = {"passed": 1, "failed": 0, "steps_total": 1, "steps": []}
         check(index_schema_errors(_receipt_ok) == [],

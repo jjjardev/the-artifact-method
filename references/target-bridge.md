@@ -46,10 +46,12 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   Views, React Native), raw-coordinate fallback. `-s/--serial`,
   `--verbose`, `--log` work on either side of the verb; `--json` exists only
   on `find` and `dump-labels`; `shell` (and the matching flow step) runs adb
-  staging/cleanup. Needs python3 3.10+ and adb.
+  staging/cleanup; `serve` runs the persistent JSON-lines loop. Needs python3
+  3.10+ and adb.
 - Web: accessible-name selectors with strict mode (multiple matches are a
   miss unless `--nth` or a position flag narrows them). Stateless per
-  command with a storage-state file (`.webtap/state.json`); use
+  command with a storage-state file (`.webtap/state.json`); `serve` runs the
+  same persistent JSON-lines loop as uitap; use
   `flow <file.json>` for multi-step acceptance (one browser, per-step
   evidence, first non-zero step aborts). Native dialogs are auto-dismissed
   unless `--dialog accept` (or a flow step's `"dialog": "accept"`) is set —
@@ -66,6 +68,16 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   keeps a fine pointer and does not exercise coarse-pointer rules. Needs python3 3.10+ and
   `pip install playwright==1.64.0 && playwright install chromium`
   (tested with playwright==1.64.0).
+- Persistent `serve` protocol (both drivers, D240/D249): one JSON request
+  per stdin line `{"argv": ["flow", "path"]}` and one JSON response per stdout
+  line `{"exit": int, "stdout": str, "stderr": str}`. Stdout carries only JSON
+  lines; diagnostics go in the response `stderr` field. Each request is
+  isolated like a fresh invocation (no state or evidence leakage across
+  requests). Bad JSON returns exit 2 and keeps the loop alive; EOF exits 0;
+  version requests use normal `argv` (`["version"]`). `ac-runner.py run` reuses
+  one serve process per driver run and falls back to one-shot on start failure,
+  death/EOF, malformed/incomplete response, or timeout, rerunning that same
+  flow once.
 - Treat flow JSON files as executable code (they can tap, type, and make
   raw HTTP requests): review a flow before running it, never run an
   untrusted one. Never put real credentials in a flow file — establish the

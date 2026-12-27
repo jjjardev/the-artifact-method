@@ -8,6 +8,11 @@ Lane: `<greenfield | brownfield-fix | brownfield-extension | legacy single-file>
 (`<SKILL_DIR>/references/lanes.md`; a lane change is a recorded decision, and a
 fix that grows new behavior reclassifies to an extension before building).
 
+Risk tier: `<Standard | Full>` (Standard default; Full for greenfield, auth,
+crypto, secrets, migrations, data loss, native ABI, untrusted parsers/media,
+new platforms, security triggers, or uncertain visual-token classification;
+record any promotion reason here and in `HANDOFF.md`).
+
 ## Non-negotiables
 
 - **Analyzer loop.** Run the Analyze command below after every few files. Zero

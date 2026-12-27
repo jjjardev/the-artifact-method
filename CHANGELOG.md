@@ -19,6 +19,12 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-27
+
+### Added
+- Speed tier (D235-D253, v0.12.0): Standard/Full risk tiers with a gate matrix and promotion rule; visual-token auto-classification; default cold-review loop of one cold pass plus one verification loop (third pass on blocker recurrence or remaining major; recorded Oracle extension beyond three); blocking pre-review `verify-spec-outputs.sh --strict-new-ac` with git-HEAD or `--baseline-spec` baseline and selftests; persistent JSON-lines `serve` in both `uitap.py` and `webtap.py` with per-request isolation, JSON-only stdout, bad-JSON keep-alive, EOF shutdown, and `ac-runner.py run` reuse with one-shot fallback; stdlib `scripts/tam-time.py` per-gate timing wrapper; risk-scoped Standard/Full swarm lens sets; speed-increment concern-area record.
+
+
 ## [0.11.0] - 2026-12-27
 
 ### Added
@@ -867,7 +873,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.9.0...v0.10.0

@@ -69,6 +69,10 @@ plus the `playwright` package.
   is about the HTTP status itself — a CSRF-less POST, a redirect, a 404 —
   rather than page behaviour. `--data`/`--form`/`--header` build the
   request; a mismatched `--expect-status`/`--expect-body` exits 1.
+- Persistent serve mode: `webtap.py serve` runs the same JSON-lines loop as
+  uitap (`{"argv": [...]}` in, `{"exit", "stdout", "stderr"}` out, JSON-only
+  stdout, fresh session per request, bad JSON exit 2 keep-alive, EOF exit 0);
+  `ac-runner.py run` reuses one serve process per run with one-shot fallback.
 - Evidence: state-changing commands write a screenshot (where meaningful) and
   a JSON receipt to `.webtap/evidence/`; flow runs write `index.json`,
   `TEST_NOTES.md`, and one evidence directory per step, with a `latest-flow`

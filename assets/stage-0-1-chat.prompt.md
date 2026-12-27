@@ -129,7 +129,7 @@ manufacture decisions. Then write:
   `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`).
 - `spec/spec.md`: Builder's reader's guide first, then the fixed structure in
   `references/spec-template.md`. Header: title, date, status DRAFT, revision
-  counter, decision count, completeness at draft time, skill version 0.11.0,
+  counter, decision count, completeness at draft time, skill version 0.12.0,
   author = the Oracle's handle. Keep every acceptance criterion a single
   checkable claim; the verifier warns outside inline code on word-boundary
   `and`/`plus` tokens and on semicolons, so split compounds before review.
@@ -170,7 +170,7 @@ Run one read-only review pass in a COLD context - a fresh reader with the draft 
   carry a reconciliation decision with `supersedes: D<n>`; flag a silent
   contradiction as at least a major.
 
-Findings use a fixed shape: `id | severity | where (section/line) | finding | why it matters | suggested resolution`, and a blocker MUST name the AC or spec statement it breaks (otherwise it is at most a major). The first pass is COLD; the review is a LOOP, not one pass: adjudicate every finding (accept, reject with a reason, or ask the Oracle), revise, then hand the revision back to the SAME reviewer session - it remembers its findings - which dispositions each prior one (addressed / partially / not) and hunts new ones. Repeat until no blocker or major remains, or 3 rounds pass (the Oracle may extend or freeze with recorded reasons); minors and nits may be deferred with a reason. Save the findings and dispositions as a non-normative file next to the spec (e.g. `spec/review-findings.md`) and reference it when freezing. The Oracle freezes.
+Findings use a fixed shape: `id | severity | where (section/line) | finding | why it matters | suggested resolution`, and a blocker MUST name the AC or spec statement it breaks (otherwise it is at most a major). Before the cold pass, run clean machine pre-review: `scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac` and `scripts/spec-diff.py <spec-dir>`. Compound ACs new or changed relative to the baseline (git `HEAD` or `--baseline-spec FILE`; no resolvable baseline means exit 1 with every compound AC treated as new) and other structural errors block the cold pass; inherited identical compound ACs stay warnings. The first pass is COLD; the review is a LOOP, not one pass: adjudicate every finding (accept, reject with a reason, or ask the Oracle), revise, then hand the revision back to the SAME reviewer session - it remembers its findings - which dispositions each prior one (addressed / partially / not) and hunts new ones. Default is one cold pass plus one verification/disposition loop; a third pass runs when a blocker recurs or a major remains; beyond three passes requires a recorded Oracle extension reason. Minors and nits may be deferred with a reason. Save the findings and dispositions as a non-normative file next to the spec (e.g. `spec/review-findings.md`) and reference it when freezing. The Oracle freezes.
 
 ### Freeze Gate
 

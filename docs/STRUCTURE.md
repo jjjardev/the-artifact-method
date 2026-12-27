@@ -10,7 +10,7 @@ skill. Public paths are API (D3, D179): do not move or rename them.
 | `The_Artifact_Method.md` | Human working reference and rationale | Terminology, failure taxonomy, evidence ledger, method history | Owns the canonical terminology section (D163) |
 | `README.md` | Install and overview | Install, canonical command inventory, briefs, links to depth | Absolute tag-pinned links to excluded files (D7) |
 | `docs/` | Walkthroughs and structure map | `STRUCTURE.md` (this file), `quickstart.md`, `flow.md`, `uitap.md`, `webtap.md`, `independent-case-study.md`, Monofile and CubbiFile case studies | Tag-pinned embedded assets (D7/D164) |
-| `scripts/` | Runtime single-file tools | `uitap.py`, `webtap.py`, `ac-runner.py`, `gate-check.py`, `spec-diff.py`, `scope-check.py`, `verify-spec-outputs.sh` | Single-file, stdlib-only, uniform selftest harness (D3/D169) |
+| `scripts/` | Runtime single-file tools | `uitap.py`, `webtap.py`, `ac-runner.py`, `gate-check.py`, `spec-diff.py`, `scope-check.py`, `tam-time.py`, `verify-spec-outputs.sh` | Single-file, stdlib-only, uniform selftest harness (D3/D169/D250) |
 | `maintainer/` | Maintainer-only tooling | `bump-version.py`, `make_release.py`, `make_demos.py` | `SWEEP` in `make_release.py` is the single source (D35) |
 | `tests/` | Mechanical gates | `prompt_sync_check.py`, `hygiene_check.py`, `whats_next_check.py`, `spec_traceability.py`, `shipped_links_check.py`, smoke fixtures | `check()`-based assertions, no bare `assert` (D159) |
 | `assets/` | Templates and chat edition | `AGENTS.template.md`, `HANDOFF.template.md`, `stage-0-1-chat.prompt.md`, demo assets | Chat edition is the sole verbatim protocol duplicate (D14/D166) |

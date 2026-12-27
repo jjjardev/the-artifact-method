@@ -72,6 +72,7 @@ Commands:
   network [--since S] [--filter PAT] [--lines N]
                                          recent requests: METHOD url STATUS ms
   flow <file.json>                       run a step sequence in one session
+  serve                                  persistent JSON-lines command loop
   screen                                 viewport size, dpr, browser
   doctor                                 diagnose python/playwright/browser
   selftest                               internal checks, no browser needed
@@ -119,7 +120,7 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 
 DEFAULT_CONFIG = {
     "base_url": None,
@@ -3415,15 +3416,7 @@ def _parse_args_redacted(parser, argv):
         raise
 
 
-def main(argv=None):
-    try:
-        sys.stdout.reconfigure(line_buffering=True)
-    except (AttributeError, ValueError):
-        pass
-    _parity_hint()
-    # Contract: --selftest aliases the selftest verb (D169).
-    _argv = ["selftest" if a == "--selftest" else a for a in (argv if argv is not None else sys.argv[1:])]
-    args = _parse_args_redacted(build_parser(), _argv)
+def _run_args(args):
     log = Logger(getattr(args, "log", None))
     if args.cmd == "version":
         print(f"webtap {VERSION}")
@@ -3468,6 +3461,57 @@ def main(argv=None):
         print(f"ERROR: {redact_text(str(exc))}", file=sys.stderr)
         log.write(f"error: {exc}")
         return 2
+
+
+def serve_response(rc, out_text, err_text):
+    return json.dumps({"exit": rc, "stdout": redact_text(out_text or ""),
+                       "stderr": redact_text(err_text or "")}, ensure_ascii=False)
+
+
+def serve_loop(stdin, stdout, parser):
+    """Persistent JSON-lines loop with fresh-invocation isolation (D240/D249)."""
+    for raw in stdin:
+        line = raw.strip()
+        if not line:
+            continue
+        out_buf, err_buf = io.StringIO(), io.StringIO()
+        rc = 2
+        try:
+            req = json.loads(line)
+            argv = req.get("argv") if isinstance(req, dict) else None
+            if not isinstance(argv, list) or not argv \
+                    or not all(isinstance(a, str) for a in argv):
+                raise ValueError('request must be {"argv": ["cmd", ...]}')
+            try:
+                with contextlib.redirect_stderr(err_buf):
+                    args = parser.parse_args(argv)
+            except SystemExit:
+                rc = 2
+                stdout.write(serve_response(rc, "", err_buf.getvalue()) + "\n")
+                stdout.flush()
+                continue
+            with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                rc = _run_args(args)
+        except (json.JSONDecodeError, ValueError) as exc:
+            rc = 2
+            err_buf.write(str(exc))
+        stdout.write(serve_response(rc, out_buf.getvalue(), err_buf.getvalue()) + "\n")
+        stdout.flush()
+    return 0
+
+
+def main(argv=None):
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
+    _parity_hint()
+    # Contract: --selftest aliases the selftest verb (D169).
+    _argv = ["selftest" if a == "--selftest" else a for a in (argv if argv is not None else sys.argv[1:])]
+    args = _parse_args_redacted(build_parser(), _argv)
+    if args.cmd == "serve":
+        return serve_loop(sys.stdin, sys.stdout, build_parser())
+    return _run_args(args)
 
 
 def _viewport_type(value):
@@ -3755,6 +3799,8 @@ def build_parser():
     )
     fl.add_argument("file", help="JSON file with a list of steps")
 
+    new_sub("serve", help="persistent JSON-lines command loop (reuses one process)")
+
     new_sub("screen", help="viewport size, dpr, and browser (set size with "
                            "--viewport 390x844 or .webtap.json viewport)")
     new_sub("doctor", help="diagnose python, playwright, and browser binaries")
@@ -3805,6 +3851,7 @@ def selftest():
         (["http", "http://x/api", "--method", "POST", "--data", "a=1",
           "--expect-status", "419"], "http"),
         (["flow", "x.json"], "flow"),
+        (["serve"], "serve"),
         (["screen"], "screen"),
         (["version"], "version"),
     ]
@@ -4995,6 +5042,18 @@ def selftest():
             _sess2.prime()
         check("no page loaded" in _perr.getvalue() and "flow" in _perr.getvalue(),
               "prime warns with no last URL (stateless-per-command hint)")
+    # Contract: persistent serve loop isolates requests and keeps JSON stdout (D249).
+    _srv_in = io.StringIO('{"argv": ["version"]}\nnot-json\n{"argv": ["version"]}\n')
+    _srv_out = io.StringIO()
+    check(serve_loop(_srv_in, _srv_out, build_parser()) == 0, "serve EOF exits 0")
+    _srv_lines = [json.loads(x) for x in _srv_out.getvalue().splitlines() if x.strip()]
+    check(len(_srv_lines) == 3 and _srv_lines[0]["exit"] == 0
+          and "webtap" in _srv_lines[0]["stdout"]
+          and _srv_lines[1]["exit"] == 2 and _srv_lines[1]["stderr"]
+          and _srv_lines[2]["exit"] == 0,
+          "serve loop handles version, bad JSON, bad-JSON keep-alive")
+    check(_srv_lines[0] == _srv_lines[2],
+          "serve repeated requests isolated")
     print(f"selftest ok ({checks} checks)")
 
 

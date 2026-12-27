@@ -1,7 +1,7 @@
 # The Artifact Method
 ## A Working Reference for Spec-Driven, Human-Orchestrated AI Software Development
 
-**Version:** 0.11.0
+**Version:** 0.12.0
 **Date:** 2026-12-27
 **Practice:** used on jjjardev's projects; separate-project public case studies
 (Monofile, `docs/case-study-monofile.md`; CubbiFile,
@@ -154,18 +154,37 @@ OPEN items (or recorded waivers).
 
 One pipeline, four lanes (`references/lanes.md`): greenfield,
 brownfield-fix, brownfield-extension, legacy single-file. A fix with new
-behavior reclassifies as an extension. Purely presentational changes use the
-visual-token amendment path: a token table with WCAG 2.1 AA contrast pairs
-(4.5:1 normal text, 3:1 large text or UI), compact failure-capable ACs bound
-to the tokens, the same verifier, abstract, and cold review; behavior and data
-rules do not reopen.
+behavior reclassifies as an extension. Default risk tier is **Standard**;
+**Full** applies to greenfield, auth/crypto/secrets, migrations/data loss,
+native ABI, untrusted parsers/media/corpus, new platforms, security-axis
+triggers, or uncertain visual-token classification, with a recorded promotion
+reason in `AGENTS.md`/`HANDOFF.md`. Standard uses compressed entry, two
+correctness audit lenses, design lenses only when UI changed, affected corpus
+during fixes with full corpus at Stage 7 or a named pre-release gate with
+receipt, and mechanical hygiene plus one targeted final lens; Full uses the
+full interview, two correctness plus two security attacker/auditor lenses when
+triggered, two design lenses on any UI surface, up to three review rounds,
+full corpus at Stage 7, and 5-lens spotlessness. Evidence shape is identical;
+only depth changes. Purely presentational changes auto-classify as
+visual-token when their diff touches only presentation tokens/metrics (color,
+spacing, typography, radii, contrast) with no behavior, data, or test-logic
+lines; record classification and promotion reasons in `AGENTS.md`/`HANDOFF.md`.
+The visual-token contract is a token table with WCAG 2.1 AA contrast pairs
+(4.5:1 normal text, 3:1 large text or UI), compact failure-capable ACs, the
+same verifier, abstract, and cold review; behavior and data rules do not
+reopen.
 
-Before every freeze the Scribe shows a chat-only non-normative abstract and
-runs a cold spec review: a fresh reviewer's first pass, then disposition
-rounds in the same session until no blocker or major remains (cap 3, Oracle
-may extend; findings file next to the spec). Long sessions carry state in
-`HANDOFF.md` (read at start, verify hash, write at gates) and follow the
-context-fitting rules.
+Before cold review, run clean machine pre-review:
+`scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac` (new/changed
+compound ACs fail against git `HEAD` or `--baseline-spec FILE`; no resolvable
+baseline fails closed; inherited identical compounds stay warnings) and
+`scripts/spec-diff.py <spec-dir>`. Before every freeze the Scribe shows a
+chat-only non-normative abstract and runs a cold spec review: default is one
+cold pass plus one verification/disposition loop; a third pass runs when a
+blocker recurs or a major remains; beyond three passes requires a recorded
+Oracle extension. Findings and dispositions live next to the spec. Long
+sessions carry state in `HANDOFF.md` (read at start, verify hash, write at
+gates) and follow the context-fitting rules.
 
 Freeze Gate mechanics: the trio is green only when
 `scripts/verify-spec-outputs.sh <spec-dir>` and `scripts/spec-diff.py
@@ -207,18 +226,21 @@ substitution as an open loop rather than calling Stage 3 complete.
 
 ### Stage 4, Audit Swarm (Correctness)
 
-2 read-only subagents in parallel (more when the task needs partitioning).
-For projects touching privacy, files, credentials, network/auth, signing, or
-supply chain, dedicate one lens to the security axis
-(`references/security-axis.md`); the §5 checklist remains the floor. Findings
-pass to the Builder only when an independent gate covers their failure class
-(§5 matrix + `scripts/gate-check.py`); a finding's own author is not a gate.
+Risk-scoped lens defaults: Standard runs two correctness lenses; Full runs two
+correctness lenses plus two security-axis attacker/auditor lenses when a
+security trigger applies (`references/security-axis.md`; triggers promote
+Standard to Full with a recorded reason). The §5 checklist remains the floor
+for every project. Findings pass to the Builder only when an independent gate
+covers their failure class (§5 matrix + `scripts/gate-check.py`); a finding's
+own author is not a gate.
 
 ### Stage 5, Design Swarm (Aesthetics)
 
 Same topology, different axis. Runs only after correctness is settled.
-Behavior-changing design findings get a lightweight correctness re-check
-(analyze + tests + one Stage 7 flow); purely presentational changes do not.
+Standard runs two deconflicted design lenses only when UI changed; Full runs
+two design lenses on any UI surface. Behavior-changing design findings get a
+lightweight correctness re-check (analyze + tests + one Stage 7 flow); purely
+presentational changes do not.
 
 ### Stage 6, Solo Package (Release Candidate)
 
@@ -423,6 +445,14 @@ metered` is a first-class honest value. Record the project total in requests
 and tokens. No counterfactual (no-method baseline) exists; these are API
 marginal costs excluding human time, hardware, and infrastructure.
 
+For per-gate timing, wrap gate commands with the stdlib helper:
+`python3 scripts/tam-time.py evidence/gate-times.log --gate-id <id> -- <cmd...>`.
+It creates parent directories, validates the gate id (`[A-Za-z0-9._:/-]+`),
+appends one JSON line `{gate, elapsed_s, exit}` without command arguments,
+streams child output, and propagates the exit code; missing `--`, empty
+command, unknown flags, or invalid id exit 2 without writing. Rejected CLI
+calls are exercised by its selftest.
+
 ## 12. The Reusable Kit (copy to every new project)
 
 1. The spec template plus the Scribe elicitation loop
@@ -484,9 +514,9 @@ header).
 
 **Self-hosted case study (TAM on TAM).** The skill is developed with its own
 method:
-- Releases: `v0.6.0` through `v0.11.0` (GitHub releases with the skill zip and a
+- Releases: `v0.6.0` through `v0.12.0` (GitHub releases with the skill zip and a
   test-evidence zip). Per-version history: `CHANGELOG.md`.
-- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.11.0` (no `v0.5.0` tag; skill v0.5.0
+- Tags: `v0.1.0`–`v0.4.1` and `v0.6.0`–`v0.12.0` (no `v0.5.0` tag; skill v0.5.0
   shipped in commit `3eaf739`).
 - Tools: `uitap.py`, `webtap.py`, `gate-check.py`, `spec-diff.py`,
   `ac-runner.py`, `scope-check.py`, `verify-spec-outputs.sh`; run each

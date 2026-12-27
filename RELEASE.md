@@ -59,6 +59,7 @@ python3 tests/prompt_sync_check.py
 python3 tests/parity_corpus.py
 python3 scripts/ac-runner.py selftest
 python3 scripts/scope-check.py selftest
+python3 scripts/tam-time.py selftest
 python3 tests/uitap_smoke.py             # fake-adb fixture, no device needed
 python3 tests/webtap_smoke.py            # needs Playwright + Chromium
 python3 tests/worked_reference_smoke.py  # needs Playwright + Chromium

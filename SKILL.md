@@ -6,7 +6,7 @@ license: MIT
 metadata:
   audience: artifact-authors
   workflow: spec-driven
-  version: 0.11.0
+  version: 0.12.0
   author: jjjardev
 ---
 
@@ -60,8 +60,13 @@ work** - before Round 1, drafting, review, and freeze. Do not run the
 interview from memory. It covers modes, the loop, drafting, the review loop,
 and the Freeze Gate; outputs are `spec/spec.md`, `spec/decisions.md`, and
 `spec/open-questions.md`, using `references/question-taxonomy.md`,
-`references/expert-defaults.md`, and `references/spec-template.md`. Chat
-edition with no install: `assets/stage-0-1-chat.prompt.md`.
+`references/expert-defaults.md`, and `references/spec-template.md`. Before
+cold review, run `scripts/verify-spec-outputs.sh <spec-dir> --strict-new-ac`
+and `scripts/spec-diff.py <spec-dir>`; compound ACs new or changed against the
+git `HEAD` baseline fail pre-review (no baseline fails closed). Default cold
+loop: one cold pass plus one verification loop; a third pass only on blocker
+recurrence or a remaining major; beyond three needs a recorded Oracle
+extension. Chat edition with no install: `assets/stage-0-1-chat.prompt.md`.
 
 ## Laws
 
@@ -98,13 +103,14 @@ Agents never invent one (`The_Artifact_Method.md`).
 - Audit swarm: "scan the codebase for anomalies/bugs/needed adjustments; use 2
   read-only subagents". Partition axes explicitly (~10 lines), deconflict
   overlapping lenses, and demand gate-check-ready findings verbatim
-  (`id | class | author | gate | evidence | decision`). For privacy, files,
-  credentials, network/auth, signing, or supply chain, dedicate one lens to
-  the security axis (`references/security-axis.md`). If the owner waives the
+  (`id | class | author | gate | evidence | decision`). Standard uses two
+  correctness lenses; Full adds two security-axis attacker/auditor lenses when
+  security triggers (`references/security-axis.md`). If the owner waives the
   swarm, record the waiver and name substitute independent gates.
 - Design swarm: "review the design/UI/UX for where it can be better overall;
-  use subagents" (same schema/deconfliction; flag narration, commented-out
-  code, changelog-in-comments, keep why/invariants/traps).
+  use subagents" (two deconflicted lenses only when UI changed in Standard;
+  Full runs two design lenses on any UI surface; same schema/deconfliction;
+  flag narration, commented-out code, changelog-in-comments).
 - Target test: "start testing the app" (load `references/target-bridge.md`)
 - Fix: "diagnose and fix it" (with the observed symptom)
 - Release: "bump to <version>, create a release with description notes, attach
@@ -119,9 +125,15 @@ Greenfield, brownfield-fix, brownfield-extension, and legacy single-file. A
 lane scales ceremony and sets the contract; it never changes stages or laws.
 **MUST READ `references/lanes.md` before classifying a project.** Record the
 lane in AGENTS.md, the handoff, and any partition table; a fix that grows new
-behavior stops, reclassifies, and amends first. Visual-token changes use the
-compact visual-token amendment path in `references/lanes.md` (same verifier
-and cold review). Starting: run Stages 0/1, review `NOTE:` lines, freeze, copy
+behavior stops, reclassifies, and amends first. Standard risk tier is the
+default; Full applies to greenfield, auth/crypto/secrets, migrations/data
+loss, native ABI, untrusted parsers/media/corpus, new platforms, or security
+triggers, and promotion is recorded with a reason in AGENTS.md/HANDOFF.md.
+Visual-token diffs auto-classify when they touch only presentation tokens or
+metrics (color, spacing, typography, radii, contrast) with no behavior, data,
+or test-logic lines; record the classification in AGENTS.md/HANDOFF.md and
+promote uncertain diffs to Full. Starting: run Stages 0/1, review `NOTE:`
+lines, freeze, copy
 `assets/AGENTS.template.md` to `AGENTS.md`, and fill placeholders (`<PROJECT>`,
 `<SPEC_FILE>`, `<ANALYZE_CMD>`, `<TEST_CMD>`, `<BUILD_CMD>`, `<OTHER_CMDS>`,
 `<UITAP_CMD>` / `<WEBTAP_CMD>`; `<SKILL_DIR>` = installed skill folder). Issue
@@ -150,7 +162,9 @@ before fan-out; the harness owns shared surfaces and serial integration.
 - Record open loops honestly (untested, unmet, unsecured). Metering writes one
   build-time log entry per phase `{phase, wall_clock_s, tokens, requests}` when
   the host exposes usage; otherwise `not metered` is the first-class honest
-  value - never estimate.
+  value - never estimate. Capture per-gate time with
+  `python3 scripts/tam-time.py evidence/gate-times.log --gate-id ID -- CMD...`
+  (JSON `{gate, elapsed_s, exit}`, no command arguments, exit propagated).
 - Stage 6 includes a hosted-runner CI smoke before public release, catching
   runner drift (deprecated runner setup actions) and generated ignore files
   hiding build wrappers such as `gradlew`/`gradle-wrapper.jar`.
@@ -180,8 +194,11 @@ before fan-out; the harness owns shared surfaces and serial integration.
 **MUST READ `references/target-bridge.md` before Stage 6b/7 work** - MCP
 wiring, either driver, host hygiene, and parity traps. Drivers: single file,
 argparse, exit codes 0/1/2, target-free `selftest`; `scripts/uitap.py`
-(Android; has a `shell` verb/step for adb staging) and `scripts/webtap.py`
-(web, Playwright). Read `<driver> --help` for verbs and flags.
+(Android; `shell` verb/step for adb staging) and `scripts/webtap.py` (web,
+Playwright). Both expose `serve`, a persistent JSON-lines loop with
+per-request isolation, JSON-only stdout, bad-JSON keep-alive, and EOF
+shutdown; `ac-runner.py run` reuses one serve process per run with one-shot
+fallback. Read `<driver> --help` for verbs and flags.
 
 ## Bundled references (load on demand)
 

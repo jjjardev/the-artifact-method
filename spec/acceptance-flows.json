@@ -270,7 +270,7 @@
     {
       "ac": "AC-54",
       "kind": "manual",
-      "reason": "process: verify-spec-outputs selftest confirms compound warning exits 0 PASS"
+      "reason": "process: non-strict compound-AC warning stays non-fatal with exit 0 PASS"
     },
     {
       "ac": "AC-55",
@@ -560,7 +560,7 @@
     {
       "ac": "AC-112",
       "kind": "manual",
-      "reason": "process: prompt_sync_check pins all live 0.11.0 stamps"
+      "reason": "process: historical 0.11.0 live stamp rule satisfied; current rule AC-159"
     },
     {
       "ac": "AC-113",
@@ -656,6 +656,416 @@
       "ac": "AC-131",
       "kind": "manual",
       "reason": "process: spec/review-findings.md records pass-4 verification closure with no blocker or major"
+    },
+    {
+      "ac": "AC-132",
+      "kind": "manual",
+      "reason": "process: references/lanes.md documents Standard/Full risk tiers"
+    },
+    {
+      "ac": "AC-133",
+      "kind": "manual",
+      "reason": "process: references/lanes.md lists Full-tier promotion triggers"
+    },
+    {
+      "ac": "AC-134",
+      "kind": "manual",
+      "reason": "process: references/lanes.md states tiers keep the same evidence shape"
+    },
+    {
+      "ac": "AC-135",
+      "kind": "manual",
+      "reason": "process: lanes.md defines visual-token auto-classification criteria"
+    },
+    {
+      "ac": "AC-136",
+      "kind": "manual",
+      "reason": "process: lanes.md requires visual-token classification recorded in AGENTS/HANDOFF"
+    },
+    {
+      "ac": "AC-137",
+      "kind": "manual",
+      "reason": "process: scribe-protocol sets default one cold pass plus one verification loop"
+    },
+    {
+      "ac": "AC-138",
+      "kind": "manual",
+      "reason": "process: scribe-protocol allows third pass on blocker recurrence or remaining major"
+    },
+    {
+      "ac": "AC-139",
+      "kind": "manual",
+      "reason": "process: scribe-protocol requires clean machine pre-review before cold pass"
+    },
+    {
+      "ac": "AC-140",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs help and parser expose --strict-new-ac"
+    },
+    {
+      "ac": "AC-141",
+      "kind": "manual",
+      "reason": "process: strict-new-ac fails new or changed compound AC against baseline file"
+    },
+    {
+      "ac": "AC-142",
+      "kind": "manual",
+      "reason": "process: strict-new-ac selftest covers git HEAD baseline default behavior"
+    },
+    {
+      "ac": "AC-143",
+      "kind": "manual",
+      "reason": "process: strict-new-ac selftest grandfathers inherited compound AC with warning"
+    },
+    {
+      "ac": "AC-144",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers strict baseline pass"
+    },
+    {
+      "ac": "AC-145",
+      "kind": "manual",
+      "reason": "process: uitap --help lists serve verb"
+    },
+    {
+      "ac": "AC-146",
+      "kind": "manual",
+      "reason": "process: webtap --help lists serve verb"
+    },
+    {
+      "ac": "AC-147",
+      "kind": "manual",
+      "reason": "process: both drivers serve loop responds JSON line with exit, stdout, stderr"
+    },
+    {
+      "ac": "AC-148",
+      "kind": "manual",
+      "reason": "process: both driver selftests cover serve version response"
+    },
+    {
+      "ac": "AC-149",
+      "kind": "manual",
+      "reason": "process: ac-runner PersistentDriver reuses one serve process per run"
+    },
+    {
+      "ac": "AC-150",
+      "kind": "manual",
+      "reason": "process: ac-runner falls back to one-shot subprocess on serve failure"
+    },
+    {
+      "ac": "AC-151",
+      "kind": "manual",
+      "reason": "process: ac-runner selftest fake driver serves JSON lines and passes"
+    },
+    {
+      "ac": "AC-152",
+      "kind": "manual",
+      "reason": "process: references/target-bridge.md documents serve protocol for both drivers"
+    },
+    {
+      "ac": "AC-153",
+      "kind": "manual",
+      "reason": "process: Method section 11 documents tam-time log schema without command arguments"
+    },
+    {
+      "ac": "AC-154",
+      "kind": "manual",
+      "reason": "process: SKILL gates rules document tam-time.py timing capture"
+    },
+    {
+      "ac": "AC-155",
+      "kind": "manual",
+      "reason": "process: SKILL briefs scope Standard audit to two correctness lenses"
+    },
+    {
+      "ac": "AC-156",
+      "kind": "manual",
+      "reason": "process: SKILL briefs run design lenses only when UI changed"
+    },
+    {
+      "ac": "AC-157",
+      "kind": "manual",
+      "reason": "process: Method Stages 4/5 state risk-scoped swarm defaults"
+    },
+    {
+      "ac": "AC-158",
+      "kind": "manual",
+      "reason": "process: CHANGELOG carries 0.12.0 speed entry"
+    },
+    {
+      "ac": "AC-159",
+      "kind": "manual",
+      "reason": "process: every live stamp reads 0.12.0 after bump"
+    },
+    {
+      "ac": "AC-160",
+      "kind": "manual",
+      "reason": "process: spec/review-findings.md records revision-20 cold review dispositions"
+    },
+    {
+      "ac": "AC-161",
+      "kind": "manual",
+      "reason": "process: spec.md status FROZEN revision 20 with 0 OPEN"
+    },
+    {
+      "ac": "AC-162",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs.sh and spec-diff.py PASS on spec/"
+    },
+    {
+      "ac": "AC-163",
+      "kind": "manual",
+      "reason": "process: HANDOFF.md records v0.11.0 baseline pin with receipt path"
+    },
+    {
+      "ac": "AC-164",
+      "kind": "manual",
+      "reason": "process: scribe-protocol requires recorded Oracle extension beyond three review passes"
+    },
+    {
+      "ac": "AC-165",
+      "kind": "manual",
+      "reason": "process: tam-time selftest covers log line schema"
+    },
+    {
+      "ac": "AC-166",
+      "kind": "manual",
+      "reason": "process: ac-runner selftest covers serve failure fallback to one-shot same flow"
+    },
+    {
+      "ac": "AC-167",
+      "kind": "manual",
+      "reason": "process: serve per-request isolation like fresh invocation with separate evidence"
+    },
+    {
+      "ac": "AC-168",
+      "kind": "manual",
+      "reason": "process: serve stdout carries only JSON response lines"
+    },
+    {
+      "ac": "AC-169",
+      "kind": "manual",
+      "reason": "process: serve bad JSON returns exit 2"
+    },
+    {
+      "ac": "AC-170",
+      "kind": "manual",
+      "reason": "process: security-axis.md states security triggers promote Standard to Full"
+    },
+    {
+      "ac": "AC-171",
+      "kind": "manual",
+      "reason": "process: lanes.md contains Standard/Full gate matrix"
+    },
+    {
+      "ac": "AC-172",
+      "kind": "manual",
+      "reason": "process: Standard audit uses two correctness lenses"
+    },
+    {
+      "ac": "AC-173",
+      "kind": "manual",
+      "reason": "process: Full audit uses two correctness lenses"
+    },
+    {
+      "ac": "AC-174",
+      "kind": "manual",
+      "reason": "process: Method Stages 4/5 describe Standard/Full lens sets"
+    },
+    {
+      "ac": "AC-175",
+      "kind": "manual",
+      "reason": "process: target-bridge.md defines serve per-request isolation"
+    },
+    {
+      "ac": "AC-176",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs help documents --strict-new-ac"
+    },
+    {
+      "ac": "AC-177",
+      "kind": "manual",
+      "reason": "process: scribe-protocol names verify-spec-outputs --strict-new-ac pre-review command"
+    },
+    {
+      "ac": "AC-178",
+      "kind": "manual",
+      "reason": "process: spec.md records speed concern-area table with 8 applicable and 2 N/A reasons"
+    },
+    {
+      "ac": "AC-179",
+      "kind": "manual",
+      "reason": "process: tam-time logs gate id, elapsed seconds, exit code"
+    },
+    {
+      "ac": "AC-180",
+      "kind": "manual",
+      "reason": "process: README command inventory lists scripts/tam-time.py"
+    },
+    {
+      "ac": "AC-181",
+      "kind": "manual",
+      "reason": "process: tam-time propagates child exit code"
+    },
+    {
+      "ac": "AC-182",
+      "kind": "manual",
+      "reason": "process: lanes.md requires uncertain visual-token promotion reasons recorded"
+    },
+    {
+      "ac": "AC-183",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers changed compound AC failure"
+    },
+    {
+      "ac": "AC-184",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers new compound AC failure"
+    },
+    {
+      "ac": "AC-185",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers missing-baseline failure"
+    },
+    {
+      "ac": "AC-186",
+      "kind": "manual",
+      "reason": "process: both driver selftests cover serve bad JSON response"
+    },
+    {
+      "ac": "AC-187",
+      "kind": "manual",
+      "reason": "process: both driver selftests cover serve repeated requests"
+    },
+    {
+      "ac": "AC-188",
+      "kind": "manual",
+      "reason": "process: both driver selftests cover serve EOF clean exit"
+    },
+    {
+      "ac": "AC-189",
+      "kind": "manual",
+      "reason": "process: both driver selftests cover serve per-request isolation"
+    },
+    {
+      "ac": "AC-190",
+      "kind": "manual",
+      "reason": "process: tam-time selftest covers directory creation"
+    },
+    {
+      "ac": "AC-191",
+      "kind": "manual",
+      "reason": "process: tam-time selftest covers argument redaction"
+    },
+    {
+      "ac": "AC-192",
+      "kind": "manual",
+      "reason": "process: tam-time selftest covers CLI parsing rejections"
+    },
+    {
+      "ac": "AC-193",
+      "kind": "manual",
+      "reason": "process: serve diagnostics appear in stderr field"
+    },
+    {
+      "ac": "AC-194",
+      "kind": "manual",
+      "reason": "process: serve loop stays alive after bad JSON"
+    },
+    {
+      "ac": "AC-195",
+      "kind": "manual",
+      "reason": "process: security-axis.md states Full uses attacker/auditor lenses"
+    },
+    {
+      "ac": "AC-196",
+      "kind": "manual",
+      "reason": "process: Standard design lenses run only when UI changed"
+    },
+    {
+      "ac": "AC-197",
+      "kind": "manual",
+      "reason": "process: Full audit adds two security attacker/auditor lenses when triggered"
+    },
+    {
+      "ac": "AC-198",
+      "kind": "manual",
+      "reason": "process: target-bridge.md defines serve JSON-only stdout"
+    },
+    {
+      "ac": "AC-199",
+      "kind": "manual",
+      "reason": "process: target-bridge.md defines serve bad-JSON keep-alive"
+    },
+    {
+      "ac": "AC-200",
+      "kind": "manual",
+      "reason": "process: target-bridge.md defines serve EOF shutdown"
+    },
+    {
+      "ac": "AC-201",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs help documents baseline resolution"
+    },
+    {
+      "ac": "AC-202",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs help documents fail-closed missing baseline"
+    },
+    {
+      "ac": "AC-203",
+      "kind": "manual",
+      "reason": "process: scribe-protocol names spec-diff pre-review command"
+    },
+    {
+      "ac": "AC-204",
+      "kind": "manual",
+      "reason": "process: scribe-protocol states fail-closed baseline behavior"
+    },
+    {
+      "ac": "AC-205",
+      "kind": "manual",
+      "reason": "process: tam-time log omits command arguments"
+    },
+    {
+      "ac": "AC-206",
+      "kind": "manual",
+      "reason": "process: tam-time propagates child stdout"
+    },
+    {
+      "ac": "AC-207",
+      "kind": "manual",
+      "reason": "process: tam-time propagates child stderr"
+    },
+    {
+      "ac": "AC-208",
+      "kind": "manual",
+      "reason": "process: strict-new-ac treats whitespace-collapsed inherited AC as unchanged"
+    },
+    {
+      "ac": "AC-209",
+      "kind": "manual",
+      "reason": "process: strict-new-ac resolves custom spec-dir baseline from repo root"
+    },
+    {
+      "ac": "AC-210",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers inherited-compound warning"
+    },
+    {
+      "ac": "AC-211",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers custom spec-dir baseline"
+    },
+    {
+      "ac": "AC-212",
+      "kind": "manual",
+      "reason": "process: tam-time rejects invalid gate id or missing -- with exit 2"
+    },
+    {
+      "ac": "AC-213",
+      "kind": "manual",
+      "reason": "process: Full design lenses run on any UI surface"
     }
   ]
 }

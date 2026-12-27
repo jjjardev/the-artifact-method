@@ -194,6 +194,12 @@ check("Host and device hygiene" in read("references/target-bridge.md")
       "Stage 6b host/device hygiene checklist present")
 check("not metered" in skill and "not metered" in method,
       "not metered stays a first-class metering value in SKILL and Method")
+check("--strict-new-ac" in scribe and "Standard" in read("references/lanes.md")
+      and "Full" in read("references/lanes.md"),
+      "speed-tier mechanics documented in protocol and lanes")
+check("serve" in read("references/target-bridge.md")
+      and "tam-time.py" in method,
+      "serve protocol and timing wrapper documented")
 check("phase, wall_clock_s, tokens, requests" in method
       and "phase, wall_clock_s, tokens, requests" in skill,
       "metering record shape documented in SKILL and Method")
@@ -272,6 +278,7 @@ for _verb, _script in (("selftest", "scripts/uitap.py"),
                        ("selftest", "scripts/gate-check.py"),
                        ("selftest", "scripts/spec-diff.py"),
                        ("selftest", "scripts/scope-check.py"),
+                       ("gate-id", "scripts/tam-time.py"),
                        ("Version", "maintainer/bump-version.py"),
                        ("release", "maintainer/make_release.py")):
     _help = subprocess.run([sys.executable, _script, "--help"],

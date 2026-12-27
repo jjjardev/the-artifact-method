@@ -4,18 +4,25 @@ set -euo pipefail
 # Verify TAM Stage 0/1 outputs (see references/scribe-protocol.md for the
 # authoring rules this checks structurally).
 # Usage: scripts/verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]
+#        [--strict-new-ac [--baseline-spec FILE]]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.
 #   --emit-manifest writes the parsed trio (tam-spec/1, see
 #   references/spec-schema.json) as JSON for downstream tooling.
+#   --strict-new-ac fails compound ACs that are new or changed relative to
+#   the git HEAD baseline (or --baseline-spec FILE); inherited historical
+#   compound ACs stay warnings.
 
 case "${1:-}" in
   -h|--help)
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
-    echo "usage: verify-spec-outputs.sh [spec-dir]"
+    echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE] [--strict-new-ac] [--baseline-spec FILE]"
     echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
     echo "against the Stage 0/1 output structure (see references/scribe-protocol.md)."
     echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL, 2 = usage error."
     echo "Optional --emit-manifest FILE writes the parsed trio as tam-spec/1 JSON."
+    echo "--strict-new-ac fails compound ACs that are new/changed vs git HEAD or --baseline-spec."
+    echo "Baseline resolution: --baseline-spec FILE, else git HEAD show of <spec-dir>/spec.md."
+    echo "Fail-closed: no resolvable baseline treats all compound ACs as new and exits 1."
     echo "'selftest' as spec-dir runs structural regression cases in a temp dir."
     exit 0
     ;;
@@ -228,36 +235,96 @@ with tempfile.TemporaryDirectory() as td:
     _fok = _fok1 and _fok2 and _fok3 and _fok4
     print(f"{'ok' if _fok else 'FAIL'}: flow label freeze check (match, retired, external, regex)")
     fails += 0 if _fok else 1
-print(f"verify selftest: {len(CASES) + 5 - fails}/{len(CASES) + 5} cases pass")
+    # Contract: --strict-new-ac covers baseline, inherited warning, whitespace,
+    # changed/new AC, missing baseline, and custom git spec-dir resolution (D248/D253).
+    _sdir = Path(td) / "strict-ac-check"
+    _sdir.mkdir()
+    _sdec, _sspec, _soq = trio(DEC1, normative="- AC-1. Works offline and stays fast. (D1)\n")
+
+    def _write_trio(_dir, _spec):
+        for _nm, _tx in (("decisions.md", _sdec), ("spec.md", _spec),
+                         ("open-questions.md", _soq)):
+            (_dir / _nm).write_text(_tx, encoding="utf-8")
+
+    def _run_strict(_dir, extra=()):
+        return subprocess.run(
+            ["bash", script, str(_dir), "--strict-new-ac", *extra],
+            capture_output=True, text=True)
+
+    _write_trio(_sdir, _sspec)
+    _bbase = Path(td) / "baseline-spec.md"
+    _bbase.write_text(_sspec, encoding="utf-8")
+    _sp1 = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
+    _sok1 = _sp1.returncode == 0 and "WARN" in _sp1.stdout and "compound" in _sp1.stdout
+    _write_trio(_sdir, _sspec.replace("Works offline and stays fast.",
+                                      "Works   offline and\tstays fast."))
+    _spws = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
+    _sok2 = _spws.returncode == 0 and "WARN" in _spws.stdout
+    _write_trio(_sdir, _sspec.replace("stays fast.", "stays faster."))
+    _spchg = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
+    _sok3 = _spchg.returncode == 1 and "new/changed" in _spchg.stdout
+    _write_trio(_sdir, _sspec.replace(
+        "## 4. Error-Handling Matrix",
+        "- AC-2. Offline launch and save succeed. (D1)\n\n## 4. Error-Handling Matrix"))
+    _spnew = _run_strict(_sdir, ("--baseline-spec", str(_bbase)))
+    _sok4 = _spnew.returncode == 1 and "new/changed" in _spnew.stdout
+    _write_trio(_sdir, _sspec)
+    _spmiss = _run_strict(_sdir)
+    _sok5 = _spmiss.returncode == 1 and "new/changed" in _spmiss.stdout
+    _grepo = Path(td) / "gitrepo"
+    _gdir = _grepo / "custom-spec"
+    _gdir.mkdir(parents=True)
+    _write_trio(_gdir, _sspec)
+    for _cmd in (["git", "init", "-q", str(_grepo)],
+                 ["git", "-C", str(_grepo), "add", "-A"],
+                 ["git", "-C", str(_grepo), "-c", "user.email=t@t",
+                  "-c", "user.name=t", "commit", "-q", "-m", "init"]):
+        subprocess.run(_cmd, capture_output=True, text=True)
+    _sgit1 = subprocess.run(
+        ["bash", os.path.abspath(script), str(_gdir), "--strict-new-ac"],
+        capture_output=True, text=True)
+    _sok6 = _sgit1.returncode == 0 and "WARN" in _sgit1.stdout
+    _write_trio(_gdir, _sspec.replace("stays fast.", "stays faster."))
+    _sgit2 = subprocess.run(
+        ["bash", os.path.abspath(script), str(_gdir), "--strict-new-ac"],
+        capture_output=True, text=True)
+    _sok7 = _sgit2.returncode == 1 and "new/changed" in _sgit2.stdout
+    _sok = all((_sok1, _sok2, _sok3, _sok4, _sok5, _sok6, _sok7))
+    print(f"{'ok' if _sok else 'FAIL'}: strict-new-ac baseline/warning/whitespace/new/missing/custom-dir")
+    fails += 0 if _sok else 1
+print(f"verify selftest: {len(CASES) + 6 - fails}/{len(CASES) + 6} cases pass")
 sys.exit(1 if fails else 0)
 PY
     ;;
-  --emit-manifest)
-    ;;  # parsed below (with or without a spec dir)
-  -*)
-    echo "usage: verify-spec-outputs.sh [spec-dir]" >&2
-    exit 2
-    ;;
 esac
-if [ "$#" -eq 1 ] && [ "$1" = "--emit-manifest" ]; then
-  echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]" >&2; exit 2
-elif [ "$#" -eq 3 ] && [ "$2" = "--emit-manifest" ]; then
-  dir="$1"; emit_file="$3"
-elif [ "$#" -eq 2 ] && [ "$1" = "--emit-manifest" ]; then
-  dir="spec"; emit_file="$2"
-elif [ "$#" -le 1 ]; then
-  dir="${1:-spec}"; emit_file=""
-else
-  echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]" >&2; exit 2
-fi
+dir="spec"; emit_file=""; strict_new="0"; baseline_spec=""; seen_dir=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --emit-manifest)
+      [ "$#" -ge 2 ] || { echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]" >&2; exit 2; }
+      emit_file="$2"; shift 2 ;;
+    --strict-new-ac)
+      strict_new="1"; shift ;;
+    --baseline-spec)
+      [ "$#" -ge 2 ] || { echo "usage: verify-spec-outputs.sh [spec-dir] [--baseline-spec FILE]" >&2; exit 2; }
+      baseline_spec="$2"; shift 2 ;;
+    -*)
+      echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE] [--strict-new-ac] [--baseline-spec FILE]" >&2; exit 2 ;;
+    *)
+      [ "$seen_dir" -eq 0 ] || { echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE] [--strict-new-ac] [--baseline-spec FILE]" >&2; exit 2; }
+      dir="$1"; seen_dir=1; shift ;;
+  esac
+done
 script_dir="$(cd "$(dirname "$0")" && pwd -P)"
 
 # TAM_SPEC_SCHEMA is a test seam (selftest points it at a deliberately
 # unsatisfiable schema to prove enforcement); production uses the bundled one.
 schema="${TAM_SPEC_SCHEMA:-$script_dir/../references/spec-schema.json}"
-python3 - "$dir" "$emit_file" "$schema" <<'PY'
+python3 - "$dir" "$emit_file" "$schema" "$strict_new" "$baseline_spec" <<'PY'
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -324,6 +391,44 @@ def unfenced_lines(text):
 def unfenced(text):
     """Text with fenced code blocks removed: examples are not structure."""
     return "\n".join(ln for _, ln in unfenced_lines(text))
+
+
+def _ac_map(text):
+    out = {}
+    for _i, _ln in unfenced_lines(text):
+        _m = re.match(r"^\s*(?:- )?(AC-\d+)\.\s*(.*)$", _ln)
+        if _m:
+            out[_m.group(1)] = " ".join(_m.group(2).split())
+    return out
+
+
+strict_new = len(sys.argv) > 4 and sys.argv[4] == "1"
+baseline_spec = sys.argv[5] if len(sys.argv) > 5 else ""
+baseline_ac = {}
+if strict_new:
+    _btext = None
+    if baseline_spec:
+        try:
+            _btext = Path(baseline_spec).read_text(encoding="utf-8-sig")
+        except OSError:
+            _btext = None
+    else:
+        try:
+            _top = subprocess.run(
+                ["git", "-C", str(d.resolve()), "rev-parse", "--show-toplevel"],
+                capture_output=True, text=True)
+            if _top.returncode == 0:
+                _root = Path(_top.stdout.strip())
+                _rel = os.path.relpath(spec_p.resolve(), _root).replace("\\", "/")
+                _show = subprocess.run(
+                    ["git", "-C", str(_root), "show", f"HEAD:{_rel}"],
+                    capture_output=True, text=True)
+                if _show.returncode == 0:
+                    _btext = _show.stdout
+        except OSError:
+            _btext = None
+    if _btext:
+        baseline_ac = _ac_map(_btext)
 
 
 print(f"verify-outputs: {d}")
@@ -463,6 +568,12 @@ else:
         if _hits:
             warnings.append(
                 f"2.4 {_ac['id']} looks compound ({', '.join(_hits)}); split to one checkable claim")
+            if strict_new:
+                _body = " ".join(_ac["text"].split())
+                if baseline_ac.get(_ac["id"]) != _body:
+                    errors.append(
+                        f"2.4 {_ac['id']} compound acceptance criterion is new/changed; "
+                        "split to one checkable claim before cold review")
     # Contract: flow selector labels must exist in the active spec or opt out (D223).
     _flow_dir = d / "flows"
     if _flow_dir.is_dir():

@@ -241,3 +241,59 @@ removal is a manual review criterion (AC-123); all blockers/majors fixed.
 
 P1, P2, N3: addressed. **NO NEW FINDINGS.** D38 loop closed with no blocker or
 major remaining; revision 19 freezes FROZEN with 0 OPEN (D233/D234).
+
+## 2026-12-27: v0.12.0 speed tier amendment (cold pass on revision 20, status REVIEW)
+
+Reviewer: same cold reviewer session. Scope: revision 20 draft, decisions
+D235-D252, acceptance mapping.
+
+### Pass 1 findings
+
+| id | severity | where (rev 20) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| R1 | blocker | 3.93, 3.108, AC-112, AC-159; D244 | 0.12.0 bump requirement conflicted with unamended 0.11.0 live-stamp rules | Contract unsatisfiable after bump | Mark old rule historical or supersede | addressed: D246 marks 3.93/AC-112 historical satisfied at v0.11.0; 3.108/AC-159 current |
+| R2 | blocker | 3.102 vs 3.40; D38/D238; AC-137/138 | One-plus-one loop conflicted with 3.40 three-round/major rule | Loop count contradictory | Align 3.40 and protocol; third pass on recurrence or major remains | addressed: 3.40/3.102 aligned; D247 (supersedes D238); AC-164 Oracle extension |
+| R3 | blocker | 3.106, §2, §5; D242; PT-2/NG-2 | GNU /usr/bin/time `-f`/`%C` mandated with "no new dependency" and leaks argv into evidence | Dependency contradiction; portability; secret leak risk | Use stdlib/native fallback, define schema, redact command text | addressed: D250 supersedes D242 with stdlib `scripts/tam-time.py` logging only gate/elapsed/exit |
+| R4 | major | 3.104-3.105, AC-147/148/151; D240/D241 | Serve protocol lacked isolation, stdout purity, version/bad-JSON/EOF, timeout cleanup | Persistent drivers could mix evidence, corrupt stream or hang | Define isolation, stream purity, diagnostics routing, bad JSON, EOF, cleanup | addressed: D249; 3.104/3.105/§2 updated; AC-167..169,175 |
+| R5 | major | 3.103, AC-140-144, AC-54, 3.78; D239 | Strict-new-ac conflicted with non-fatal compound warning; baseline/missing baseline/selftest underspecified | Verifier acceptance ambiguous or inconsistent | Scope non-strict, define matching/baseline/fail-closed, expand selftests | addressed: D248; 3.78/AC-54 scoped; 3.103 defines matching, missing baseline exit 1, exact pre-review commands; AC-144/176/177 |
+| R6 | major | 3.100, 3.107, AC-132-134/155-157; D236/D243 | Tiers stated only triggers/depth; no gate matrix or defined full topology | Tiers could label without changing behavior or drop gates silently | Add Standard vs Full gate matrix and testable ACs | addressed: D251; 3.100/3.107/3.110; AC-171-174 |
+| R7 | major | 3.107, AC-155-157; D243; security-axis | Two-lens audit conflicted with security-axis two attacker/auditor pair when triggered | Wrong lens counts or missing security pair | Define exact lens sets; reconcile security triggers and update security-axis | addressed: D251; Standard 2 correctness, Full 2 correctness + 2 attacker/auditor when triggered; sec triggers promote to Full; AC-170 |
+| R8 | minor | 3.101, AC-135/136; D237 | Visual-token auto-classifier had no criteria/timing/record location | Misclassification risk; untestable | Define criteria, trigger point, recorded location | addressed: D251; 3.101 criteria + AGENTS/HANDOFF record; AC-135/136 |
+| R9 | minor | §2, 3.106, AC-153/154; D242 | Timing lacked root/creation/schema/selftest/redaction | Hook could fail or leak argv | Pin paths/fields/verdict, add selftest with fallback | addressed: D250; 3.106/§2; AC-153/154/165/179/181; tam-time selftest |
+| R10 | minor | 3.105, AC-149-151; D241 | Fallback had no failure predicate/rerun rule/selftest | Could skip/duplicate receipts or leave fallback dead | Define failure detection, same-flow rerun, selftest | addressed: D249; 3.105 failure predicate, kill/rerun once, AC-166 |
+| R11 | minor | §0 lines 16/30, §2; header | §0 scope stale for v0.12 and no speed concern-area/N/A record | Preface stale; completeness unsupported | Update §0 scope/citation and add concern-area record | addressed: §0 updated + D252 (§2/3.110/AC-178) |
+
+Status: revision 20 is REVIEW pending pass 2 from the same reviewer session.
+All pass-1 findings accepted and addressed in D246-D252.
+
+### Pass 2 (same reviewer session, revision 20)
+
+Prior findings: R1-R11 all addressed. Pass 2 found 1 major, 7 minors, 0
+blockers. All accepted and addressed in revision 20 (D253):
+
+| id | severity | where (rev 20) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| S1 | major | AC-132..181; D251 | New ACs bundled multiple claims with commas/with | Single-claim discipline regressed | Split each multi-clause AC or extend lint | addressed: split into AC-182..AC-212, all new ACs warning-clean |
+| S2 | minor | AC-33/48/112, 3.94; D246 | Historical annotations still pointed to historical AC-112; 3.94 mixed historical 3.93 | Misleading chain | Point to AC-159; scope 3.94 | addressed: AC-33/48 point to AC-159; 3.94 excludes historical 3.93 |
+| S3 | minor | §5; D242/D250 | Architecture bullet omitted scripts/tam-time.py and cited superseded D242 | Stale surface map | Add tam-time.py and D250 | addressed: §5 updated with tam-time.py and D250/D251 |
+| S4 | minor | 3.103, AC-143/144; D248 | Normalization/baseline path unspecified; inherited-warning fixture missing | Strict lint ambiguity/coverage gap | Define normalization/path; add selftests | addressed: whitespace-collapsed equality, repo-relative path; D253; AC-208..211 |
+| S5 | minor | 3.100/3.101/3.107; D251 | Trigger list omitted 3.101/3.107; Standard full-corpus gate unpinned | Missed promotions; delayed corpus | Cross-reference triggers and pin corpus gate | addressed: 3.100 includes all triggers and Stage 7 or named pre-release gate receipt |
+| S6 | minor | §4 row; D238/D247 | Error row cited superseded D238, covered only blocker | Stale/narrow loop guidance | Cite D247, cover recurrence or major, extension beyond three | addressed: §4 row updated |
+| S7 | minor | 3.106, §2, AC-165/179/181; D250 | tam-time CLI grammar/gate-id rules undefined | Misparse or log unintended text | Specify grammar/gate-id validation and selftests | addressed: `LOG --gate-id ID -- CMD...`, ID pattern, rejection selftest; AC-192/212 |
+| S8 | minor | 3.104, AC-148/175 | EOF and isolation behavior required but selftest obligations omitted them | Regressions untested | Add EOF/isolation selftests | addressed: 3.104 covers EOF/isolation; AC-188/189 |
+
+Status: revision 20 is REVIEW pending pass 3 from the same reviewer session.
+
+### Pass 3 (same reviewer session, revision 20)
+
+Prior findings: S1-S8 all addressed. Pass 3 found 0 blockers, 0 majors,
+3 minors (T1-T3); all accepted and fixed immediately.
+
+| id | severity | where (rev 20) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| T1 | minor | §0 line 30; D253 | Speed increment range still D235-D252 and omitted D253 | Stale preface/range | Update to D235-D253 and cite D253 | addressed: §0 line 30 updated |
+| T2 | minor | 3.100/3.107, AC-196 | Full design-lens UI condition ambiguous | Unclear whether Full runs design lenses without UI changes | State condition per tier | addressed: Full design lenses run on any UI surface; AC-213 |
+| T3 | minor | acceptance-flows.json AC-136/141/153/173/175/176/177/181/198..207 | Mapping reasons described pre-split bundled claims | Coverage receipts misstated split AC scope | Regenerate reasons from final AC text | addressed: reasons regenerated for all split ACs |
+
+No blocker or major remains. D38 loop closed (3 minor passes plus this pass-3
+closure); revision 20 freezes FROZEN with 0 OPEN (D245).

@@ -6,6 +6,7 @@
      appending forever. Point at artifacts; never restate the contract. -->
 
 - Lane: `<greenfield | brownfield-fix | brownfield-extension | legacy single-file>`
+- Risk tier: `<Standard | Full>` (record promotion reason if promoted)
 - Stage and gate status: `<stage>` / `<gate: pending | passed | waived (reason)>`
 - Contract: `<spec/spec.md, or the findings file for a fix>` - SHA-256: `<hash>`
 - Baseline pin (fix/extension): `<test suite or repro ref>`
