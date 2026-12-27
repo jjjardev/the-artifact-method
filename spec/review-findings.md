@@ -147,3 +147,97 @@ Y-01 addressed (D61: rules use the shared stamp, not a literal; frozen target tr
 Freeze: revision 6, closed at the loop cap under the Oracle's 2026-12-22 delegation ("do the best decision"), with both minors recorded.
 
 Post-freeze: Z-01 addressed by D65 (revision 7); Z-02 was already corrected above.
+
+## 2026-12-27: Beta-feedback trim amendment (cold pass on revision 19 → revision 19 revised)
+
+Reviewer: fresh read-only cold session (no conversation history). Scope: the
+amendment contract in `spec/spec.md` revision 19 and appended decisions
+D201-D232, including accepted-flow mapping.
+
+### Pass 1 findings
+
+| id | severity | where (rev 19) | finding | why it matters | suggested resolution |
+|---|---|---|---|---|---|
+| B1 | blocker | 3.93, §2, header; D218 | Contract headers pre-stamped 0.11.0 while other live stamps stayed 0.10.1 until bump | Breaks AC-2 and the one-version rule at the baseline pin | Align all live stamps or keep baseline through freeze |
+| B2 | blocker | AC-33, AC-48, AC-66, 3.60, 3.93; D218 | AC-66/3.93 require 0.11.0 while old AC-33/AC-48 still require 0.10.0/0.10.1 | Mutually unsatisfiable version ACs | Mark earlier version ACs historical or qualify them |
+| B3 | blocker | header, §0, AC-67; D219 | Revision 19 stamped FROZEN with no revision-19 record in review-findings.md while pass 1 found blockers/majors | Freeze claim lacks a review record | Append findings/dispositions, close D38 loop, then freeze |
+| M1 | major | 3.66, AC-39; D211/D206/D218 | New shell verb, --preflight flag, verifier rules conflict with AC-39/3.66 strict behavior preservation | Also adds a supersedes clause while the increment declares new behavior | Scope 3.66/AC-39 to the completed spotless pass |
+| M2 | major | AC-51..AC-67, 3.78 | New ACs bundle multiple claims with conjunctions/semicolons | Contradicts the increment's own single-claim rule | Split AC-51..AC-119 into one claim each, warning-clean |
+| M3 | major | G-10, 3.92, AC-65, PT-6, DC-7 | Trim rules are unmeasurable; zero trimming would pass | Goal G-10 unverifiable | Define measurable line caps and enforce in prompt_sync_check |
+| M4 | major | D201, §0, AC-67 | Baseline pin has no normative rule, commands, receipt path or timing | Baseline can be omitted while passing | Add 3.95 rule, AC-118, HANDOFF receipt path |
+| M5 | major | 3.88, AC-61; D213 | Metering rule names no artifact/format/hook semantics | Behavioral rule untestable | Define build-time log entry shape and align SKILL/Method/ACs |
+| M6 | major | 3.90, AC-63; D215 | Seven new classes have no gate mapping specified | Any gate list passes | Enumerate exact class-to-gate mapping; assert in gate-check selftest |
+| M7 | major | 3.80, AC-53; D205 | Visual-token AC "fewer ACs"/"contrast math" has no threshold or retained-gate statement | Unjudgeable and could waive freeze/abstract | Set WCAG 2.1 AA thresholds, token-table-bound ACs, retained gates |
+| m1 | minor | §2, 3.79, AC-52; D204 | Supersedes grammar position/separator unspecified | Gate parsers can disagree | Exact `; supersedes:` after source clause; shared parser rule |
+| m2 | minor | 3.78, AC-51; D203 | Compound detector lacked word-boundary/inline-code rules | False warnings on words and code spans | Strip inline code; define word-boundary tokens/non-fatal warning |
+| m3 | minor | 3.85, AC-58; D210 | Flow-label matching/regex semantics undefined; AC path narrows spec dir | Freeze check can reject valid specs unpredictably | Define normalized match and both opt-outs; use `<spec-dir>` |
+| m4 | minor | 3.81, 3.86, 3.87; AC-54/59/60 | ACs omit flag detail, shell edge cases, constant name/keys, symbol detection | Testability gaps | Add exact arguments, constant name/keys, edge cases |
+| m5 | minor | 3.83, 3.84, 3.89; AC-56/57/62; mapping | Rules name no exact files; trap wording drifts from D208 | Contract/AC/mapping disagree | Name exact docs/sections; align wording and reasons |
+| m6 | minor | §2; D201-D219 | Beta increment has no concern-area table record | Completeness claim unsupported | Add D228 concern-area table with N/A reasons |
+| m7 | minor | 3.80, 3.83, 3.84, 3.88, 3.89, 3.91; D71 | Process/prose-only rules lack `(manual)` markers | Traceability misclassifies inspection rules | Mark process/prose rules `(manual)` |
+| m8 | minor | acceptance-flows.json AC-51/58/60/67 | Mapping reasons omit cases or claim missing review record | Receipts misstate coverage | Regenerate mapping reasons from final AC text |
+| n1 | nit | §0, §6 D201 | Scope sentence omits beta trim; index label says beta-fix | Stale scope/lane wording | Update scope sentence and lane label |
+| n2 | nit | §5 bullet | Architecture says all three checks live in both tools | Misstates tool ownership | Split AC/flow checks vs supersedes validation |
+
+### Dispositions (revision 19 revised, decisions D220-D232)
+
+All findings adjudicated as accepted and addressed: B1/B2/M1 (D220; all live
+stamps at 0.11.0, baseline v0.10.1 receipt recorded in
+`/tmp/opencode/baseline-v0.10.1-sweep.log`), M2 (AC-51..AC-119 split,
+warning-clean), M3 (D231; line caps 280/600/260/70 enforced by
+`prompt_sync_check`), M4 (D229; 3.95 + AC-118 + HANDOFF), M5 (D226; 3.88 +
+Method §11 + SKILL + AC-99..101), M6 (D227; 3.90 mapping + gate-check selftest
++ AC-104..106), M7 (D224; lanes WCAG thresholds + AC-63..65), m1 (D221;
+semicolon-prefixed grammar in both parsers and selftests), m2 (D222; inline
+code stripped, word-boundary tokens, non-fatal), m3 (D223; normalized match,
+`_external`/`regex` opt-outs, `<spec-dir>`), m4 (AC-66/90/95 and 3.81),
+m5 (exact docs/sections in rules/ACs, mapping reasons), m6 (D228; §2/3.96/
+AC-119), m7 (`(manual)` markers), m8 (mapping regenerated), n1 (§0 scope and
+D201 label), n2 (§5 per-tool wording), B3 (this record; pass 2 requested from
+the same reviewer session below).
+
+### Pass 2 (same reviewer session, revision 19 revised)
+
+Prior findings: B1, B2, M1-M7, m1-m8, n1, n2 addressed; B3 partially (pass-2
+record being appended now); pass 2 found 2 blockers, 0 majors, 7 minors,
+1 nit. All accepted and addressed in revision 19 (D233 records conditional
+freeze after pass 3):
+
+| id | severity | where (rev 19) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| N1 | blocker | §4 row vs 3.79, AC-62; D221 | §4 required semicolonless supersedes to fail while 3.79/AC-62 required it ignored | Contradictory normative rules | Choose one behavior | addressed: §4 row now fails only missing/non-earlier `; supersedes:` targets and states semicolonless text is ignored |
+| N2 | blocker | 3.98, §0, AC-115/116; D232; review-findings.md | FROZEN and pass-2 closure claimed before pass-2 findings/dispositions were recorded | Broken AC-115/3.98/D232 | Keep unfrozen until loop closes | addressed: status set REVIEW for pass 3; pass-2 record appended; D233 supersedes D232 and freezes only after pass-3 closure |
+| N3 | minor | 3.78, AC-55; D222 | Decision required frozen-trio PASS selftest fixture not named in rule/AC | Coverage mismatch | Align or split | addressed: 3.78 names all four fixtures; AC-55, AC-120, AC-121 split warning, clean AC, frozen-trio PASS |
+| N4 | minor | 3.81, AC-66..71; D225 | Empty `interfaces` allowed by D225 but unstated/untested | Implementation drift | State and test empty list | addressed: 3.81 states empty allowed; scope-check selftest adds explicit empty-list subagent; AC-122 |
+| N5 | minor | 3.92, AC-110/111; D231 | Duplicate-rationale removal unmeasured | Rule can be skipped | Add check or narrow to manual criterion | addressed: 3.92 treats it as a manual review criterion; AC-123 manual check; caps remain enforced by AC-110 |
+| N6 | minor | G-10, §0; D202 | D202 only in preface/goal, no substantive rule/AC hook | Coverage formal only | Add §3 rule and AC mapping report categories | addressed: §3.99 maps both reports to amendment categories; AC-124 |
+| N7 | minor | 3.91, AC-107..109 | Open-loop ACs checked only independent study, not physical-device breadth/metering | Open loops could close silently | Assert all three open loops | addressed: AC-125, AC-126 for Method §13; AC-127, AC-128 for ROADMAP Now |
+| N8 | minor | 3.85, AC-87; mapping AC-69/87/96 | AC-87 omitted regex opt-out; mapping reasons drifted | Docs/mapping gaps | Update AC and reasons | addressed: AC-87 names both opt-outs; AC-69/87/96 mapping reasons regenerated from AC text |
+| N9 | nit | §10 | §10 still cited D201-D219 | Stale range | Use D201-D232 and D232 | addressed: §10 now D201-D232 and cites D232 |
+
+Status: revision 19 is REVIEW pending pass-3 dispositions from the same
+reviewer session (D233). No blocker or major remains open in the contract
+text; pass 3 is requested below.
+
+### Pass 3 (same reviewer session, revision 19 still REVIEW)
+
+Prior findings: N1, N2, N4, N5, N6, N7, N8, N9 addressed; N3 partially
+(3.78 fixtures and AC-55/120/121 split, but D222 still omitted non-fatal exit
+and no AC covered that selftest fixture). Pass 3 found 1 blocker, 0 majors,
+1 minor, 0 nits. Both accepted and addressed in revision 19 (D234; one
+Oracle-extended pass 4 requested to close the D38 loop):
+
+| id | severity | where (rev 19) | finding | why it matters | suggested resolution | disposition |
+|---|---|---|---|---|---|---|
+| P1 | blocker | §0 line 29/16, header; D233 | §0 still said D201-D232, two-pass record, FROZEN, and cited D232 while status was REVIEW pending pass 3 | Contradicts REVIEW and D233 freeze gate | Sync §0 to D201-D233/REVIEW/D233 | addressed: §0 now D201-D234, REVIEW pending pass-4 closure, cites D233/D234; line 16 cites D233 |
+| P2 | minor | §6, §10; D233 | §6 index omitted D233; §10 still D201-D232 | Stale index/summary | Add D233 and update §10 | addressed: §6 lists D233/D234; §10 D201-D234 cites D233/D234 |
+| N3 partial | minor | 3.78, AC-55/120/121; D222 | D222/non-fatal-exit fixture lacked an AC | Selftest coverage incomplete | Add non-fatal-exit AC | addressed: D234 (supersedes D222), 3.78 cites D234, AC-130 covers non-fatal exit selftest |
+
+Status: revision 19 is REVIEW pending pass-4 verification from the same
+reviewer session (Oracle-extended D38 round, D234). Duplicate-rationale
+removal is a manual review criterion (AC-123); all blockers/majors fixed.
+
+### Pass 4 (Oracle-extended verification, same reviewer session, revision 19)
+
+P1, P2, N3: addressed. **NO NEW FINDINGS.** D38 loop closed with no blocker or
+major remaining; revision 19 freezes FROZEN with 0 OPEN (D233/D234).

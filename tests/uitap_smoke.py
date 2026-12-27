@@ -40,6 +40,7 @@ def main():
         {"cmd": "wait-gone", "label": "Loading fixture"},
         {"cmd": "notifications", "package": "com.example.fixture"},
         {"cmd": "swipe", "direction": "up"},  # shared step key, aliased to coords
+        {"cmd": "shell", "command": ["true"]},  # adb staging hook (D211)
         {"cmd": "wait", "label": "ATBOTTOM fixture"},
         {"cmd": "shot", "name": "smoke", "scale": 0.5},
     ]

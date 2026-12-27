@@ -153,9 +153,21 @@ check(EXPECTED_DIVERGENCE["upload-positional-masking"][0] == ["upload", "REDACTE
 check(EXPECTED_DIVERGENCE["upload-positional-masking"][1] == ["upload", "/tmp/secret99.png"],
       "documented divergence: uitap (no upload verb) passes token through redact_url only")
 
+# Contract: both drivers emit the flow-index keys ac-runner validates (D212).
+import json as _json
+import tempfile as _tempfile
+for _name, _mod in DRIVERS:
+    with _tempfile.TemporaryDirectory() as _td:
+        if _name == "uitap":
+            _mod.write_flow_summary(_td, [], 0, 0.0, "f.json", None)
+        else:
+            _mod.write_flow_summary(_td, [], 0, 0.0, "f.json")
+        _payload = _json.loads((Path(_td) / "index.json").read_text(encoding="utf-8"))
+        check(all(k in _payload for k in ("passed", "failed", "steps_total", "steps")),
+              f"{_name}.write_flow_summary emits the ac-runner index schema keys")
+
 # Contract: _private_open enforces 0600 in both drivers
 import stat as _stat
-import tempfile as _tempfile
 for _name, _mod in DRIVERS:
     with _tempfile.TemporaryDirectory() as _td:
         _p = Path(_td) / "receipt.json"

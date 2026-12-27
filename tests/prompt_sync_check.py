@@ -84,6 +84,12 @@ for _drv in ("uitap", "webtap"):
     check(_dv == version, f"{_drv} VERSION == SKILL version ({version})")
 check(len(skill.splitlines()) <= 280,
       f"SKILL.md is at or below the 280-line cap ({len(skill.splitlines())})")
+# Contract: the 0.11.0 trim caps duplicated rationale in the shipped prose (D231).
+for _name, _text, _cap in (("The_Artifact_Method.md", method, 600),
+                           ("README.md", readme, 260),
+                           ("docs/quickstart.md", quickstart, 70)):
+    check(len(_text.splitlines()) <= _cap,
+          f"{_name} is at or below the {_cap}-line trim cap ({len(_text.splitlines())})")
 check(f"through `v{version}`" in method,
       "Method ledger releases range ends at the version")
 check(f"v0.6.0`\u2013`v{version}`" in method or f"v0.6.0`-`v{version}`" in method,
@@ -173,6 +179,24 @@ for _label, _text in (("README", readme), ("chat edition", chat),
 # The freeze imperative lives in the protocol now, not only in a list.
 check("Before declaring FROZEN, run" in scribe and "verify-spec-outputs.sh" in scribe,
       "freeze requires a verifier PASS (scribe-protocol)")
+
+# Contract: beta-feedback mechanics stay documented where agents load them.
+check("supersedes: D<n>" in scribe and "supersedes: D<n>" in chat,
+      "supersedes declaration form is in both protocol copies")
+check("_external" in scribe and "_external" in read("docs/flow.md"),
+      "flow label opt-out documented in protocol and flow reference")
+check("visual-token amendment" in read("references/lanes.md").lower(),
+      "visual-token amendment path documented in lanes")
+check("--preflight" in read("references/parallel-build.md"),
+      "interface preflight documented in parallel-build")
+check("Host and device hygiene" in read("references/target-bridge.md")
+      and "adb shell df -h /data" in read("references/target-bridge.md"),
+      "Stage 6b host/device hygiene checklist present")
+check("not metered" in skill and "not metered" in method,
+      "not metered stays a first-class metering value in SKILL and Method")
+check("phase, wall_clock_s, tokens, requests" in method
+      and "phase, wall_clock_s, tokens, requests" in skill,
+      "metering record shape documented in SKILL and Method")
 
 # AGENTS.template couplings: the copied template is what target-project
 # sessions actually read, so its safety/load lines are pinned here too.

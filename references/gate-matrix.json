@@ -11,7 +11,14 @@
     "Harness complacency": ["Stage 3/7 hands-on use", "receipts reviewed by someone other than the agent that produced them"],
     "Context loss on long tasks": ["Milestone checkpoints", "staged review of committed diffs"],
     "Environment OOM": ["Build and CI logs"],
-    "Stale source metadata": ["Repository regression test after a field fix"]
+    "Stale source metadata": ["Repository regression test after a field fix"],
+    "Cross-layer ABI mismatch": ["Cross-layer contract test", "Stage 7 device run"],
+    "Dependency license drift": ["Dependency license audit", "Third-party notice parity check"],
+    "CI environment drift": ["CI smoke run on a hosted runner at Stage 6", "Stage 9 green CI"],
+    "AVD storage exhaustion": ["Device storage preflight (adb shell df -h /data)"],
+    "Amendment citation drift": ["Cold spec review loop", "spec-diff and verify-spec-outputs"],
+    "Policy-store unit mismatch": ["Round-trip test over persisted policy values", "Stage 7 device run"],
+    "Cross-layer path resolution": ["Stage 7 device run", "Path-resolution unit test"]
   },
   "non_gates": {
     "Concurrency or race": ["audit swarm"]

@@ -475,9 +475,23 @@ def selftest():
     expect(_real is not None,
            "real references/gate-matrix.json loads beside the script (required)")
     if _real:
-        expect(len(_real) == 10 and "concurrency race" in _real
-               and "audit swarm" in _real["concurrency race"]["non_gates"],
-               "real gate matrix parses (10 classes, not-a-gate notes)")
+        expect(len(_real) == 17 and "concurrency race" in _real
+               and "audit swarm" in _real["concurrency race"]["non_gates"]
+               and "policy store unit mismatch" in _real
+               and "ci environment drift" in _real,
+               "real gate matrix parses (17 classes, not-a-gate notes)")
+        _expected_new = {
+            "cross layer abi mismatch": ["Cross-layer contract test", "Stage 7 device run"],
+            "dependency license drift": ["Dependency license audit", "Third-party notice parity check"],
+            "ci environment drift": ["CI smoke run on a hosted runner at Stage 6", "Stage 9 green CI"],
+            "avd storage exhaustion": ["Device storage preflight (adb shell df -h /data)"],
+            "amendment citation drift": ["Cold spec review loop", "spec-diff and verify-spec-outputs"],
+            "policy store unit mismatch": ["Round-trip test over persisted policy values", "Stage 7 device run"],
+            "cross layer path resolution": ["Stage 7 device run", "Path-resolution unit test"],
+        }
+        expect(all(k in _real and _real[k]["gates"] == v
+                   for k, v in _expected_new.items()),
+               "seven new failure classes map to their exact gates")
 
     # Argparse errors with --json still emit a parseable envelope
     out = io.StringIO()

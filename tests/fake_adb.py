@@ -190,6 +190,8 @@ def main(argv):
         props = {"ro.product.model": "FakePhone", "ro.build.version.release": "14",
                  "ro.build.version.sdk": "34"}
         return done(0, props.get(rest[1] if len(rest) > 1 else "", ""))
+    if rest[:1] == ["true"]:
+        return done(0)
     if rest[:2] == ["cmd", "notification"]:
         lines = []
         others = scenario.get("notifications", {}).get("other", 1)

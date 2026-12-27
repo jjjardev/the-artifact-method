@@ -73,6 +73,7 @@ Prompts below marked *(open)* are elicitation prompts, not decision questions: t
 ### Distribution, licensing, future-proofing
 - "Where does this ship: (a) public repo, (b) private repo, (c) store, (d) local only? [expert default: (a) when the seed implies publishing, otherwise (d)]"
 - "What is explicitly NOT in v1? Force a non-goal list." *(open)*
+- "Audit third-party dependency licenses against the chosen license and record notice obligations before freeze." *(open)*
 
 ## Adaptation Rule (non-software artifacts)
 

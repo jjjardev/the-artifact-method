@@ -45,6 +45,21 @@ AC_RE = re.compile(r"^\s*(?:- )?AC-(\d+)\.\s*(.*)$")
 DEC_CITE_RE = re.compile(r"\(D(\d+)\)")
 HEADING_RE = re.compile(r"^## (?:7\.\s*)?Acceptance Criteria\s*$")
 NEXT_HEADING_RE = re.compile(r"^## ")
+# Contract: one receipt schema constant shared by flow output and the evaluator (D212).
+FLOW_INDEX_REQUIRED = ("passed", "failed", "steps_total", "steps")
+
+
+def index_schema_errors(index):
+    """Return a list of missing/invalid key names for a flow index receipt."""
+    if not isinstance(index, dict):
+        return ["index is not an object"]
+    errs = [k for k in FLOW_INDEX_REQUIRED if k not in index]
+    if not errs:
+        if not isinstance(index.get("passed"), int) or not isinstance(index.get("failed"), int):
+            errs.append("passed/failed must be integers")
+        if not isinstance(index.get("steps_total"), int) or not isinstance(index.get("steps"), list):
+            errs.append("steps_total/steps must be int/list")
+    return errs
 
 
 def _unfenced(text):
@@ -345,10 +360,11 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                     index = json.load(fh)
             except (OSError, json.JSONDecodeError):
                 index = None
+        idx_errs = index_schema_errors(index) if index is not None else ["index.json missing"]
         steps_txt = None
-        if isinstance(index, dict) and "passed" in index and "failed" in index:
+        if not idx_errs:
             steps_txt = f"{index.get('passed')}/{index.get('steps_total')}"
-        if rc == 0 and index is not None and index.get("failed") == 0:
+        if rc == 0 and not idx_errs and index.get("failed") == 0:
             verdict, error = "PASS", None
         elif rc == 1:
             failed_step = next((s for s in (index or {}).get("steps", [])
@@ -357,7 +373,8 @@ def run_cases(spec_dir, mapping_path, driver_path, driver_opts, timeout_s,
                      if failed_step else "flow exited 1")
             verdict = "FAIL"
         elif rc == 0:
-            verdict, error = "ERROR", "exit 0 but no verifiable index.json (failed=0)"
+            verdict, error = "ERROR", ("exit 0 but no verifiable index.json (failed=0): "
+                                       + "; ".join(idx_errs))
         else:
             verdict, error = "ERROR", f"driver exit {rc}: {(err or out).strip().splitlines()[:1]}"
         results.append({"ac": ac["id"], "verdict": verdict, "driver": driver,
@@ -475,6 +492,13 @@ def selftest():
         verdicts = {r["ac"]: r["verdict"] for r in payload["results"]}
         check(rc == 1 and verdicts == {"AC-1": "PASS", "AC-2": "FAIL"},
                "run: pass+fail continue-across-cases, json mode")
+        # Contract: one schema constant round-trips an emitted receipt through validation (D212).
+        _receipt_ok = {"passed": 1, "failed": 0, "steps_total": 1, "steps": []}
+        check(index_schema_errors(_receipt_ok) == [],
+              "index schema accepts an emitted receipt")
+        _receipt_bad = {"passed": 1, "failed": 0, "steps_total": 1}
+        check(bool(index_schema_errors(_receipt_bad)),
+              "index schema rejects a receipt missing steps")
         # No-index fake -> ERROR, not PASS
         with open(os.path.join(flows, "ac2.json"), "w", encoding="utf-8") as fh:
             json.dump([{"cmd": "tap", "exit": 0, "noindex": True}], fh)

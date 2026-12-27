@@ -25,5 +25,6 @@ skill. Public paths are API (D3, D179): do not move or rename them.
 5. Put walkthroughs in `docs/`.
 
 Only `assets/stage-0-1-chat.prompt.md` duplicates protocol prose verbatim.
-Run `python3 tests/prompt_sync_check.py` and `python3 tests/shipped_links_check.py`
-after edits to any shipped surface.
+Trimmed prose stays pointer-length; one statement has one home. Run
+`python3 tests/prompt_sync_check.py` and
+`python3 tests/shipped_links_check.py` after edits to any shipped surface.

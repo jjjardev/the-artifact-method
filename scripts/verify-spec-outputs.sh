@@ -106,6 +106,16 @@ CASES = [
      trio(DEC1, normative="  3.1. Must work offline. (D1)\n"), 0),
     ("in-place OPEN→RESOLVED passes (canonical)",
      trio([(1, "OPEN→RESOLVED", "a")]), 0),
+    ("supersedes earlier decision passes",
+     trio([(1, "DECIDED", "a"), (2, "DECIDED", "b; supersedes: D1")]), 0),
+    ("supersedes self fails",
+     trio([(1, "DECIDED", "a; supersedes: D1")]), 1),
+    ("supersedes missing decision fails",
+     trio([(1, "DECIDED", "a"), (2, "DECIDED", "b; supersedes: D9")]), 1),
+    ("supersedes without semicolon prefix is ignored",
+     trio([(1, "DECIDED", "a"), (2, "DECIDED", "b supersedes: D9")]), 0),
+    ("compound AC warns but stays PASS",
+     trio(DEC1, normative="- AC-1. Works offline and stays fast. (D1)\n"), 0),
 ]
 
 fails = 0
@@ -171,7 +181,54 @@ with tempfile.TemporaryDirectory() as td:
         ok = rc == want and (want == 0 or "FAIL:" in proc.stdout)
         print(f"{'ok' if ok else 'FAIL'}: {name} (exit {rc}, want {want})")
         fails += 0 if ok else 1
-print(f"verify selftest: {len(CASES) + 3 - fails}/{len(CASES) + 3} cases pass")
+    # Compound-AC lint emits a WARN and keeps exit 0 (D203).
+    _cdir = Path(td) / "ac-lint"
+    _cdir.mkdir()
+    _cdec, _cspec, _coq = trio(DEC1, normative="- AC-1. Works offline and stays fast. (D1)\n")
+    for _nm, _tx in (("decisions.md", _cdec), ("spec.md", _cspec),
+                     ("open-questions.md", _coq)):
+        (_cdir / _nm).write_text(_tx, encoding="utf-8")
+    _cproc = subprocess.run(["bash", script, str(_cdir)],
+                            capture_output=True, text=True)
+    _cdec2, _cspec2, _coq2 = trio(
+        DEC1, normative="- AC-1. Works offline inside `and` wrapper. (D1)\n")
+    for _nm, _tx in (("decisions.md", _cdec2), ("spec.md", _cspec2),
+                     ("open-questions.md", _coq2)):
+        (_cdir / _nm).write_text(_tx, encoding="utf-8")
+    _cleanproc = subprocess.run(["bash", script, str(_cdir)],
+                                capture_output=True, text=True)
+    _cok = (_cproc.returncode == 0 and "compound" in _cproc.stdout
+            and _cleanproc.returncode == 0 and "compound" not in _cleanproc.stdout)
+    print(f"{'ok' if _cok else 'FAIL'}: compound AC warning (warn, clean, non-fatal)")
+    fails += 0 if _cok else 1
+    # Flow labels must exist in the active spec unless the step opts out (D223).
+    _fdir = Path(td) / "flow-labels"
+    (_fdir / "flows").mkdir(parents=True)
+    _fdec, _fspec, _foq = trio(DEC1, normative="- AC-1. Offline launch succeeds. (D1)\n")
+    for _nm, _tx in (("decisions.md", _fdec), ("spec.md", _fspec),
+                     ("open-questions.md", _foq)):
+        (_fdir / _nm).write_text(_tx, encoding="utf-8")
+    (_fdir / "flows" / "ok.json").write_text(
+        '[{"cmd": "tap", "label": "Offline launch"}]\n', encoding="utf-8")
+    _fok1 = subprocess.run(["bash", script, str(_fdir)],
+                           capture_output=True, text=True).returncode == 0
+    (_fdir / "flows" / "ok.json").write_text(
+        '[{"cmd": "tap", "label": "Pick a file"}]\n', encoding="utf-8")
+    _fbad = subprocess.run(["bash", script, str(_fdir)],
+                           capture_output=True, text=True)
+    _fok2 = _fbad.returncode == 1 and "not found in active spec text" in _fbad.stdout
+    (_fdir / "flows" / "ok.json").write_text(
+        '[{"cmd": "tap", "label": "Allow", "_external": true}]\n', encoding="utf-8")
+    _fok3 = subprocess.run(["bash", script, str(_fdir)],
+                           capture_output=True, text=True).returncode == 0
+    (_fdir / "flows" / "ok.json").write_text(
+        '[{"cmd": "tap", "label": "Allow", "regex": true}]\n', encoding="utf-8")
+    _fok4 = subprocess.run(["bash", script, str(_fdir)],
+                           capture_output=True, text=True).returncode == 0
+    _fok = _fok1 and _fok2 and _fok3 and _fok4
+    print(f"{'ok' if _fok else 'FAIL'}: flow label freeze check (match, retired, external, regex)")
+    fails += 0 if _fok else 1
+print(f"verify selftest: {len(CASES) + 5 - fails}/{len(CASES) + 5} cases pass")
 sys.exit(1 if fails else 0)
 PY
     ;;
@@ -298,6 +355,16 @@ else:
             open_count += 1
     if nums and nums != list(range(1, len(nums) + 1)):
         errors.append(f"2.1 decision numbers not sequential from D1 (D{nums[0]}..D{nums[-1]}, {len(nums)} entries)")
+    # Contract: semicolon-prefixed supersedes clauses point to earlier existing entries (D221).
+    _all_nums = set(nums)
+    for label, n, _status, rest in entries:
+        for _sm in re.finditer(r";\s*supersedes:\s*((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))", rest, re.I):
+            for _tm in re.finditer(r"D(\d+)", _sm.group(1)):
+                _target = int(_tm.group(1))
+                if _target >= int(n):
+                    errors.append(f"2.1 {label} supersedes D{_target}, which is not an earlier decision")
+                elif _target not in _all_nums:
+                    errors.append(f"2.1 {label} supersedes D{_target}, which does not exist")
     delegated = sum(1 for _, _, s, _ in entries if s.strip() == "DELEGATED")
     if delegated:
         warnings.append(f"2.1 {delegated} DELEGATED entries: confirm each states chosen option + one-line rationale")
@@ -386,6 +453,42 @@ else:
                 errors.append(f"2.2 untraceable normative statement at spec.md:{i} (no such decision D{dangling[0]}): {line[:70]}")
             elif not cites and not re.search(r"\(OPEN\b|—\s*OPEN\b|\bOPEN\s*$", line.strip()):
                 errors.append(f"2.2 untraceable normative statement at spec.md:{i}: {line[:70]}")
+    # Contract: single-claim AC lint ignores inline code, warns without failing (D222).
+    for _ac in ac_list:
+        _plain = re.sub(r"`[^`]*`", "", _ac["text"])
+        _hits = [w for w in ("and", "plus")
+                 if re.search(r"\b" + w + r"\b", _plain, re.I)]
+        if ";" in _plain:
+            _hits.append(";")
+        if _hits:
+            warnings.append(
+                f"2.4 {_ac['id']} looks compound ({', '.join(_hits)}); split to one checkable claim")
+    # Contract: flow selector labels must exist in the active spec or opt out (D223).
+    _flow_dir = d / "flows"
+    if _flow_dir.is_dir():
+        _spec_norm = " ".join(active_text.lower().split())
+        for _fp in sorted(_flow_dir.glob("*.json")):
+            try:
+                _steps = json.loads(_fp.read_text(encoding="utf-8-sig"))
+            except (OSError, json.JSONDecodeError) as exc:
+                errors.append(f"2.5 flow {_fp.name} unreadable: {exc}")
+                continue
+            if not isinstance(_steps, list):
+                errors.append(f"2.5 flow {_fp.name} must be a JSON list of steps")
+                continue
+            for _idx, _step in enumerate(_steps, 1):
+                if not isinstance(_step, dict):
+                    continue
+                if _step.get("_external") is True or _step.get("regex") is True:
+                    continue
+                for _key in ("label", "into", "target"):
+                    _val = _step.get(_key)
+                    if isinstance(_val, str) and _val.strip():
+                        _needle = " ".join(_val.lower().split())
+                        if _needle not in _spec_norm:
+                            errors.append(
+                                f"2.5 flow {_fp.name} step {_idx} {_key} {_val!r} not found in active spec text; "
+                                "update the flow or mark the step \"_external\": true")
     if not any("2.2" in e for e in errors):
         print(f"  2.2 spec.md: PASS (sections in order, {norm} normative statements traced, status {status_val.split(' ')[0] or '?'})")
 

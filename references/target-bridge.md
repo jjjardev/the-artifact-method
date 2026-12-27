@@ -45,7 +45,8 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
 - Android: framework-agnostic via accessibility labels (Flutter, Compose,
   Views, React Native), raw-coordinate fallback. `-s/--serial`,
   `--verbose`, `--log` work on either side of the verb; `--json` exists only
-  on `find` and `dump-labels`. Needs python3 3.10+ and adb.
+  on `find` and `dump-labels`; `shell` (and the matching flow step) runs adb
+  staging/cleanup. Needs python3 3.10+ and adb.
 - Web: accessible-name selectors with strict mode (multiple matches are a
   miss unless `--nth` or a position flag narrows them). Stateless per
   command with a storage-state file (`.webtap/state.json`); use
@@ -77,7 +78,26 @@ and this file. `docs/uitap.md` and `docs/webtap.md` are the human walkthroughs.
   Evidence receipts are release-gating artifacts, not logs. Keep evidence
   bundles outside the repo working tree (working dir or `/tmp`), attach
   the zip to the Stage 9 release, and do not commit screenshots or runtime
-  state directories.
+  state directories. A physical-device confirmation is a tracked artifact
+  (screenshot or `adb` output in the evidence bundle), never prose.
+- Android flow steps may run `{"cmd": "shell", "command": ["..."]}` for
+  one-device staging or cleanup (the standalone verb is `uitap.py shell`).
+
+## Host and device hygiene (Stage 6b)
+
+Low-memory and full-disk hosts bite before the app does; run this checklist:
+
+- Stop build daemons after compiles (for example Gradle `--stop`) and kill
+  leaked test processes (for example `flutter_tester`) before booting an AVD;
+  reuse warm AVDs instead of cold-booting fresh ones.
+- Size the budget to the host: on a ~7.4 GiB host, Gradle heap 1024 MiB plus
+  a 768 MiB AVD works when builds and device runs are serialized.
+- Install on an existing device or warm AVD; check free space with
+  `adb shell df -h /data` before a corpus run. When `/data` is full, uninstall
+  only the app under test and stage large corpora one file at a time; never
+  wipe user data.
+- Record storage and boot-stall workarounds in the project notes so the next
+  run skips them.
 
 Same verb names, different semantics — the parity traps (set
 `TAM_PARITY_HINT=1` to get a one-line reminder from either driver when

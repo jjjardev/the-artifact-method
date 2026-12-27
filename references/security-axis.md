@@ -7,11 +7,11 @@ Oracle asks for it. Otherwise record a one-line waiver (Oracle override,
 `SKILL.md` Laws) in the project notes; the §5 checklist in
 `The_Artifact_Method.md` remains the floor for every project.
 
-This file specifies the axis; the §13 honesty clause ("checklist, not an
-adversarial practice") is only retired after a pilot run is recorded in a
-project's `spec/security-notes.md` (findings → decisions → waivers,
-append-only, mirroring the decision log). Same-author threat modeling
-raises diligence; it is never an independent audit.
+This file specifies the axis. Participant beta runs exercised it as a
+dedicated audit lens (findings → decisions → waivers in the project's
+`spec/security-notes.md`); the §13 honesty clause stays until independent
+runs repeat it. Same-author threat modeling raises diligence; it is never an
+independent audit.
 
 ## 1. Threat-model header (drafted at Stage 1, in spec.md)
 
@@ -65,5 +65,4 @@ raises diligence; it is never an independent audit.
   snippet) describe inherent agent capabilities, mitigated by instruction
   and pinning — not eliminated. No third party audits this skill.
 - This axis does not make TAM suitable for security-critical work (§15 of
-  the reference) until it has been exercised repeatedly, including by
-  authors other than the maintainer.
+  the reference) until independent runs repeat it.

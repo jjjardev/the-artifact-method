@@ -3,17 +3,22 @@
 
 Usage: scope-check.py PARTITION.json --diff-paths FILE [--receipt FILE] [--json]
        scope-check.py PARTITION.json --path P [--path P ...] [--receipt FILE]
+       scope-check.py PARTITION.json --preflight [--root DIR] [--receipt FILE]
        scope-check.py selftest
 
 PARTITION.json (tam-partition/1):
   {"tool": "tam-partition/1", "lane": "brownfield-extension",
    "subagents": [{"id": "A", "module": "spec tools",
                   "write_scope": ["scripts/gate-check.py", "scripts/spec-diff.py"],
-                  "interfaces": ["references/gate-matrix.json"]}]}
+                  "interfaces": ["references/gate-matrix.json",
+                                 "scripts/spec-diff.py::parse_spec"]}]}
 
 Every diff path must fall inside exactly one subagent's write scope. A path
 outside every scope, or inside two scopes, is a violation. Globs are
 path-aware: ** crosses directories, * does not cross /.
+--preflight checks every listed interface file exists under --root (default
+.) and every `path::Symbol` names a symbol present in that file, before
+parallel workers start.
 
 The receipt records the lane, the checked paths, their owners, and the
 violations. Exit codes: 0 pass, 1 violation, 2 usage/schema error.
@@ -87,8 +92,14 @@ def parse_partition(data):
                 or not all(isinstance(g, str) and g.strip() for g in scope):
             raise ValueError(
                 f"subagents[{i}] write_scope must be a non-empty list of globs")
+        ifaces = sa.get("interfaces", [])
+        if not isinstance(ifaces, list) \
+                or not all(isinstance(x, str) and x.strip() for x in ifaces):
+            raise ValueError(
+                f"subagents[{i}] interfaces must be a list of path or path::Symbol strings")
         out.append({"id": sid, "module": str(sa.get("module") or ""),
                     "write_scope": [norm(g) for g in scope],
+                    "interfaces": [x.strip() for x in ifaces],
                     "patterns": [_glob_re(norm(g)) for g in scope]})
     return data, out
 
@@ -119,6 +130,33 @@ def check_paths(partition, subagents, paths, diff_label):
             "verdict": "PASS" if not violations else "FAIL"}
 
 
+def check_interfaces(partition, subagents, root):
+    """Preflight every consumed interface file and named symbol before fan-out (D206)."""
+    results, violations = [], []
+    for sa in subagents:
+        for entry in sa.get("interfaces", []):
+            path, sep, symbol = entry.partition("::")
+            path, symbol = path.strip(), symbol.strip()
+            full = os.path.join(root, path)
+            ok, reason = True, None
+            if not os.path.isfile(full):
+                ok, reason = False, "interface file missing"
+            elif sep and symbol:
+                try:
+                    with open(full, encoding="utf-8", errors="replace") as fh:
+                        body = fh.read()
+                except OSError:
+                    body = ""
+                if not re.search(r"\b" + re.escape(symbol) + r"\b", body):
+                    ok, reason = False, f"interface symbol {symbol!r} not found"
+            results.append({"subagent": sa["id"], "interface": entry, "ok": ok})
+            if not ok:
+                violations.append({"path": entry, "reason": reason})
+    return {"tool": "scope-check/1", "mode": "preflight", "lane": partition.get("lane"),
+            "root": root, "checked": len(results), "results": results,
+            "violations": violations, "verdict": "PASS" if not violations else "FAIL"}
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in ("selftest", "--selftest"):
@@ -139,14 +177,20 @@ def main(argv=None):
     paths = []
     receipt_path = None
     as_json = False
+    preflight = False
+    root_arg = "."
     i = 0
-    VALUE_FLAGS = {"--diff-paths": "diff", "--path": "path", "--receipt": "receipt"}
+    VALUE_FLAGS = {"--diff-paths": "diff", "--path": "path", "--receipt": "receipt",
+                   "--root": "root"}
     try:
         while i < len(argv):
             a = argv[i]
             key, eq, val = a.partition("=")
             if a in ("--json",):
                 as_json = True
+                i += 1
+            elif a == "--preflight":
+                preflight = True
                 i += 1
             elif key in VALUE_FLAGS:
                 if eq:
@@ -162,6 +206,8 @@ def main(argv=None):
                     diff_paths = v
                 elif kind == "path":
                     paths.append(v)
+                elif kind == "root":
+                    root_arg = v
                 else:
                     receipt_path = v
             elif a.startswith("-"):
@@ -177,6 +223,10 @@ def main(argv=None):
     if partition_path is None:
         print("ERROR: pass PARTITION.json (see --help)", file=sys.stderr)
         return 2
+    if preflight and (diff_paths or paths):
+        print("ERROR: --preflight cannot be combined with --diff-paths/--path",
+              file=sys.stderr)
+        return 2
     if diff_paths:
         try:
             with open(diff_paths, encoding="utf-8") as fh:
@@ -184,15 +234,18 @@ def main(argv=None):
         except OSError as exc:
             print(f"ERROR: cannot read diff paths: {exc}", file=sys.stderr)
             return 2
-    if not paths:
-        print("ERROR: pass --diff-paths FILE or --path P", file=sys.stderr)
+    if not preflight and not paths:
+        print("ERROR: pass --diff-paths FILE, --path P or --preflight", file=sys.stderr)
         return 2
     try:
         partition, subs = load_partition(partition_path)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    receipt = check_paths(partition, subs, paths, diff_paths or "(inline --path)")
+    if preflight:
+        receipt = check_interfaces(partition, subs, root_arg)
+    else:
+        receipt = check_paths(partition, subs, paths, diff_paths or "(inline --path)")
     if receipt_path:
         try:
             parent = os.path.dirname(receipt_path)
@@ -205,6 +258,14 @@ def main(argv=None):
             return 2
     if as_json:
         print(json.dumps(receipt, ensure_ascii=False, indent=2))
+    elif preflight:
+        print(f"scope-check preflight: {receipt['checked']} interface(s), "
+              f"lane {receipt['lane'] or '?'}, root {receipt['root']}")
+        for r in receipt["results"]:
+            print(f"  {'ok' if r['ok'] else 'BAD'} {r['subagent']}: {r['interface']}")
+        for v in receipt["violations"]:
+            print(f"VIOLATION {v['path']}: {v['reason']}")
+        print(f"result: {receipt['verdict']}")
     else:
         print(f"scope-check: {receipt['checked']} path(s), "
               f"lane {receipt['lane'] or '?'}")
@@ -276,6 +337,38 @@ def selftest():
                 check(False, f"bad partition rejected: {bad}")
             except ValueError:
                 check(True, "bad partition rejected")
+        # Contract: preflight verifies interface files and named symbols (D206).
+        os.makedirs(os.path.join(td, "src"), exist_ok=True)
+        with open(os.path.join(td, "src", "a.py"), "w", encoding="utf-8") as fh:
+            fh.write("class Foo:\n    pass\n")
+        part3 = {"tool": "tam-partition/1", "lane": "x", "subagents": [
+            {"id": "A", "write_scope": ["src/**"],
+             "interfaces": ["src/a.py::Foo", "src/a.py"]},
+            {"id": "B", "write_scope": ["docs/**"], "interfaces": []}]}
+        with open(pp, "w", encoding="utf-8") as fh:
+            json.dump(part3, fh)
+        _p3, _s3 = load_partition(pp)
+        rec = check_interfaces(_p3, _s3, td)
+        check(rec["verdict"] == "PASS" and rec["checked"] == 2,
+              "preflight passes present file and symbol")
+        check(rec["verdict"] == "PASS" and any(s["id"] == "B" for s in _s3),
+              "preflight allows a subagent with no interfaces")
+        part4 = {"tool": "tam-partition/1", "lane": "x", "subagents": [
+            {"id": "A", "write_scope": ["src/**"],
+             "interfaces": ["src/a.py::Missing", "src/missing.py"]}]}
+        with open(pp, "w", encoding="utf-8") as fh:
+            json.dump(part4, fh)
+        _p4, _s4 = load_partition(pp)
+        rec = check_interfaces(_p4, _s4, td)
+        check(rec["verdict"] == "FAIL" and len(rec["violations"]) == 2,
+              "preflight fails missing symbol and file")
+        with open(pp, "w", encoding="utf-8") as fh:
+            json.dump(part3, fh)
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            rc_pf = main([pp, "--preflight", "--root", td])
+            rc_mix = main([pp, "--preflight", "--path", "src/a.py"])
+        check(rc_pf == 0 and rc_mix == 2, "preflight CLI pass and flag conflict")
         # CLI: receipt written, exit code follows the verdict
         with open(pp, "w", encoding="utf-8") as fh:
             json.dump(part, fh)

@@ -2,7 +2,7 @@
 
 The fillable structure for `./spec/spec.md`. Follow section order exactly (legacy decision ids from the merged artifact-spec spec, retained for traceability in that repo). Every normative statement MUST carry a decision citation `(D<nn>)` or an OPEN marker. If a section genuinely does not apply to the artifact type, keep the heading and write "Not applicable to this artifact type — <one-line reason (D<nn>)>".
 
-The companion `decisions.md` needs the header keys the verifier expects — `Project:`, `Started:`, `Skill version:`, `Completeness history:` — plus a status block (`Status: <lifecycle>` and decision/OPEN counts, e.g. `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`); entries are bullet lines (`- D<nn> [STATUS] … — source: …`). `open-questions.md` uses `OQ-<n> [area] question — why it blocks` (this template's §10 uses the `(D<nn>)` form; keep all three in sync).
+The companion `decisions.md` needs the header keys the verifier expects — `Project:`, `Started:`, `Skill version:`, `Completeness history:` — plus a status block (`Status: <lifecycle>` and decision/OPEN counts, e.g. `Status: DRAFT` / `Decisions: <n> total, <k> OPEN`); entries are bullet lines (`- D<nn> [STATUS] … — source: …`). A decision that replaces an earlier one appends `; supersedes: D<n>[, D<m>]` naming only earlier existing decisions. `open-questions.md` uses `OQ-<n> [area] question — why it blocks` (this template's §10 uses the `(D<nn>)` form; keep all three in sync).
 
 ---
 
@@ -15,7 +15,7 @@ The companion `decisions.md` needs the header keys the verifier expects — `Pro
 | Status | DRAFT (revision 1) |
 | Decisions | <count> (D1 to D<nn>), <k> OPEN |
 | Completeness at draft | <nn>% |
-| Skill version | 0.10.1 |
+| Skill version | 0.11.0 |
 | Author | <Oracle handle> |
 
 <!-- Status lifecycle: DRAFT → REVIEW → FROZEN. Set REVIEW at review start; the revision counter increments on each logged revision. -->

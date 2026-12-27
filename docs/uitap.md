@@ -70,6 +70,7 @@ python3 scripts/uitap.py key BACK
 python3 scripts/uitap.py swipe up --distance 900
 python3 scripts/uitap.py shot 07_tracker --scale 0.5   # lighter receipt PNG
 python3 scripts/uitap.py notifications --package com.example.app
+python3 scripts/uitap.py shell df -h /data              # adb staging/space check
 python3 scripts/uitap.py flow acceptance.json           # full sequence, one device
 python3 scripts/uitap.py -s emulator-5554 --verbose find "In your list"
 ```
@@ -95,4 +96,7 @@ Sample flow (`acceptance.json`):
 per-step evidence under `.uitap/evidence/flow-*/` (with a `latest-flow`
 symlink at the newest run), aborts on the first failing step, and is
 documented by `python3 scripts/uitap.py flow --help` plus the shared step
-reference in [docs/flow.md](flow.md).
+reference in [docs/flow.md](flow.md). The `shell` verb (and the matching flow
+step, whose `command` must be a non-empty list of non-empty strings) runs an
+`adb shell` command for corpus staging and cleanup on the one device; it exits
+1 when the device command fails.

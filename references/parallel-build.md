@@ -25,7 +25,12 @@ writes outside its declared scope.
    |---|---|---|---|---|---|
 
    The lane is a header line, so a partition cannot lose it.
-4. **Partition gate** (below) passes; otherwise fall back to single-agent
+4. **Interface preflight.** List each consumed interface in the partition's
+   `interfaces` field as `path` or `path::Symbol` and run
+   `python3 scripts/scope-check.py PARTITION.json --preflight` (add
+   `--root DIR` for a worktree). A missing file or symbol fails before any
+   worker starts; never fan out on a preflight failure.
+5. **Partition gate** (below) passes; otherwise fall back to single-agent
    and say so.
 
 ## Shared surfaces (harness-only)
@@ -87,14 +92,14 @@ Parallelize only when ALL hold:
 tasks, or tangled legacy without seams. When the gate fails, fall back to
 single-agent and say so.
 
-## Pilot (open loop)
+## Pilot (field exercise, no baseline)
 
-The two-subagent pilot is deferred to the first real project with seams (repo
-spec D32). The fallback threshold is agreed and recorded before any pilot
-runs (D33): fall back to single-agent if more than 2 integration defects
-occur or rework exceeds 25% of merged diff lines; tokens and wall clock are
-recorded but not gating. Integration defects are merge conflicts, scope
-violations, and duplicated or missing work - interface gaps a subagent
-declares are the lane's OUTPUT, not defects - and rework is harness fix lines
-over delivered lines (D44). No pilot has run yet; the lane is specified and
-exercised only through its selftests, which is an open loop, not a claim.
+The lane has run outside its selftests: participant beta runs used 8 plus 5
+and then 10 disjoint-scope workers with zero scope violations and serial
+harness integration. No controlled single-agent baseline exists yet. The
+fallback threshold stays recorded: fall back to single-agent if more than 2
+integration defects occur or rework exceeds 25% of merged diff lines; tokens
+and wall clock are recorded but not gating. Integration defects are merge
+conflicts, scope violations, and duplicated or missing work - interface gaps
+a subagent declares are the lane's OUTPUT, not defects - and rework is
+harness fix lines over delivered lines.

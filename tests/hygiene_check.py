@@ -162,15 +162,19 @@ def added_line_numbers(diff_text):
 def changed_comment_tags():
     """Require D170 tags on current Python comment lines added since v0.10.0 (H1)."""
     import subprocess
-    added = {}
-    # Invariant: baseline-pinned diff stays active on a clean committed tree;
-    # uncommitted diff also gates in-progress changes before commit.
-    for cmd in (["git", "diff", "v0.10.0", "HEAD", "-U0", "--", "*.py"],
-                ["git", "diff", "-U0", "--", "*.py"]):
+
+    def _collect(cmd):
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
-        if proc.returncode == 0:
-            for path, nums in added_line_numbers(proc.stdout).items():
-                added.setdefault(path, set()).update(nums)
+        return added_line_numbers(proc.stdout) if proc.returncode == 0 else {}
+
+    # Contract: a file with uncommitted edits is judged only by its working
+    # diff; baseline line numbers from HEAD would shift onto unrelated lines.
+    working = _collect(["git", "diff", "-U0", "--", "*.py"])
+    baseline = _collect(["git", "diff", "v0.10.0", "HEAD", "-U0", "--", "*.py"])
+    added = dict(working)
+    for path, nums in baseline.items():
+        if path not in added:
+            added[path] = nums
     out = []
     for rel, nums in added.items():
         p = ROOT / rel

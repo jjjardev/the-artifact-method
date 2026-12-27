@@ -15,6 +15,16 @@ change mid-project is a recorded decision, never a silent drift.
 Scale ceremony to stakes: a copy tweak needs fix + target test; payroll or
 money semantics earn the full lane.
 
+**Visual-token amendment (brownfield-extension fast path).** Purely
+presentational token changes (colors, spacing, type scale, contrast pairs)
+still enter Stage 0/1 with the same pre-freeze abstract, cold review, and
+freeze gate; the contract is compact: a token table, contrast pairs checked
+against WCAG 2.1 AA (4.5:1 normal text, 3:1 large text or UI), and
+failure-capable criteria bound to the token table (contrast ratio, token
+usage, screenshot check) instead of one AC per pixel. Behavior and data rules
+do not reopen. The lane stays brownfield-extension and the amendment cites the
+decisions it supersedes with a `supersedes:` declaration.
+
 ## Lane drift
 
 If a fix grows new behavior, stop, reclassify as an extension, and amend the

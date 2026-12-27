@@ -1,19 +1,19 @@
-# The Artifact Method v0.8.0 Upgrade, "What's next?" and "Spotless pass" — Normative Specification
+# The Artifact Method v0.8.0 Upgrade, "What's next?", "Spotless pass", and Beta-Feedback Trim — Normative Specification
 
-| Artifact | The Artifact Method skill: one pipeline, explicit lanes, "What's next?" guidance, and a behavior-preserving spotless refactor |
+| Artifact | The Artifact Method skill: one pipeline, explicit lanes, "What's next?" guidance, a behavior-preserving spotless refactor, and a beta-feedback trim |
 |---|---|
-| Date | 2026-12-26 |
-| Status | FROZEN (revision 18) |
-| Decisions | 200 (D1 to D200), 0 OPEN |
+| Date | 2026-12-27 |
+| Status | FROZEN (revision 19) |
+| Decisions | 234 (D1 to D234), 0 OPEN |
 | Completeness at draft | 100% |
-| Skill version | 0.10.1 |
+| Skill version | 0.11.0 |
 | Author | jjjardev |
 
 ## 0. How to Read This Spec
 
 Written for the AI Builder that implements this amendment and for the Oracle who freezes it.
 
-- Status FROZEN means this spec is the single source of truth for the upgrade, the "What's next?" increment and the "Spotless pass" refactor; implementation MUST conform or raise a spec query citing a decision number. (D2) (D135) (D200)
+- Status FROZEN means this spec is the single source of truth for the upgrade, the "What's next?" increment, the "Spotless pass" refactor, and the beta-feedback trim; implementation MUST conform or raise a spec query citing a decision number. (D2) (D135) (D200) (D233)
 - Lines beginning `NOTE:` are Oracle review annotations; the Scribe enumerates every NOTE and revises. (D48)
 - OPEN markers are unresolved; do not implement affected areas while OPEN items exist unless the Oracle records a waiver. (D48)
 - MUST, SHOULD, and MAY follow RFC 2119. (D48)
@@ -26,6 +26,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - Invariants from D3, D17, D35, D71 and CHANGELOG.md versioning hold without exception: public paths, markdown-first, stdlib-only, single-file drivers, SKILL.md at or below 280 lines, SWEEP as the single source, and a patch bump for behavior-preserving refactors. (D137)
 - Concern areas fixed for the refactor session: 8 applicable (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution 0.7; total 8.6); Privacy and Platform are not applicable with recorded reasons. (D138)
 - The unified-structure requirement is to make docs, skill and code one coherent, spotless whole, not merely isolated cleanups. (D139)
+- This beta-feedback amendment (D201-D234) is the brownfield-extension increment whose baseline pin is the v0.10.1 full SWEEP plus both spec gates green; the cold review record lives in `spec/review-findings.md`, revision 19 is FROZEN after pass-4 closure, and every decision is cited normatively. (D201) (D202) (D233) (D234)
 
 ## 1. Goals and Non-Goals
 
@@ -40,6 +41,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - G-7. Invoking the skill with no prompt concisely explains TAM, detects the current stage from the read-scope files, and gives the next step and exact brief within roughly 10 lines and under 150 words. (D76) (D80) (D81) (D88) (D90) (D94) (D104)
 - G-8. Make the skill spotless against objective gates: full SWEEP, zero static issues, zero TODO/FIXME/commented-out code, sync/spec gates, security review and a documented inventory. (D141) (D180)
 - G-9. Unify docs, skill and code into one coherent structure with single homes for statements, pinned terminology, commands, dates and layering. (D139) (D162) (D166) (D178)
+- G-10. Address participant beta-test feedback across protocol, tooling, docs, and evidence, and trim fluff while keeping every pinned contract green. (D202) (D217)
 
 ### 1.2 Non-Goals
 
@@ -49,6 +51,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - NG-4. No full interview for brownfield fixes and no forcing legacy single-file specs into the trio. (D1) (D15)
 - NG-5. "What's next?" never auto-advances a gate, adds a CLI, mode or MCP tool, writes state, or introduces a runtime engine; suggestions are advisory and the human owns gates. (D74) (D101)
 - NG-6. The refactor introduces no behavior change, no new dependency, no public path move and no rewrite of immutable history; it is strict hygiene and structural unification only. (D143) (D154) (D174) (D179)
+- NG-7. No behavior break for existing frozen trios, public paths, or pinned contracts during the trim. (D217)
 
 ## 2. Data Model
 
@@ -67,6 +70,9 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 - Structure surfaces: `docs/STRUCTURE.md` maps every repo surface (router, references, runtime, maintainer, tests, assets, docs, spec) and its invariants, linked from README and CONTRIBUTING; `The_Artifact_Method.md` owns one terminology section; README owns one canonical command inventory pinned against each runtime script's `--help`. (D162) (D163) (D165)
 - Cleanliness conventions: zero TODO/FIXME/commented-out code in shipped/live code and docs (historical CHANGELOG, spec decisions and review records remain immutable); tagged rationale comments `# Why:`, `# Invariant:`, `# Contract:`, `# Trap:`, `# Decision:`; one date source for Method header and CHANGELOG; report titled 'Spotless pass'; unified Oracle guides use second-person imperative voice. (D158) (D167) (D170) (D174) (D178)
 - Refactor concern-area table: 8 applicable groups (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution 0.7; total 8.6); Privacy and Platform are not applicable with recorded reasons. (D138)
+- Decision supersedes declaration: an entry suffix may append `; supersedes: D<a>[, D<b>]` after the source clause, naming earlier existing decisions, validated by both spec gates. (D204) (D221)
+- Partition `interfaces` entries may be `path` or `path::Symbol`; preflight verifies files and symbols before fan-out. (D206) (D225)
+- Beta increment concern-area table: 8 applicable groups (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution/future-proofing 0.7; total 8.6); Privacy N/A (no new personal data or collection surface), Platform N/A (no new OS or platform target). (D228)
 
 ## 3. Normative Behavior
 
@@ -158,7 +164,7 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 
 3.64. This increment is a brownfield-fix refactor under the compressed amendment discipline; its regression baseline is the v0.10.0 full `SWEEP` plus `verify-spec-outputs.sh spec` and `spec-diff.py spec` green, recorded with a receipt, and the amendment freezes normally with a pre-freeze abstract and cold review (shown and confirmed for this freeze), with the `brownfield-fix` lane in AGENTS.md and the refreshed HANDOFF.md as freeze evidence. `(manual)` (D136) (D140) (D156) (D181) (D182) (D187) (D194) (D198)
 3.65. Scope covers all Python (`scripts/`, `maintainer/`, `tests/`), docs/prose, packaging and spec alignment; all public paths stay fixed with no directory moves or renames. (D142) (D179)
-3.66. Behavior preservation is strict: every selftest, parity corpus and CLI verb or flag stays unchanged; snapshot `--help` output, selftest outputs and parity corpus before and after, and any difference follows the single §4.1 path — stop, revert the offending step, keep the baseline green, and record a new decision only if a behavior change is intentionally authorized outside this fix. (D143) (D175) (D195) (D199)
+3.66. Behavior preservation is strict for the completed v0.10.1 spotless refactor only (see 3.94): every selftest, parity corpus and CLI verb or flag stayed unchanged; snapshot `--help` output, selftest outputs and parity corpus before and after, and any difference follows the single §4.1 path — stop, revert the offending step, keep the baseline green, and record a new decision only if a behavior change is intentionally authorized outside that fix. (D143) (D175) (D195) (D199) (D220)
 3.67. Topology is a 4-6 lens read-only inventory swarm, a single-context serial refactor for mutex safety, and four independent read-only cold verification lenses (correctness, security, docs/coherence, mechanical hygiene). `(manual)` (D144) (D176)
 3.68. The work order is inventory swarm → freeze amendment → mechanical hygiene gates → small reversible structural steps → docs unification → verification swarm; a step that breaks a gate MUST be reverted with its reason recorded, and no red gate is advanced. The six steps are not D35 phase gates and Phase 0 net-negative LOC does not apply; acceptance stops are the Stage 0/1 freeze gate, the hygiene-gate checkpoint after 3.69 lands, and the final AC-50 gate. `(manual)` (D151) (D177) (D193)
 3.69. Hygiene enforcement MUST be stdlib-only test(s) in `SWEEP` with no new runtime dependency: zero TODO/FIXME/commented-out code and dead imports in live code and docs (historical CHANGELOG, spec decisions and review records exempt), `check()`-style assertions across `tests/` so `-O` cannot strip them, and a uniform `check()`/failures/exit-code harness and `--selftest` dispatch pattern in each selftest-capable single-file script (non-selftest scripts such as `tests/prompt_sync_check.py` keep their exact CLI), with no shared runtime module. (D141) (D145) (D154) (D159) (D169) (D173) (D174) (D185)
@@ -170,6 +176,28 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 3.75. Single-file drivers MUST follow a consistent section order (constants → helpers → core → CLI → selftest) with uniform banners. (D168)
 3.76. Gate evidence is the full `SWEEP` receipt, `spec/refactor-inventory.md` finding → decision → receipt rows, per-step analyzer/test output and a local zip checksum chain; never push without being asked. `(manual)` (D147) (D155) (D157) (D180) (D193)
 3.77. D67 deferrals remain deferred unless closing one is stdlib-cheap; no scope growth inside fix rounds. `(manual)` (D137) (D161)
+3.78. `verify-spec-outputs.sh` warns (non-fatally) when AC text outside inline code contains a word-boundary `and` or `plus` token or a semicolon; existing frozen trios stay PASS; its selftest covers the warning, a clean AC, non-fatal exit, and a frozen-trio PASS. (D203) (D222) (D234)
+3.79. Decision entries may append `; supersedes: D<a>[, D<b>]` in the suffix after the source clause; both `verify-spec-outputs.sh` and `spec-diff.py` parse only the semicolon-prefixed declaration and reject targets that do not exist or are not earlier; selftests cover valid and invalid forms; the Scribe protocol documents the form. (D204) (D221)
+3.80. `references/lanes.md` documents the visual-token amendment path with WCAG 2.1 AA contrast (4.5:1 normal text, 3:1 large text or UI), compact failure-capable ACs bound to the token table instead of one AC per pixel, same verifier and cold review, retaining Stage 0/1 freeze, pre-freeze abstract, supersedes citation, and no reopening of behavior/data rules. `(manual)` (D205) (D224)
+3.81. `scripts/scope-check.py` supports `--preflight [--root DIR]`; every partition `interfaces` entry is `path` or `path::Symbol`; empty `interfaces` is allowed; preflight checks file existence and word-boundary token presence for each named symbol; missing entries exit non-zero; selftest covers success and failure. (D206) (D225)
+3.82. `references/target-bridge.md` carries the Stage 6b host/device hygiene checklist (daemons and leaked testers, AVD RAM and Gradle heap, `adb shell df -h /data`, one-file staging, warm AVD reuse, never wipe user data) and `SKILL.md` links it. `(manual)` (D207)
+3.83. `The_Artifact_Method.md` Stage 6 and `SKILL.md` gates require a hosted-runner CI smoke before public release, naming deprecated runner setup actions and generated ignore files hiding build wrappers as drift traps. `(manual)` (D208)
+3.84. `The_Artifact_Method.md` Stage 3 and `SKILL.md` state emulator/driver substitution is an open loop, not Stage 3 complete. `(manual)` (D209)
+3.85. `verify-spec-outputs.sh` scans `<spec-dir>/flows/*.json` selector labels (`label`, `into`, `target`), matching case-insensitively with collapsed whitespace as a substring of active spec text; an absent label fails the freeze unless the step sets `"_external": true` or `"regex": true`; selftest covers match, failure, external opt-out, regex opt-out; `docs/flow.md` documents the rule. (D210) (D223)
+3.86. `uitap.py` gains a `shell <command...>` verb and a `{"cmd": "shell", "command": [...]}` flow step for adb staging/cleanup; `command` must be a non-empty list of non-empty strings; empty/non-list/invalid shapes are rejected in preflight; non-zero adb shell exit maps to driver exit 1; selftest, `docs/flow.md`, and `docs/uitap.md` cover it. (D211)
+3.87. `ac-runner.py` defines one `FLOW_INDEX_REQUIRED = ("passed", "failed", "steps_total", "steps")` constant shared by receipt validation; selftest round-trips an emitted receipt and rejects a missing key. (D212)
+3.88. Metering records one build-time-log entry per phase `{phase, wall_clock_s, tokens, requests}` when the host exposes usage, otherwise the string `not metered`; estimates are forbidden. `(manual)` (D213) (D226)
+3.89. `The_Artifact_Method.md` Stage 7 and `SKILL.md` gates require physical-device confirmations as tracked evidence artifacts (screenshot or `adb` output in the bundle), never prose. `(manual)` (D214)
+3.90. The failure taxonomy and `references/gate-matrix.json` add seven classes with exact gates: Cross-layer ABI mismatch -> Cross-layer contract test, Stage 7 device run; Dependency license drift -> Dependency license audit, Third-party notice parity check; CI environment drift -> CI smoke run on a hosted runner at Stage 6, Stage 9 green CI; AVD storage exhaustion -> Device storage preflight (adb shell df -h /data); Amendment citation drift -> Cold spec review loop, spec-diff and verify-spec-outputs; Policy-store unit mismatch -> Round-trip test over persisted policy values, Stage 7 device run; Cross-layer path resolution -> Stage 7 device run, Path-resolution unit test; `gate-check.py` selftest asserts the exact mapping. (D215) (D227)
+3.91. Method §13/§14 and ROADMAP record participant beta-run evidence (parallel lane exercised, security axis lens) while keeping the independent metered study, physical-device breadth, and metering open. `(manual)` (D216)
+3.92. The shipped-prose trim enforces line caps (SKILL.md <=280, The_Artifact_Method.md <=600, README.md <=260, docs/quickstart.md <=70) via `prompt_sync_check`, treats duplicated-rationale removal as a manual review criterion, and keeps every pinned contract (public paths, terminology, command inventory, links/anchors, no hand-quoted counts, chat verbatim sync, 15x7 What's next table) and the full SWEEP green. `(manual)` (D217) (D231)
+3.93. Ship as 0.11.0 with a CHANGELOG entry covering beta feedback and trim; all live stamps read 0.11.0 in lockstep via `bump-version.py`. (D218) (D220)
+3.94. AC-33 (v0.10.0), AC-48 (v0.10.1), 3.66 and AC-39 are historical acceptance records satisfied at their releases; the 0.11.0 authorized behavior changes (new verifier rules, `--preflight`, `shell` verb/step) are governed by 3.78-3.93 while existing selftests and frozen trios stay green. (D220)
+3.95. The baseline pin is the v0.10.1 full SWEEP plus both spec gates green before edits, recorded with its receipt path in `HANDOFF.md`. `(manual)` (D201) (D229)
+3.96. Beta increment concern areas: 8 applicable (Data model 1.4, Security 1.3, Error and failure behavior 1.3, Usage 1.2, File behavior 1.0, UI 0.9, Performance and observability 0.8, Distribution/future-proofing 0.7; total 8.6); Privacy N/A (no new personal data or collection surface), Platform N/A (no new OS or platform target). (D228)
+3.97. Cold review pass 1 findings are adjudicated and fixed in revision 19 with dispositions in `spec/review-findings.md`, and the same reviewer session re-checks per D38. `(manual)` (D230)
+3.98. Freeze Gate: revision 19 is FROZEN with 0 OPEN after pass-4 review dispositions close with no blocker or major and both spec gates PASS, superseding the premature freeze of D219. `(manual)` (D219) (D232) (D233) (D234)
+3.99. The two participant beta reports are addressed by this amendment's categories: verifier/protocol linting (3.78-3.80, 3.85), parallel preflight (3.81), host/CI/Stage guidance (3.82-3.84, 3.88-3.89), uitap shell (3.86), receipt schema (3.87), and taxonomy/evidence/trim (3.90-3.92). (D202)
 
 ## 4. Error-Handling Matrix
 
@@ -193,6 +221,12 @@ Written for the AI Builder that implements this amendment and for the Oracle who
 | No project context exists in the read scope | Give the two-sentence primer plus the `interview me for a spec: <idea>` entry brief | (D88) (D117) |
 | No-prompt invoked mid-Stage-0/1 interview | Report the current blocking question or open item; do not restart the interview | (D105) |
 | Context exists but the stage is undetermined from the read-scope files | State the ambiguity and offer the two most likely stage briefs | (D109) (D117) |
+| A compound AC token or semicolon appears outside inline code | Warn; split to one checkable claim, PASS remains | (D203) (D222) |
+| A `; supersedes:` target is missing or not earlier | Fail both spec gates; semicolonless supersedes text is ordinary prose and ignored | (D204) (D221) |
+| A flow selector label is absent from active spec text | Fail the freeze verifier unless the step sets `"_external": true` or `"regex": true` | (D210) (D223) |
+| A partition interface file or symbol is missing at preflight | Fail preflight; do not fan out | (D206) (D225) |
+| A hosted CI run fails or drifts before release | Smoke at Stage 6; fix workflow or ignore rules before Stage 9 | (D208) |
+| Baseline pin is missing or red before edits | Stop; record the v0.10.1 baseline receipt in HANDOFF.md | (D201) (D229) |
 ### 4.1 Refactor failure handling (not bound by 3.61 advisory precedence)
 
 Refactor failures follow this order: secret or 0600 drift → revert offending
@@ -224,6 +258,7 @@ projection drift. (D190) (D199)
 - The advisory layer reads only HANDOFF.md, AGENTS.md, spec/ and SKILL.md; it adds no state file, CLI or runtime engine. (D74) (D77) (D90) (D91) (D101)
 - `docs/STRUCTURE.md` is the canonical structure map, `The_Artifact_Method.md` owns terminology, README owns the command inventory, and `spec/refactor-inventory.md` plus `spec/security-notes.md` hold non-normative findings and dispositions. (D146) (D147) (D162) (D163) (D165)
 - Hygiene enforcement lives in stdlib tests inside `SWEEP`; drivers remain single-file with uniform internal section order and `check()`-based selftests. (D145) (D168) (D169) (D173)
+- Beta-feedback additions stay inside existing single-file scripts and references: AC/flow checks in `verify-spec-outputs.sh`, supersedes validation in both `verify-spec-outputs.sh` and `spec-diff.py`, preflight in `scope-check.py`, index schema in `ac-runner.py`, `shell` verb/step in `uitap.py`; no new dependency or shared runtime module. (D203) (D204) (D206) (D210) (D211) (D212)
 
 ## 6. Locked Decisions Log
 
@@ -429,6 +464,40 @@ One line per decision; full entries live in decisions.md.
 - D198 AC-37 freeze citations completed
 - D199 pass-2 cleanup (row 206, precedence order, 3.66, AC-50 bump trigger)
 - D200 Freeze Gate: revision 18 FROZEN
+- D201 brownfield-extension beta-fix lane baseline pin v0.10.1
+- D202 beta reports addressed as one increment
+- D203 compound-AC verifier warning
+- D204 supersedes declaration field validated in both spec gates
+- D205 visual-token amendment path in lanes reference
+- D206 scope-check preflight for interface files and symbols
+- D207 host and device hygiene checklist
+- D208 hosted-runner CI smoke at Stage 6
+- D209 Stage 3 emulator honesty and open loop
+- D210 flow-label freeze check with external opt-out
+- D211 uitap shell verb and flow step for staging
+- D212 one flow-index schema constant with round-trip selftest
+- D213 metering hook convention and not-metered value
+- D214 physical-device confirmations as tracked artifacts
+- D215 seven new failure taxonomy and gate-matrix classes
+- D216 beta-run evidence in open loops, ledger, roadmap
+- D217 fluff trim with every pinned contract kept
+- D218 ship as 0.11.0 with CHANGELOG entry
+- D219 Freeze Gate: revision 19 FROZEN
+- D220 historical version/behavior ACs vs 0.11.0 changes
+- D221 semicolon-prefixed supersedes grammar
+- D222 compound-AC lint word-boundary and inline-code rules
+- D223 flow-label normalized match and opt-outs
+- D224 visual-token WCAG 2.1 AA thresholds and retained gates
+- D225 preflight symbol token detection and --root
+- D226 metering record format and forbidden estimates
+- D227 exact taxonomy-to-gate mapping
+- D228 beta increment concern-area table
+- D229 pre-edit baseline pin recorded in HANDOFF
+- D230 cold review pass 1 adjudicated and rechecked
+- D231 trim line caps enforced by prompt_sync_check
+- D232 Freeze Gate: revision 19 re-confirmed
+- D233 pass-2 disposition conditional freeze
+- D234 pass-3 fixes and pass-4 verification
 
 ## 7. Acceptance Criteria
 
@@ -464,13 +533,13 @@ One line per decision; full entries live in decisions.md.
 - AC-30. No-prompt invocation without argument, with a stage/phase argument, with no project context, with an ambiguous stage and context present, and mid-Stage-0/1 interview each follow their specified branch within roughly 10 lines and under 150 words, with the two-sentence primer core. (D76) (D80) (D81) (D88) (D94) (D104) (D105) (D109) (D117)
 - AC-31. The feature creates no file and writes nothing, derives from the bounded read scope, cites governing decisions or ACs, and includes exact commands where a command exists for a mechanical gate or receipt. (D77) (D83) (D90) (D91) (D106) (D120)
 - AC-32. DRAFT/REVIEW with and without OPEN/NOTE items, stale handoff, failing sweep, open swarm findings, waivers and the D88/D109 branches each produce their specified suggestion under the §3.61 precedence, with no gate auto-advance; the D85 warning applies only when a frozen spec exists. (D84) (D85) (D86) (D87) (D89) (D101) (D116) (D117) (D124) (D133)
-- AC-33. Every live version stamp, including spec/spec.md and spec/decisions.md, reads 0.10.0 in lockstep while frozen target trios keep their historical stamps. (D100) (D111)
+- AC-33. (Historical, satisfied at v0.10.0; current rule AC-112.) Every live version stamp, including spec/spec.md and spec/decisions.md, reads 0.10.0 in lockstep while frozen target trios keep their historical stamps. (D100) (D111) (D220)
 - AC-34. Every role's stage or gate output ends with a distinct labelled '## What's next?' section carrying the checkpoint ID, one primary next step plus at most two alternatives, the exact brief, gate or receipt, command where applicable, and citations in terse imperative. (D79) (D92) (D93) (D95) (D96) (D108) (D119) (D122) (D123) (D129)
 - AC-35. The 7 applicable concern areas are resolved with 0 OPEN and the 3 N/A areas carry recorded reasons. (D75)
 - AC-36. At the 0.10.0 gate, the full v0.9.0 `SWEEP` plus `verify-spec-outputs.sh spec` and `spec-diff.py spec` are green and recorded as the baseline regression receipt. (D73) (D112)
 - AC-37. The refactor is a brownfield-fix increment with the v0.10.0 full `SWEEP` plus verifier and spec-diff green as baseline (contract headers stay 0.10.0 until the final AC-50 acceptance gate), and it freezes normally with a pre-freeze abstract, cold review and `brownfield-fix` lane in AGENTS.md and HANDOFF.md. (D136) (D140) (D156) (D181) (D182) (D194) (D199) (D38)
 - AC-38. Zero TODO/FIXME/commented-out code and dead imports in live code and docs, historical records exempt, enforced by stdlib check(s) in `SWEEP` with no new dependency. (D141) (D145) (D154) (D174)
-- AC-39. All public paths stay fixed and every selftest, parity corpus, CLI verb and flag is unchanged; `--help`, selftest output and parity baseline are compared before and after. (D142) (D143) (D175) (D179)
+- AC-39. (Historical, satisfied for the v0.10.1 spotless refactor; see 3.94.) All public paths stay fixed and every selftest, parity corpus, CLI verb and flag is unchanged; `--help`, selftest output and parity baseline are compared before and after. (D142) (D143) (D175) (D179) (D220)
 - AC-40. A 4-6 lens read-only inventory swarm precedes edits, stateful refactor is serial, and four cold verification lenses (correctness, security, docs/coherence, mechanical hygiene) follow. (D144) (D176)
 - AC-41. Every finding appears in `spec/refactor-inventory.md` with finding → decision → receipt rows; security findings, waivers and 0600/secret checks appear in `spec/security-notes.md`. (D146) (D147) (D160)
 - AC-42. Unused internal helpers, imports, variables and unreferenced classes are removed after AST/grep verification while all public CLI symbols and `TAM_REFERENCE` remain; zero AST-identical duplicate function bodies remain within each single-file driver with near-duplicates dispositioned in `spec/refactor-inventory.md`. (D148) (D149) (D172) (D186) (D189)
@@ -479,9 +548,90 @@ One line per decision; full entries live in decisions.md.
 - AC-45. `The_Artifact_Method.md` carries a terminology section pinned by `prompt_sync_check`; README carries one command inventory pinned against each runtime script's `--help`; `shipped_links_check.py` checks relative links, section anchors and D7 tag-pinned absolute URLs across shipped `.md` files. (D163) (D164) (D165) (D196)
 - AC-46. `bump-version.py` sets the Method header date and CHANGELOG date from one `--date`, and `prompt_sync_check` pins their equality. (D167)
 - AC-47. Single-file drivers follow constants → helpers → core → CLI → selftest section order with uniform banners, and all selftest-capable scripts use `check()`-based assertions and `--selftest` dispatch inside their own file. (D159) (D168) (D169) (D173)
-- AC-48. Version bump to 0.10.1 in lockstep with all live stamps; `EXCLUDES` and `ATTESTED_FILES` keep their shape with no attested file dropped; D67 deferrals remain unless stdlib-cheap. (D152) (D153) (D161)
+- AC-48. (Historical, satisfied at v0.10.1; current rule AC-112.) Version bump to 0.10.1 in lockstep with all live stamps; `EXCLUDES` and `ATTESTED_FILES` keep their shape with no attested file dropped; D67 deferrals remain unless stdlib-cheap. (D152) (D153) (D161) (D220)
 - AC-49. Work order is inventory → freeze → hygiene gates → reversible structural steps → docs unification → verification; a step breaking a gate is reverted with reason recorded; acceptance stops are freeze, the hygiene checkpoint and the final AC-50 gate (no D35 phase gates), and no push occurs unasked. (D151) (D157) (D177) (D193)
 - AC-50. The 'Spotless pass' report and unified Oracle guides use second-person imperative voice; the final gate requires full SWEEP, zero hygiene findings, clean verification swarm and local zip checksum chain. (D155) (D158) (D178) (D180)
+- AC-51. `verify-spec-outputs.sh` emits a compound-AC warning for a word-boundary `and` token outside inline code. (D203) (D222)
+- AC-52. `verify-spec-outputs.sh` emits a compound-AC warning for a word-boundary `plus` token outside inline code. (D203) (D222)
+- AC-53. `verify-spec-outputs.sh` emits a compound-AC warning for a semicolon outside inline code. (D203) (D222)
+- AC-54. A compound-AC warning stays non-fatal with exit 0 `result: PASS`. (D203) (D222)
+- AC-55. `verify-spec-outputs.sh` selftest covers the compound-AC warning. (D222)
+- AC-56. `verify-spec-outputs.sh` rejects a `supersedes:` target that is not an earlier decision. (D204) (D221)
+- AC-57. `verify-spec-outputs.sh` rejects a `supersedes:` target that does not exist. (D204) (D221)
+- AC-58. `spec-diff.py` rejects a non-earlier `supersedes:` target. (D204) (D221)
+- AC-59. `spec-diff.py` rejects a missing `supersedes:` target. (D204) (D221)
+- AC-60. `verify-spec-outputs.sh` selftest accepts a valid `; supersedes:` clause. (D221)
+- AC-61. `spec-diff.py` selftest accepts a valid `; supersedes:` clause. (D221)
+- AC-62. Both spec-gate selftests ignore semicolonless supersedes text. (D221)
+- AC-63. `references/lanes.md` documents the visual-token amendment path. (D205) (D224)
+- AC-64. `references/lanes.md` states the WCAG 2.1 AA contrast thresholds 4.5:1 normal text, 3:1 large text or UI. (D205) (D224)
+- AC-65. `references/lanes.md` states the visual-token path retains Stage 0/1 freeze, pre-freeze abstract, supersedes citation, no reopening behavior/data rules. (D205) (D224)
+- AC-66. `scripts/scope-check.py` supports `--preflight` with optional `--root DIR`. (D206) (D225)
+- AC-67. `scope-check.py --preflight` fails on a missing interface file. (D206) (D225)
+- AC-68. `scope-check.py --preflight` fails on a missing `path::Symbol` word-boundary token. (D206) (D225)
+- AC-69. `scope-check.py --preflight` passes when every interface file exists with each named symbol present. (D206) (D225)
+- AC-70. `scope-check.py` selftest covers preflight success. (D206) (D225)
+- AC-71. `scope-check.py` selftest covers preflight failure. (D206) (D225)
+- AC-72. `references/target-bridge.md` carries the Stage 6b host/device hygiene checklist. (D207)
+- AC-73. The hygiene checklist names `adb shell df -h /data`, warm AVD reuse, one-file staging, never wiping user data. (D207)
+- AC-74. The hygiene checklist names daemon stop, leaked-tester kill, low-memory AVD RAM/Gradle heap sizing. (D207)
+- AC-75. `SKILL.md` links the host/device hygiene checklist in `references/target-bridge.md`. (D207)
+- AC-76. `The_Artifact_Method.md` Stage 6 requires a hosted-runner CI smoke before public release. (D208)
+- AC-77. `SKILL.md` gates rules require the hosted-runner CI smoke at Stage 6. (D208)
+- AC-78. `The_Artifact_Method.md` Stage 6 names deprecated runner setup actions as a CI drift trap. (D208)
+- AC-79. `The_Artifact_Method.md` Stage 6 names generated ignore files hiding build wrappers as a CI drift trap. (D208)
+- AC-80. `The_Artifact_Method.md` Stage 3 records emulator/driver substitution as an open loop, not Stage 3 complete. (D209)
+- AC-81. `SKILL.md` gates rules state Stage 3 is not complete on a driver smoke alone. (D209)
+- AC-82. `verify-spec-outputs.sh` fails a freeze when a `<spec-dir>/flows/*.json` selector label is absent from active spec text. (D210) (D223)
+- AC-83. A flow step with `"_external": true` is exempt from the flow-label check. (D210) (D223)
+- AC-84. A flow step with `"regex": true` is exempt from the flow-label check. (D210) (D223)
+- AC-85. The flow-label check matches labels case-insensitively with collapsed whitespace against active spec text. (D223)
+- AC-86. `verify-spec-outputs.sh` selftest covers flow-label match, retired-label failure, external opt-out, regex opt-out. (D210) (D223)
+- AC-87. `docs/flow.md` documents the flow-label rule, `_external: true` opt-out, `regex: true` opt-out. (D210)
+- AC-88. `scripts/uitap.py` exposes a `shell <command...>` verb. (D211)
+- AC-89. `uitap.py flow` translates `{"cmd": "shell", "command": [...]}` into a shell step. (D211)
+- AC-90. `uitap.py` rejects a shell command that is empty, non-list, or contains an empty string. (D211)
+- AC-91. `uitap.py` maps a non-zero adb shell exit to driver exit 1. (D211)
+- AC-92. `uitap.py` selftest covers shell parser, translation, validation, exit mapping. (D211)
+- AC-93. `docs/flow.md` documents the shell flow step. (D211)
+- AC-94. `docs/uitap.md` documents the shell verb. (D211)
+- AC-95. `scripts/ac-runner.py` defines `FLOW_INDEX_REQUIRED` with keys `passed`, `failed`, `steps_total`, `steps`. (D212)
+- AC-96. `ac-runner.py run` validates `index.json` with `FLOW_INDEX_REQUIRED`. (D212)
+- AC-97. `ac-runner.py` selftest round-trips an emitted receipt through validation. (D212)
+- AC-98. `ac-runner.py` selftest rejects a receipt missing a required key. (D212)
+- AC-99. `The_Artifact_Method.md` §11 defines the per-phase metering record format with `not metered` as a first-class value. (D213) (D226)
+- AC-100. `The_Artifact_Method.md` §11 forbids estimating unmetered usage. (D213) (D226)
+- AC-101. `SKILL.md` gates rules state the metering convention with `not metered` first-class, never estimated. (D213) (D226)
+- AC-102. `The_Artifact_Method.md` Stage 7 requires physical-device confirmation as a tracked screenshot or `adb` artifact. (D214)
+- AC-103. `SKILL.md` gates rules require physical-device confirmation as a tracked artifact, never prose. (D214)
+- AC-104. `The_Artifact_Method.md` §7 taxonomy lists all seven new failure classes. (D215) (D227)
+- AC-105. `references/gate-matrix.json` maps the seven new classes to the exact gates in 3.90. (D215) (D227)
+- AC-106. `gate-check.py` selftest asserts the exact seven class-to-gate mappings. (D215) (D227)
+- AC-107. `The_Artifact_Method.md` §13 records parallel-lane field exercise while keeping the independent metered study open. (D216)
+- AC-108. `The_Artifact_Method.md` §14 records the Locus Reader beta-run anchors. (D216)
+- AC-109. `ROADMAP.md` Done records the Locus Reader beta runs. (D216)
+- AC-110. `prompt_sync_check` enforces shipped-prose line caps: SKILL 280, Method 600, README 260, quickstart 70. (D217) (D231)
+- AC-111. The full SWEEP stays green after the trim. (D217)
+- AC-112. Every live version stamp reads 0.11.0 under `prompt_sync_check`. (D218) (D220)
+- AC-113. `CHANGELOG.md` carries a 0.11.0 entry describing the beta feedback. (D218)
+- AC-114. `spec/review-findings.md` contains revision-19 pass-1 findings with dispositions. (D230)
+- AC-115. `spec/review-findings.md` records revision-19 pass-2 findings with dispositions. (D233)
+- AC-116. Revision 19 is FROZEN with 0 OPEN. (D233)
+- AC-117. Both spec gates PASS on `spec/`. (D233)
+- AC-118. `HANDOFF.md` records the v0.10.1 baseline pin with its receipt path. (D201) (D229)
+- AC-119. `spec.md` records the beta concern-area table with 8 applicable groups, 2 N/A reasons. (D228)
+- AC-120. `verify-spec-outputs.sh` selftest covers a clean single-claim AC without warning. (D222)
+- AC-121. `verify-spec-outputs.sh` selftest covers a frozen-trio PASS with a compound-AC warning. (D222)
+- AC-122. `scope-check.py --preflight` passes a partition with an empty interfaces list. (D225)
+- AC-123. Manual review confirms duplicated-rationale removal from shipped prose. (D231)
+- AC-124. `spec.md` 3.99 maps the two beta reports to the amendment categories. (D202)
+- AC-125. `The_Artifact_Method.md` §13 keeps physical-device breadth open. (D216)
+- AC-126. `The_Artifact_Method.md` §13 keeps metering open. (D216)
+- AC-127. `ROADMAP.md` Now lists physical-device breadth as open. (D216)
+- AC-128. `ROADMAP.md` Now lists metering as open. (D216)
+- AC-129. `spec/review-findings.md` records pass-3 dispositions closing with no blocker or major. (D233)
+- AC-130. `verify-spec-outputs.sh` selftest covers non-fatal exit 0 on a compound-AC warning. (D234)
+- AC-131. `spec/review-findings.md` records pass-4 verification closure with no blocker or major. (D234)
 
 ## 8. Performance Targets
 
@@ -490,6 +640,7 @@ One line per decision; full entries live in decisions.md.
 - PT-3. Phase 0 MUST be net-negative in LOC. (D35)
 - PT-4. The no-prompt answer stays around 10 lines and under 150 words, and the 'What's next?' section offers one primary step plus at most two alternatives. (D93) (D94)
 - PT-5. Hygiene checks are stdlib-only, add no new runtime dependency or build step, and keep the full `SWEEP` green. (D145) (D154)
+- PT-6. Trimmed shipped prose stays pointer-length and SKILL.md stays at or below 280 lines. (D217)
 
 ## 9. Design Conventions
 
@@ -499,7 +650,8 @@ One line per decision; full entries live in decisions.md.
 - DC-4. Prose is markdown-first: assemble the chat edition by hand, not with a generator framework. (D14)
 - DC-5. The '## What's next?' section uses the full field set (checkpoint, next step, alternatives, exact brief, gate or receipt, command, decision citation) in terse imperative; the three core fields are next step, exact brief and gate or receipt. (D92) (D95) (D96) (D119)
 - DC-6. The 'Spotless pass' inventory uses finding → decision → receipt rows, and unified Oracle guides use second-person imperative voice. (D147) (D158) (D178)
+- DC-7. Shipped prose stays pointer-length where a single home exists; trimmed docs keep every pinned contract. (D217)
 
 ## 10. Open Questions
 
-None; all questions were resolved before freeze by D8, D13, D32, D33, the 41 refactor questions (Q1-Q41, D140-D180), setup D136-D139 and abstract D181. (D58) (D138) (D197)
+None; all questions were resolved before freeze by D8, D13, D32, D33, the 41 refactor questions (Q1-Q41, D140-D180), setup D136-D139, abstract D181, and the beta-feedback trim decisions D201-D234. (D58) (D138) (D197) (D219) (D232) (D233) (D234)

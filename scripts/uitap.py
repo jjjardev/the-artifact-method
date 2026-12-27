@@ -50,6 +50,7 @@ Commands:
   shot <name> [--scale 0..1]             screenshot to <name>.png
   notifications [--package PKG] [--list] count/list notifications by app
   flow <file.json>                       run a step sequence on one device
+  shell <command...>                     run adb shell command (corpus staging)
   screen                                 physical size and density
   selftest                               internal checks, no device needed
   version                                print the tool version
@@ -74,7 +75,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 
-VERSION = "0.10.1"
+VERSION = "0.11.0"
 ADB = os.environ.get("ADB", "adb")
 EVIDENCE_DIR = os.environ.get("UITAP_EVIDENCE_DIR", ".uitap/evidence")
 
@@ -92,6 +93,7 @@ FLOW_POSITIONAL = {
     "key": "name",
     "swipe": "coords",
     "shot": "name",
+    "shell": "command",
 }
 
 Node = namedtuple(
@@ -965,6 +967,7 @@ def selftest():
         (["swipe", "1", "2", "3", "4"], "swipe"),
         (["shot", "x"], "shot"),
         (["flow", "x.json"], "flow"),
+        (["shell", "rm", "-f", "/sdcard/x"], "shell"),
         (["screen"], "screen"),
         (["version"], "version"),
     ]
@@ -996,6 +999,16 @@ def selftest():
           == ["text", "--into", "Title", "Solo", "--clear"], "flow text into argv")
     check(step_argv({"cmd": "swipe", "coords": "up", "distance": 500})
           == ["swipe", "up", "--distance", "500"], "flow swipe argv")
+    check(step_argv({"cmd": "shell", "command": ["rm", "-f", "/sdcard/x"]})
+          == ["shell", "rm", "-f", "/sdcard/x"], "flow shell argv")
+    for _bad_shell in ({"cmd": "shell", "command": "rm -f /sdcard/x"},
+                       {"cmd": "shell", "command": []},
+                       {"cmd": "shell", "command": ["rm", ""]}):
+        try:
+            step_argv(_bad_shell)
+            check(False, f"shell command rejects bad shape: {_bad_shell!r}")
+        except AdbError:
+            check(True, f"shell command rejects bad shape: {_bad_shell!r}")
     check(step_argv({"cmd": "wait", "label": "X", "timeout": None}) == ["wait", "X"],
           "flow omits null flags")
     check(step_argv({"cmd": "tap", "label": "X", "dry_run": False}) == ["tap", "X"],
@@ -1172,7 +1185,24 @@ def selftest():
     check(_sem_invalid(["text", "héllo"]), "non-ASCII text rejected semantically")
     check(_sem_invalid(["find"]), "selector-less find rejected semantically")
     check(_sem_invalid(["version"]), "version is not a flow step")
+    check(_sem_invalid(["shell"]), "empty shell command rejected semantically")
+    check(not _sem_invalid(["shell", "rm", "-f", "/sdcard/x"]),
+          "shell command passes semantic validation")
     check(not _sem_invalid(["tap", "Save"]), "valid tap passes semantic validation")
+    _orig_run_sh = subprocess.run
+    try:
+        subprocess.run = lambda *a, **k: _NS(returncode=0, stdout="staged\n", stderr="")
+        _sa = A()
+        _sa.command = ["rm", "-f", "/sdcard/x"]
+        _sa._flow_error = None
+        with contextlib.redirect_stdout(io.StringIO()):
+            check(cmd_shell(_sa, "s", Logger(None)) == 0, "shell command success")
+        subprocess.run = lambda *a, **k: _NS(returncode=2, stdout="", stderr="boom")
+        with contextlib.redirect_stderr(io.StringIO()):
+            check(cmd_shell(_sa, "s", Logger(None)) == 1
+                  and _sa._flow_error == "shell exit 2", "shell failure maps to exit 1")
+    finally:
+        subprocess.run = _orig_run_sh
 
     # Contract: redact compound keys and reject garbage PNGs
     check("csvalue" not in redact_text("client_secret=csvalue"),
@@ -1699,6 +1729,10 @@ def build_parser():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     fl.add_argument("file", help="JSON file with a list of steps")
+
+    shl = new_sub("shell", help="run an adb shell command (staging, cleanup)")
+    shl.add_argument("command", nargs=argparse.REMAINDER,
+                     help="command words passed to adb shell")
 
     new_sub("screen", help="physical size and density")
     new_sub("selftest", help="internal checks, no device needed")
@@ -2387,6 +2421,23 @@ def cmd_notifications(args, serial, log):
     return 0
 
 
+def cmd_shell(args, serial, log):
+    words = [str(w) for w in (getattr(args, "command", None) or [])]
+    cp = adb(serial, ["shell"] + words, timeout=120, check=False)
+    out = redact_text(cp.stdout or "")
+    err = redact_text(cp.stderr or "")
+    if out:
+        sys.stdout.write(out if out.endswith("\n") else out + "\n")
+    if err:
+        sys.stderr.write(err if err.endswith("\n") else err + "\n")
+    if cp.returncode != 0:
+        args._flow_error = f"shell exit {cp.returncode}"
+        log.write(f"shell -> exit {cp.returncode}")
+        return 1
+    log.write("shell -> ok")
+    return 0
+
+
 def cmd_screen(args, serial, log):
     w, h = screen_size(serial)
     cp = adb(serial, ["shell", "wm", "density"], check=False)
@@ -2402,6 +2453,9 @@ def validate_step_semantics(args):
     cmd = args.cmd
     if cmd in ("version", "selftest"):
         raise AdbError(f"{cmd} is not a flow step")
+    if cmd == "shell" and (not getattr(args, "command", None)
+                           or any(str(w) == "" for w in args.command)):
+        raise AdbError("shell needs a non-empty command (shell <command...>)")
     if cmd in ("find", "wait", "wait-gone", "scroll-to") and not _has_selector(args):
         raise AdbError(f"{cmd} needs a label or --id selector")
     if getattr(args, "label", None) == "":
@@ -2522,6 +2576,11 @@ def step_argv(step):
                        if isinstance(step, dict) else
                        "flow step must be an object with 'cmd'")
     cmd = str(step["cmd"]).strip().lower().replace("_", "-")
+    if cmd == "shell" and "command" in step:
+        _cmdval = step["command"]
+        if (not isinstance(_cmdval, list) or not _cmdval
+                or any(not isinstance(w, str) or w == "" for w in _cmdval)):
+            raise AdbError("shell command must be a non-empty list of non-empty strings")
     argv = [cmd]
     positional = FLOW_POSITIONAL.get(cmd)
     if cmd == "tap" and positional not in step and "target" in step:
@@ -2828,6 +2887,7 @@ DISPATCH = {
     "swipe": cmd_swipe,
     "shot": cmd_shot,
     "notifications": cmd_notifications,
+    "shell": cmd_shell,
     "screen": cmd_screen,
     "flow": cmd_flow,
 }

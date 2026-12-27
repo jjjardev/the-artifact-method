@@ -251,6 +251,411 @@
       "ac": "AC-50",
       "kind": "manual",
       "reason": "process: full SWEEP, zero hygiene findings, four-lens cold verification and local zip checksum chain"
+    },
+    {
+      "ac": "AC-51",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers word-boundary `and` outside inline code"
+    },
+    {
+      "ac": "AC-52",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers word-boundary `plus` outside inline code"
+    },
+    {
+      "ac": "AC-53",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers semicolon outside inline code"
+    },
+    {
+      "ac": "AC-54",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest confirms compound warning exits 0 PASS"
+    },
+    {
+      "ac": "AC-55",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers the compound-AC warning"
+    },
+    {
+      "ac": "AC-56",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest rejects non-earlier supersedes target"
+    },
+    {
+      "ac": "AC-57",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest rejects missing supersedes target"
+    },
+    {
+      "ac": "AC-58",
+      "kind": "manual",
+      "reason": "process: spec-diff selftest rejects non-earlier supersedes target"
+    },
+    {
+      "ac": "AC-59",
+      "kind": "manual",
+      "reason": "process: spec-diff selftest rejects missing supersedes target"
+    },
+    {
+      "ac": "AC-60",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest accepts valid semicolon-prefixed supersedes clause"
+    },
+    {
+      "ac": "AC-61",
+      "kind": "manual",
+      "reason": "process: spec-diff selftest accepts valid semicolon-prefixed supersedes clause"
+    },
+    {
+      "ac": "AC-62",
+      "kind": "manual",
+      "reason": "process: both spec-gate selftests ignore semicolonless supersedes text"
+    },
+    {
+      "ac": "AC-63",
+      "kind": "manual",
+      "reason": "process: references/lanes.md documents visual-token amendment path"
+    },
+    {
+      "ac": "AC-64",
+      "kind": "manual",
+      "reason": "process: references/lanes.md states WCAG 2.1 AA 4.5:1 and 3:1 thresholds"
+    },
+    {
+      "ac": "AC-65",
+      "kind": "manual",
+      "reason": "process: references/lanes.md states retained freeze, abstract, supersedes citation, no reopening"
+    },
+    {
+      "ac": "AC-66",
+      "kind": "manual",
+      "reason": "process: scope-check --help and selftest cover --preflight with --root"
+    },
+    {
+      "ac": "AC-67",
+      "kind": "manual",
+      "reason": "process: scope-check selftest covers missing interface file failure"
+    },
+    {
+      "ac": "AC-68",
+      "kind": "manual",
+      "reason": "process: scope-check selftest covers missing path::Symbol token failure"
+    },
+    {
+      "ac": "AC-69",
+      "kind": "manual",
+      "reason": "process: scope-check preflight passes existing interface files with named symbols present"
+    },
+    {
+      "ac": "AC-70",
+      "kind": "manual",
+      "reason": "process: scope-check selftest covers preflight success"
+    },
+    {
+      "ac": "AC-71",
+      "kind": "manual",
+      "reason": "process: scope-check selftest covers preflight failure"
+    },
+    {
+      "ac": "AC-72",
+      "kind": "manual",
+      "reason": "process: references/target-bridge.md carries host/device hygiene checklist"
+    },
+    {
+      "ac": "AC-73",
+      "kind": "manual",
+      "reason": "process: target-bridge checklist includes df command, warm AVD, one-file staging, no wipe"
+    },
+    {
+      "ac": "AC-74",
+      "kind": "manual",
+      "reason": "process: target-bridge checklist includes daemon stop, tester kill, AVD/Gradle sizing"
+    },
+    {
+      "ac": "AC-75",
+      "kind": "manual",
+      "reason": "process: SKILL.md links the target-bridge hygiene checklist"
+    },
+    {
+      "ac": "AC-76",
+      "kind": "manual",
+      "reason": "process: Method Stage 6 requires hosted-runner CI smoke"
+    },
+    {
+      "ac": "AC-77",
+      "kind": "manual",
+      "reason": "process: SKILL gates rules require hosted-runner CI smoke at Stage 6"
+    },
+    {
+      "ac": "AC-78",
+      "kind": "manual",
+      "reason": "process: Method Stage 6 names deprecated runner setup actions"
+    },
+    {
+      "ac": "AC-79",
+      "kind": "manual",
+      "reason": "process: Method Stage 6 names generated ignore files hiding build wrappers"
+    },
+    {
+      "ac": "AC-80",
+      "kind": "manual",
+      "reason": "process: Method Stage 3 records emulator substitution as open loop"
+    },
+    {
+      "ac": "AC-81",
+      "kind": "manual",
+      "reason": "process: SKILL gates rules state Stage 3 is not complete on driver smoke alone"
+    },
+    {
+      "ac": "AC-82",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers retired flow-label failure"
+    },
+    {
+      "ac": "AC-83",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers _external opt-out"
+    },
+    {
+      "ac": "AC-84",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers regex opt-out"
+    },
+    {
+      "ac": "AC-85",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs matches flow labels case-insensitively with collapsed whitespace"
+    },
+    {
+      "ac": "AC-86",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers flow-label match, failure, external, regex"
+    },
+    {
+      "ac": "AC-87",
+      "kind": "manual",
+      "reason": "process: docs/flow.md documents flow-label rule, _external opt-out, regex opt-out"
+    },
+    {
+      "ac": "AC-88",
+      "kind": "manual",
+      "reason": "process: uitap --help lists shell verb"
+    },
+    {
+      "ac": "AC-89",
+      "kind": "manual",
+      "reason": "process: uitap selftest covers shell flow step translation"
+    },
+    {
+      "ac": "AC-90",
+      "kind": "manual",
+      "reason": "process: uitap selftest covers empty, non-list, empty-string shell rejection"
+    },
+    {
+      "ac": "AC-91",
+      "kind": "manual",
+      "reason": "process: uitap selftest covers non-zero shell exit mapping to 1"
+    },
+    {
+      "ac": "AC-92",
+      "kind": "manual",
+      "reason": "process: uitap selftest covers shell parser, translation, validation, exit mapping"
+    },
+    {
+      "ac": "AC-93",
+      "kind": "manual",
+      "reason": "process: docs/flow.md documents shell flow step"
+    },
+    {
+      "ac": "AC-94",
+      "kind": "manual",
+      "reason": "process: docs/uitap.md documents shell verb"
+    },
+    {
+      "ac": "AC-95",
+      "kind": "manual",
+      "reason": "process: ac-runner.py defines FLOW_INDEX_REQUIRED constant with four keys"
+    },
+    {
+      "ac": "AC-96",
+      "kind": "manual",
+      "reason": "process: ac-runner run validates index.json through FLOW_INDEX_REQUIRED"
+    },
+    {
+      "ac": "AC-97",
+      "kind": "manual",
+      "reason": "process: ac-runner selftest round-trips emitted receipt through validation"
+    },
+    {
+      "ac": "AC-98",
+      "kind": "manual",
+      "reason": "process: ac-runner selftest rejects receipt missing steps key"
+    },
+    {
+      "ac": "AC-99",
+      "kind": "manual",
+      "reason": "process: Method section 11 defines metering record format and not metered value"
+    },
+    {
+      "ac": "AC-100",
+      "kind": "manual",
+      "reason": "process: Method section 11 forbids estimates"
+    },
+    {
+      "ac": "AC-101",
+      "kind": "manual",
+      "reason": "process: SKILL gates rules state metering convention and not metered first-class"
+    },
+    {
+      "ac": "AC-102",
+      "kind": "manual",
+      "reason": "process: Method Stage 7 requires physical-device confirmation artifact"
+    },
+    {
+      "ac": "AC-103",
+      "kind": "manual",
+      "reason": "process: SKILL gates rules require physical-device confirmation artifact"
+    },
+    {
+      "ac": "AC-104",
+      "kind": "manual",
+      "reason": "process: Method section 7 taxonomy lists seven new failure classes"
+    },
+    {
+      "ac": "AC-105",
+      "kind": "manual",
+      "reason": "process: gate-matrix.json maps seven classes to 3.90 gates"
+    },
+    {
+      "ac": "AC-106",
+      "kind": "manual",
+      "reason": "process: gate-check selftest asserts exact seven class-to-gate mappings"
+    },
+    {
+      "ac": "AC-107",
+      "kind": "manual",
+      "reason": "process: Method section 13 records parallel-lane field exercise and open independent study"
+    },
+    {
+      "ac": "AC-108",
+      "kind": "manual",
+      "reason": "process: Method section 14 records Locus Reader beta anchors"
+    },
+    {
+      "ac": "AC-109",
+      "kind": "manual",
+      "reason": "process: ROADMAP Done records Locus Reader beta runs"
+    },
+    {
+      "ac": "AC-110",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check enforces line caps 280/600/260/70"
+    },
+    {
+      "ac": "AC-111",
+      "kind": "manual",
+      "reason": "process: full SWEEP green after trim"
+    },
+    {
+      "ac": "AC-112",
+      "kind": "manual",
+      "reason": "process: prompt_sync_check pins all live 0.11.0 stamps"
+    },
+    {
+      "ac": "AC-113",
+      "kind": "manual",
+      "reason": "process: CHANGELOG carries 0.11.0 entry with beta feedback"
+    },
+    {
+      "ac": "AC-114",
+      "kind": "manual",
+      "reason": "process: spec/review-findings.md records revision-19 pass-1 findings and dispositions"
+    },
+    {
+      "ac": "AC-115",
+      "kind": "manual",
+      "reason": "process: spec/review-findings.md records revision-19 pass-2 findings with dispositions"
+    },
+    {
+      "ac": "AC-116",
+      "kind": "manual",
+      "reason": "process: spec.md status FROZEN revision 19 with 0 OPEN"
+    },
+    {
+      "ac": "AC-117",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs.sh and spec-diff.py PASS on spec/"
+    },
+    {
+      "ac": "AC-118",
+      "kind": "manual",
+      "reason": "process: HANDOFF.md records v0.10.1 baseline SWEEP and spec-gate receipts"
+    },
+    {
+      "ac": "AC-119",
+      "kind": "manual",
+      "reason": "process: spec.md section 2/3.96 records 8 applicable concern groups and 2 N/A reasons"
+    },
+    {
+      "ac": "AC-120",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers a clean single-claim AC without warning"
+    },
+    {
+      "ac": "AC-121",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers a frozen trio staying PASS with a compound warning"
+    },
+    {
+      "ac": "AC-122",
+      "kind": "manual",
+      "reason": "process: scope-check selftest covers a partition with an empty interfaces list"
+    },
+    {
+      "ac": "AC-123",
+      "kind": "manual",
+      "reason": "process: manual review confirms duplicate-rationale removal from shipped prose"
+    },
+    {
+      "ac": "AC-124",
+      "kind": "manual",
+      "reason": "process: spec.md 3.99 maps the two beta reports to the amendment categories"
+    },
+    {
+      "ac": "AC-125",
+      "kind": "manual",
+      "reason": "process: Method section 13 keeps physical-device breadth open"
+    },
+    {
+      "ac": "AC-126",
+      "kind": "manual",
+      "reason": "process: Method section 13 keeps metering open"
+    },
+    {
+      "ac": "AC-127",
+      "kind": "manual",
+      "reason": "process: ROADMAP Now lists physical-device breadth as open"
+    },
+    {
+      "ac": "AC-128",
+      "kind": "manual",
+      "reason": "process: ROADMAP Now lists metering as open"
+    },
+    {
+      "ac": "AC-129",
+      "kind": "manual",
+      "reason": "process: spec/review-findings.md records pass-3 dispositions closing with no blocker or major"
+    },
+    {
+      "ac": "AC-130",
+      "kind": "manual",
+      "reason": "process: verify-spec-outputs selftest covers non-fatal exit 0 on a compound-AC warning"
+    },
+    {
+      "ac": "AC-131",
+      "kind": "manual",
+      "reason": "process: spec/review-findings.md records pass-4 verification closure with no blocker or major"
     }
   ]
 }

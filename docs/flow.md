@@ -23,6 +23,14 @@ CLI form automatically:
   evidence directory.
 - Webtap only: a step may set `"dialog": "accept"` for a `confirm()`-gated
   action on that step only (never commit it in `.webtap.json`).
+- UITAP only: a `shell` step runs `adb shell` on the one device for staging
+  or cleanup, e.g. `{"cmd": "shell", "command": ["rm", "-f", "/sdcard/x"]}`.
+  `command` must be a non-empty list of non-empty strings; pass shell
+  operators through `["sh", "-c", "..."]`.
+- Freeze-gate label rule: every selector label (`label`, `into`, `target`) in
+  `<spec-dir>/flows/*.json` must appear in the active spec text after
+  case-insensitive whitespace-collapsed matching. Mark an OS or system-dialog
+  step `"_external": true` or a regex-based step `"regex": true` to opt out.
 
 ## Positional keys by verb
 
@@ -38,6 +46,7 @@ CLI form automatically:
 | `shot` | `name` | |
 | `scroll` (webtap) | `direction` | Wheel-scroll the viewport |
 | `swipe` | `direction` or `coords` | Webtap: CDP touch; uitap: adb gesture |
+| `shell` (uitap) | `command` (list) | non-empty list of non-empty adb shell words; `["sh", "-c", "..."]` for operators |
 | `flow` | `file` | Nested flows are rejected |
 
 Uitap positional keys mirror the above (`value`, `name`, `coords` for

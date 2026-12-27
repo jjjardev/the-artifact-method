@@ -19,6 +19,34 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-27
+
+### Added
+- Beta-feedback verifier and protocol tooling (D201-D219): the spec verifier
+  warns on compound ACs, both spec gates validate `supersedes:` declarations,
+  the freeze verifier rejects retired flow labels under `spec/flows/*.json`
+  unless marked `"_external": true`, and `ac-runner.py` shares one flow-index
+  schema constant with a round-trip selftest.
+- Parallel build preflight: `scripts/scope-check.py PARTITION.json --preflight`
+  checks every `interfaces` file and `path::Symbol` before workers start; the
+  visual-token amendment path is documented in `references/lanes.md`.
+- Android staging: `uitap.py shell <command...>` and a `shell` flow step.
+- Stage 6 hosted-runner CI smoke, Stage 3 emulator-honesty open loop,
+  physical-device confirmation artifacts, optional usage-metering hook, and a
+  Stage 6b host/device hygiene checklist in `references/target-bridge.md`.
+- Seven failure-taxonomy and gate-matrix classes: cross-layer ABI mismatch,
+  dependency license drift, CI environment drift, AVD storage exhaustion,
+  amendment citation drift, policy-store unit mismatch, cross-layer path
+  resolution.
+
+### Changed
+- Trimmed shipped prose across `SKILL.md`, `The_Artifact_Method.md`,
+  `README.md`, references, walkthroughs, and templates while keeping every
+  pinned contract (paths, terminology, command inventory, links, chat sync,
+  and the canonical What's next table).
+- Open loops, fact ledger, and ROADMAP record the Locus Reader participant beta
+  runs while keeping the independent metered case study open.
+
 ## [0.10.1] - 2026-12-26
 
 ### Changed
@@ -839,7 +867,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.8.1...v0.9.0

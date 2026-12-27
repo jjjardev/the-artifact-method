@@ -10,20 +10,31 @@ from repetition (`The_Artifact_Method.md` §13).
 - **One independent end-to-end case study with an evidence chain.**
   Participant kit (protocol, metering, outreach) landed in
   `docs/independent-case-study.md` (0.7.0); recruitment is the remaining step.
-  Why: Monofile (same author) is published, but no independently-run,
-  fully-metered write-up exists yet and §14 has no independent numbers.
-  Done when: a shipped app by another author has commit hashes, a CI run,
-  a release URL, a device/browser evidence bundle and a cost meter
-  recorded in §14, in public.
+  Why: Monofile/CubbiFile (same author) and the Locus Reader beta runs are
+  published anchors, but no independently-run, fully-metered write-up exists
+  yet and §14 has no independent numbers. Done when: a shipped app by another
+  author has commit hashes, a CI run, a release URL, a device/browser evidence
+  bundle and a cost meter recorded in §14, in public.
+- **Physical-device breadth and metering.** Beta runs used one emulator AVD and
+  exposed no token counter; the metering hook convention in §11 is ready for a
+  host that does. Physical-device confirmations must be tracked artifacts.
 
 ## Done
+
+- **Participant beta runs (Locus Reader v1.0.0 and v1.1.0)**. Two reports from
+  an AI harness using TAM: greenfield run (revision 19, 176 ACs, 8 device
+  flows) and brownfield-extension run (revision 31, 401 ACs, 10 parallel
+  proposers, 39-file media corpus gate). Field evidence: the parallel build
+  lane ran with 8+5 and 10 workers and zero scope violations; the security
+  axis ran as a dedicated audit lens and caught real issues; host storage,
+  CI-drift, flow-label, and compound-AC frictions drove the 0.11.0 fixes.
+  Participant-run, same-ecosystem, not independent TAM validation.
 
 - **AC acceptance runner, worked reference project, spec manifest** (0.7.0).
   `scripts/ac-runner.py` manifests §7 ACs, checks flow/manual/waived mapping
   coverage, and runs flows with evidence verification; `examples/worked-reference/`
   walks a complete tiny run (trio + app + flows) green in CI; the verifier emits
-  a `tam-spec/1` manifest (`references/spec-schema.json` describes the shape —
-  verifier-consumes-schema validation itself remains open).
+  a `tam-spec/1` manifest validated against `references/spec-schema.json`.
 
 - **CubbiFile follow-up case study** (2026-12-19). Monofile was archived and
   rebranded as CubbiFile (new app id, same logo); `docs/case-study-cubbifile.md`
@@ -49,12 +60,11 @@ from repetition (`The_Artifact_Method.md` §13).
 
 ## Next
 
-- **Two-subagent pilot of the parallel build lane.** The lane is documented in
-  `references/parallel-build.md` with its fallback threshold recorded (>2
-  integration defects or >25% rework of merged lines ends the pilot). Why: the
-  lane is specified and selftested, not yet exercised. Done when a real
-  project with seams runs the pilot and meters tokens, wall clock, integration
-  defects and rework against a single-agent baseline.
+- **Controlled single-agent baseline for the parallel build lane.** Field runs
+  exercised 8+5 and 10 disjoint-scope workers with zero scope violations and
+  the recorded fallback threshold (>2 integration defects or >25% rework ends
+  the pilot), but no controlled baseline meters tokens, wall clock, defects,
+  and rework against single-agent.
 
 ## Later
 

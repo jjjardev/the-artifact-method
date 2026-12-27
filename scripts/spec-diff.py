@@ -257,6 +257,17 @@ def compare(spec_dir, since, snapshot_path, save_snapshot,
     if order and order != list(range(1, len(order) + 1)):
         fails.append("decision numbers not sequential from D1 "
                      f"(got D{order[0]}..D{order[-1]}, {len(order)} entries)")
+    # Contract: semicolon-prefixed supersedes clauses point to earlier existing entries (D221).
+    for n, d in decisions.items():
+        for m in re.finditer(
+                r";\s*supersedes:\s*((?:D\d+(?:\s*(?:,|and)\s*D\d+)*))",
+                d["text"], re.IGNORECASE):
+            for tm in re.finditer(r"D(\d+)", m.group(1)):
+                target = int(tm.group(1))
+                if target >= n:
+                    fails.append(f"D{n} supersedes D{target}, which is not an earlier decision")
+                elif target not in decisions:
+                    fails.append(f"D{n} supersedes D{target}, which does not exist")
     if not status:
         fails.append("spec.md has no Status header row (cannot prove FROZEN state)")
     for n in duplicates:
@@ -391,6 +402,26 @@ def selftest():
         dangling = header + "- G-1. goal. (D1)\n- G-2. other. (D9)\n"
         check(quiet(fixture(td, clean_dec, dangling), None, None, None,
                        set(), set(), False, False) == 1, "dangling citation fails")
+        # Contract: supersedes declarations must be earlier existing decisions (D204).
+        sup_ok = ("# log\n- D1 [DECIDED] a - source: Q1\n"
+                  "- D2 [DECIDED] b - source: Q2; supersedes: D1\n")
+        check(quiet(fixture(td, sup_ok, clean_spec), None, None, None,
+                       set(), set(), False, False) == 0,
+               "valid supersedes declaration passes")
+        sup_early = ("# log\n- D1 [DECIDED] a - source: Q1 supersedes: D2\n"
+                     "- D2 [DECIDED] b - source: Q2\n")
+        check(quiet(fixture(td, sup_early, clean_spec), None, None, None,
+                       set(), set(), False, False) == 0,
+               "supersedes requires the semicolon prefix")
+        sup_self = "# log\n- D1 [DECIDED] a - source: Q1; supersedes: D1\n"
+        check(quiet(fixture(td, sup_self, header + "- G-1. goal. (D1)\n"), None, None, None,
+                       set(), set(), False, False) == 1,
+               "self supersedes declaration fails")
+        sup_missing = ("# log\n- D1 [DECIDED] a - source: Q1\n"
+                       "- D2 [DECIDED] b - source: Q2; supersedes: D9\n")
+        check(quiet(fixture(td, sup_missing, clean_spec), None, None, None,
+                       set(), set(), False, False) == 1,
+               "missing supersedes target fails")
         uncited = header + "- G-1. goal. (D1)\n"
         check(quiet(fixture(td, clean_dec, uncited), 1, None, None,
                        set(), set(), False, False) == 1, "uncited amendment fails")
