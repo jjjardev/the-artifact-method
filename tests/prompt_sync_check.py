@@ -417,6 +417,14 @@ check("deprecated runner setup actions" in _method_norm
       and "generated ignore files hiding build wrappers" in _method_norm,
       "Method Stage 6 retains required CI drift phrases")
 
+# Contract: fresh-skill isolation from TAM's own repo-only files (D88 read scope).
+check("never read repo-only files inside" in skill
+      and "never read files under `<SKILL_DIR>`" in _whats_next
+      and "do not inspect the skill folder for state" in _whats_next
+      and "never read repo-only files under `<SKILL_DIR>`" in agents
+      and "not skill payload" in readme,
+      "skill read scope excludes repo-only dev files in fresh projects")
+
 # Contract: software factory pipeline branding stays consistent across surfaces (D305).
 for _name, _text in (("SKILL", skill), ("README", readme), ("POSITIONING", positioning),
                      ("Method", method), ("STRUCTURE", structure),

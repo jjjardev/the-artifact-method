@@ -6,8 +6,15 @@ boundary and on every no-prompt invocation.
 
 ## Invariants
 
-- Read only HANDOFF.md, AGENTS.md, the `spec/` trio and SKILL.md; derive state
-  on demand, create no file and write nothing (D77, D90, D91).
+- Read only the **target project's** HANDOFF.md, AGENTS.md, the `spec/` trio
+  and the installed SKILL.md; never read files under `<SKILL_DIR>` (`spec/`,
+  `HANDOFF.md`, `AGENTS.md`, `handoffs/`, `tests/`, `maintainer/`,
+  `CHANGELOG.md`) as project state — the skill folder is tooling/templates
+  only. Derive state on demand, create no file and write nothing (D77, D90,
+  D91).
+- No project files in the target project (no `spec/`, `AGENTS.md`,
+  `HANDOFF.md`): do not inspect the skill folder for state; return the
+  two-sentence primer plus `interview me for a spec: <idea>` (D88, D117).
 - Every suggestion cites its governing decision number or acceptance criterion
   (D83). Never auto-advance a gate; the human owns gates (D74, D101).
   Angle-bracket placeholders in commands and receipts MUST be substituted

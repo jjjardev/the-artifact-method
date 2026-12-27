@@ -65,11 +65,16 @@ one cold pass plus one verification loop; a third pass only on blocker
 recurrence or a remaining major; beyond three needs a recorded Oracle
 extension. Preload the reviewer with the briefing pack in
 `references/scribe-protocol.md`; later passes get diff-only in the same
-session. Read `HANDOFF.md` at session start, verify its contract hash, and
-write it at gates and before reset (`assets/HANDOFF.template.md`). Context
-budget: reset at min(220k tokens, 50% of host window); exceeding either is a
-process violation — record the context estimate and reset marker first. Chat
-edition: `assets/stage-0-1-chat.prompt.md`.
+session. Read the target project's `HANDOFF.md` at session start, verify its
+contract hash, and write it at gates and before reset
+(`assets/HANDOFF.template.md`). Project state is only the target project's
+`HANDOFF.md`, `AGENTS.md` and `spec/` trio; never read repo-only files inside
+`<SKILL_DIR>` (`spec/`, `HANDOFF.md`, `AGENTS.md`, `handoffs/`, `tests/`,
+`maintainer/`, `CHANGELOG.md`) as project state. A fresh project with no
+project files gets the TAM primer plus `interview me for a spec: <idea>`.
+Context budget: reset at min(220k tokens, 50% of host window); exceeding either
+is a process violation — record the context estimate and reset marker first.
+Chat edition: `assets/stage-0-1-chat.prompt.md`.
 
 ## Laws
 

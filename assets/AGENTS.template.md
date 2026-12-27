@@ -52,6 +52,8 @@ record any promotion reason here and in `HANDOFF.md`).
 - Read `HANDOFF.md` at session start and verify its contract hash; write a
   fresh one after each gate, at session end, and before any context reset
   (template: `<SKILL_DIR>/assets/HANDOFF.template.md`). Archive old handoffs.
+  Project state is only this project's `HANDOFF.md`, `AGENTS.md` and `spec/`
+  trio; never read repo-only files under `<SKILL_DIR>` as project state.
 - Close every stage or gate with a `## What's next?` section from
   `<SKILL_DIR>/references/whats-next.md`; invoking the skill with no prompt
   gives a concise TAM primer and the current next step and exact brief.

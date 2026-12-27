@@ -45,10 +45,11 @@ replace the `SEED:` line with your idea.
 
 Pin a release tag and verify `SHA256SUMS` before use (`SECURITY.md`). The latest
 `skills` CLI needs Node.js 22.20+; older Node uses
-`npx skills@1.5.6 add jjjardev/the-artifact-method`. Manual install: copy the
-folder into `.agents/skills/` (project) or `~/.config/opencode/skills/`
-(opencode global), or unzip `the-artifact-method.zip` so `SKILL.md` sits at the
-skill folder root. Canonical listing:
+`npx skills@1.5.6 add jjjardev/the-artifact-method`. Manual install: unzip
+`the-artifact-method.zip` into `.agents/skills/` or
+`~/.config/opencode/skills/` so `SKILL.md` sits at the skill folder root; do
+not copy the repo root (repo-only `spec/`, `tests/`, `maintainer/`,
+`HANDOFF.md`, `AGENTS.md`, `handoffs/` are not skill payload). Canonical listing:
 https://www.skills.sh/jjjardev/the-artifact-method. If the installer shows a
 security report, read it; never pass `--bypass-audit`. The drivers send
 nothing except the adb/browser actions you invoke.

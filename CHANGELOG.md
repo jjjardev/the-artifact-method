@@ -19,6 +19,9 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+### Fixed
+- Fresh-skill isolation: SKILL.md, `references/whats-next.md` and the AGENTS template now state that project state comes only from the target project's `HANDOFF.md`/`AGENTS.md`/`spec/` trio; repo-only TAM development files under `<SKILL_DIR>` (`spec/`, `HANDOFF.md`, `AGENTS.md`, `handoffs/`, `tests/`, `maintainer/`, `CHANGELOG.md`) are never read as project state, and a fresh project with no files returns the primer plus `interview me for a spec: <idea>`. README manual-install instructions point to the curated release zip instead of copying the repo root; prompt_sync pins the guard.
+
 ## [0.19.0] - 2026-12-27
 
 ### Changed
