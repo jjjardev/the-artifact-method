@@ -1,5 +1,7 @@
 # The Artifact Method
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-reversed.svg"><img src="assets/logo-mark.svg" alt="The Artifact Method logo" width="160"></picture></p>
+
 The Artifact Method (TAM) is a spec-driven **software factory pipeline**: a
 human who writes little or no code owns intent, a frozen contract, sequencing
 and gates, while AI agents build, audit, package, test and release real
@@ -59,8 +61,7 @@ device/browser acceptance, fix, release. Most projects live in depths 1-2.
 
 - Ordered path from contract to release; parallel reads, single-context
   stateful work, plus an opt-in parallel build lane with write-scope receipts
-  and interface preflight (`references/parallel-build.md`,
-  `scripts/scope-check.py --preflight`).
+  and interface preflight (`references/parallel-build.md`, `scripts/scope-check.py`).
 - Durable state: `HANDOFF.md` at gates, pre-freeze abstract, cold review, context fitting, receipts.
 - A 15-row `## What's next?` guide (`references/whats-next.md`) plus a concise
   primer when invoked with no prompt, and the built-in Stage 0/1 engine
