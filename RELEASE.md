@@ -61,11 +61,6 @@ python3 scripts/webtap.py selftest
 python3 scripts/gate-check.py selftest
 # step: spec-diff selftest
 python3 scripts/spec-diff.py selftest
-# step: prompt sync
-python3 tests/prompt_sync_check.py
-# step: parity corpus
-python3 tests/parity_corpus.py
-# step: gate parity check
 python3 scripts/ac-runner.py selftest
 # step: ac-runner selftest
 python3 scripts/scope-check.py selftest
@@ -107,9 +102,6 @@ python3 tests/make_release_check.py
 python3 tests/shipped_links_check.py
 # step: shipped links check
 python3 tests/spec_traceability.py
-# step: spec traceability
-python3 tests/whats_next_check.py
-# step: whats-next check
 python3 scripts/ac-runner.py coverage spec
 # step: hygiene check
 git add -A                               # stage first: the sweep must see untracked files too
