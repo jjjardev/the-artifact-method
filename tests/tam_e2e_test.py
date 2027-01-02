@@ -58,6 +58,10 @@ def main():
             check(not any("__pycache__" in p.parts or p.suffix == ".pyc"
                           for p in root.rglob("*")),
                   f"init skips bytecode/cache artifacts for {stack}")
+            generated_agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+            check(f"{ROOT}/SKILL.md" in generated_agents
+                  and f"{ROOT}/scripts/tam.py" in generated_agents,
+                  f"generated AGENTS defines SKILL_DIR paths for {stack}")
             ci_text = (root / ".github" / "workflows" / "ci.yml").read_text(
                 encoding="utf-8")
             check("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683" in ci_text

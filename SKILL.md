@@ -16,6 +16,8 @@ TAM is a lean, spec-driven software factory pipeline. One owner owns intent,
 contract, sequencing, and gates; AI agents build, review, and verify. Spend
 effort where being wrong is expensive; keep everything else cheap.
 
+This file is `<SKILL_DIR>/SKILL.md`; there is no PATH launcher, so `tam`
+below means `python3 <SKILL_DIR>/scripts/tam.py` (alias it if convenient).
 Project state lives only in the target project's `tam.toml`, `spec/`,
 `AGENTS.md`, and `HANDOFF.md`. Never read repo-only TAM development files under
 `<SKILL_DIR>` as project state. With no project files, give a two-sentence

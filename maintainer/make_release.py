@@ -241,7 +241,7 @@ def fail2(msg):
 
 def release_create_args(version, title, notes_md, skill_zip, ev_zip):
     args = ["gh", "release", "create", f"v{version}",
-            "-R", "jjjjardev/the-artifact-method", "--verify-tag",
+            "-R", "jjjardev/the-artifact-method", "--verify-tag",
             "--title", title, "--notes-file", str(notes_md)]
     if "-" in version:
         args += ["--prerelease", "--latest=false"]
@@ -483,7 +483,8 @@ def main(argv=None):
         f"Pin to {tag} and verify `SHA256SUMS` from the evidence zip before use.\n\n"
         "Requires Node 22.20+ for the latest skills CLI (below that: "
         "`npx skills@1.5.6 add ...`; below Node 18, upgrade Node first). "
-        "Start a fresh agent session, then see `SKILL.md` and run "
+        "Start a fresh agent session, then see `SKILL.md`; with `tam` meaning "
+        "`python3 <skill-dir>/scripts/tam.py`, run "
         "`tam init --stack python-cli` (or `web`/`flutter`).\n\n"
         "### Assets\n"
         f"- `the-artifact-method.zip`: the curated skill folder at this tag "

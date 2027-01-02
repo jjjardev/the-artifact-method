@@ -7,10 +7,15 @@ this page collects the traps found in smoke testing.
 Paths below use `scripts/` from a repo clone; with the skill installed,
 substitute `<skill-dir>/scripts/` (see [docs/quickstart.md](quickstart.md)).
 
-Black-box UI driver for web targets during Stage 4 Verify. It talks to the browser, not
-to the app: Playwright's accessibility-first locators read roles and
-accessible names, and real input events act on the page. One file, python3
-plus the `playwright` package.
+Black-box UI driver for web targets during Stage 4 Verify. It talks to the
+browser, not to the app: Playwright's accessibility-first locators read roles
+and accessible names, and real input events act on the page. One file, python3
+plus the `playwright` package. Setup:
+
+```bash
+python3 -m pip install playwright==1.64.0
+python3 -m playwright install chromium
+```
 
 - Framework agnostic: works with any web app that exposes accessible names
   (text, labels, aria-labels, placeholders). CSS via `--id` and raw

@@ -46,6 +46,16 @@ def main():
     check(pointer_words <= 50, f"The_Artifact_Method.md is a short pointer ({pointer_words})")
 
     skill_text = skill.read_text(encoding="utf-8")
+    check("python3 <SKILL_DIR>/scripts/tam.py" in skill_text,
+          "SKILL.md defines the tam invocation for fresh installs")
+    agents_text = agents.read_text(encoding="utf-8")
+    check("<SKILL_DIR>/SKILL.md" in agents_text
+          and "python3 <SKILL_DIR>/scripts/tam.py" in agents_text,
+          "repo AGENTS.md points at SKILL_DIR paths")
+    template_agents = (ROOT / "templates" / "AGENTS.md").read_text(encoding="utf-8")
+    check("<SKILL_DIR>/SKILL.md" in template_agents
+          and "python3 <SKILL_DIR>/scripts/tam.py" in template_agents,
+          "starter AGENTS template defines the tam invocation")
     for token in sorted(set(re.findall(
             r"`((?:references|templates|stacks)/[A-Za-z0-9_./-]*)`", skill_text))):
         target = ROOT / token

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""ac-runner.py: acceptance-criteria coverage and execution (TAM Stage 7).
+"""ac-runner.py: retained compatibility coverage/execution for v0.x ac-mapping/1 specs.
 
-Stage 1 (no execution): parse the numbered acceptance criteria (AC-<n>)
-from spec.md §7 into a manifest, and check a mapping file that assigns
-each AC a driver flow, a manual declaration, or a waiver.
+Coverage (no execution): parse the numbered acceptance criteria (AC-<n>)
+from legacy spec.md §7 into a manifest, and check a mapping file assigning
+each AC a flow, manual declaration, or waiver.
 
-Stage 2 (execution): run each mapped flow through the bundled driver
-(uitap.py / webtap.py), verify the flow's index.json (never trust the
-exit code alone), and emit a per-AC pass/fail table tied to evidence.
+Run (execution): run each mapped flow through the bundled driver
+(uitap.py / webtap.py), verify the flow's index.json (never trust the exit
+code alone), and emit a per-AC pass/fail table tied to evidence. vNext uses
+spec/flows rule annotations through scripts/tam.py; ac-mapping/1 stays
+accepted unchanged.
 
 Usage:
   ac-runner.py manifest [SPEC_DIR] [--json]

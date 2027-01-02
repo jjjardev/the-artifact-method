@@ -1,9 +1,10 @@
 # <PROJECT> — agent rules (The Artifact Method)
 
 Project state is `tam.toml`, `spec/`, `AGENTS.md`, and `HANDOFF.md`; never read
-repo-only files under `<SKILL_DIR>` as project state. Read `SKILL.md` and load
-the relevant `<SKILL_DIR>/references/` file before spec, review, security,
-build/verify, or migration work.
+repo-only files under `<SKILL_DIR>` as project state. Read `<SKILL_DIR>/SKILL.md`
+and load the relevant `<SKILL_DIR>/references/` file before spec, review,
+security, build/verify, or migration work. In this project `tam` means
+`python3 <SKILL_DIR>/scripts/tam.py`; alias it if convenient.
 
 - Read the project's `HANDOFF.md` at session start; refresh it at gates,
   session end, and before a context reset (shape:

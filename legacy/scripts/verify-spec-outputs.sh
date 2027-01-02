@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verify TAM Stage 0/1 outputs (see references/scribe-protocol.md for the
-# authoring rules this checks structurally).
+# Verify legacy TAM v0.x Stage 0/1 outputs (archived method docs live under
+# legacy/archive/references/scribe-protocol.md; this checks structure).
 # Usage: scripts/verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE]
 #        [--strict-new-ac [--baseline-spec FILE]]
 #   spec-dir defaults to ./spec. Exits non-zero on any structural violation.
 #   --emit-manifest writes the parsed trio (tam-spec/1, see
-#   references/spec-schema.json) as JSON for downstream tooling.
+#   legacy/references/spec-schema.json) as JSON for downstream tooling.
 #   --strict-new-ac fails compound ACs that are new or changed relative to
 #   the git HEAD baseline (or --baseline-spec FILE); inherited historical
 #   compound ACs stay warnings.
@@ -17,7 +17,7 @@ case "${1:-}" in
     [ "$#" -le 1 ] || { echo "usage: verify-spec-outputs.sh [spec-dir]" >&2; exit 2; }
     echo "usage: verify-spec-outputs.sh [spec-dir] [--emit-manifest FILE] [--strict-new-ac] [--baseline-spec FILE]"
     echo "Checks spec/decisions.md, spec/spec.md and spec/open-questions.md"
-    echo "against the Stage 0/1 output structure (see references/scribe-protocol.md)."
+    echo "against the legacy v0.x Stage 0/1 output structure."
     echo "spec-dir defaults to ./spec. Exit 0 = PASS, 1 = FAIL, 2 = usage error."
     echo "Optional --emit-manifest FILE writes the parsed trio as tam-spec/1 JSON."
     echo "--strict-new-ac fails compound ACs that are new/changed vs git HEAD or --baseline-spec."

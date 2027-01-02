@@ -89,6 +89,9 @@ check(all((ROOT / f).is_file() for f in mr.ATTESTED_FILES),
 _rc_args = mr.release_create_args("1.0.0-rc.1", "T", "/tmp/n.md", "/tmp/s.zip", "/tmp/e.zip")
 check("--prerelease" in _rc_args and "--latest=false" in _rc_args,
       "prerelease publish command uses prerelease and non-latest flags")
+check("jjjardev/the-artifact-method" in _rc_args
+      and "jjjjardev/the-artifact-method" not in _rc_args,
+      "publish target slug matches the repository owner")
 _stable_args = mr.release_create_args("1.0.0", "T", "/tmp/n.md", "/tmp/s.zip", "/tmp/e.zip")
 check("--prerelease" not in _stable_args,
       "stable publish command has no prerelease flag")

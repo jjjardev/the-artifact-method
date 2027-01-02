@@ -10,8 +10,7 @@ PARTITION.json (tam-partition/1):
   {"tool": "tam-partition/1", "lane": "brownfield-extension",
    "subagents": [{"id": "A", "module": "spec tools",
                   "write_scope": ["scripts/tam.py", "scripts/ac-runner.py"],
-                  "interfaces": ["references/gate-matrix.json",
-                                 "scripts/spec-diff.py::parse_spec"]}]}
+                  "interfaces": ["scripts/tam.py::main"]}]}
 
 Every diff path must fall inside exactly one subagent's write scope. A path
 outside every scope, or inside two scopes, is a violation. Globs are
