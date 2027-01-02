@@ -68,6 +68,7 @@ EXCLUDES = (
 SWEEP = [
     ("py_compile", [sys.executable, "-m", "py_compile"] +
      [str(p) for p in sorted(ROOT.glob("scripts/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("scripts/tamlib/*.py"))] +
      [str(p) for p in sorted(ROOT.glob("maintainer/*.py"))] +
      [str(p) for p in sorted(ROOT.glob("tests/*.py"))]),
     ("ruff", ["ruff", "check", "scripts", "maintainer", "tests"]),
@@ -102,6 +103,7 @@ SWEEP = [
     ("whats-next check", [sys.executable, "tests/whats_next_check.py"]),
     ("hygiene check", [sys.executable, "tests/hygiene_check.py"]),
     ("spec AC coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "spec"]),
+    ("tam core tests", [sys.executable, "tests/tam_core_test.py"]),
 ]
 
 STEP_RESULT = {
@@ -139,6 +141,7 @@ STEP_RESULT = {
     "whats-next check": r"whats-next check ok",
     "hygiene check": r"hygiene check ok",
     "spec AC coverage": r"result: PASS",
+    "tam core tests": r"tam core tests ok \(\d+ checks\)",
 }
 
 BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)

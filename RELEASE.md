@@ -114,6 +114,8 @@ python3 scripts/ac-runner.py coverage spec
 # step: hygiene check
 git add -A                               # stage first: the sweep must see untracked files too
 # step: spec AC coverage
+# step: tam core tests
+python3 tests/tam_core_test.py
 git diff --cached | grep -iE "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}|[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}|Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"  # expect nothing
 git grep -iEn -e "-----BEGIN [A-Z ]*PRIVATE KEY-----" -e "(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][^'\"]{8,}" -e "[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}" -e "Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}" HEAD  # expect nothing in the tagged tree
 ```

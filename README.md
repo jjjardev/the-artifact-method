@@ -152,7 +152,7 @@ loops are in `The_Artifact_Method.md`.
 | `docs/` | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) map, driver walkthroughs, case studies ([Monofile](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/case-study-monofile.md), [CubbiFile](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/case-study-cubbifile.md), [independent study kit](https://github.com/jjjardev/the-artifact-method/blob/v0.19.0/docs/independent-case-study.md)) |
 | `examples/` | `minimal-spec/` trio, `worked-reference/` runnable run, `round1-excerpt.md` |
 | `assets/` | `AGENTS.template.md`, `HANDOFF.template.md`, `BETA-REPORT.template.md`, chat edition |
-| `scripts/` | Runtime tools: `uitap.py`, `webtap.py`, `ac-runner.py`, `gate-check.py`, `spec-diff.py`, `scope-check.py`, `tam-time.py`, `beta-report.py`, `final-report.py`, `verify-spec-outputs.sh` |
+| `scripts/` | Runtime tools: `tam.py`, `uitap.py`, `webtap.py`, `ac-runner.py`, `gate-check.py`, `spec-diff.py`, `scope-check.py`, `tam-time.py`, `beta-report.py`, `final-report.py`, `verify-spec-outputs.sh` |
 | `maintainer/` | Release/version/demo tooling (repo-only) |
 | `tests/` | Mechanical gates in `SWEEP` (repo-only) |
 | `spec/` | This repo's frozen contract, review records and archive (repo-only) |
