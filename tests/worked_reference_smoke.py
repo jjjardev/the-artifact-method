@@ -21,7 +21,7 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "examples" / "worked-reference"
+SRC = ROOT / "legacy" / "archive" / "examples" / "worked-reference"
 PLACEHOLDER = "http://127.0.0.1:8765"
 
 

@@ -30,13 +30,12 @@ EXEMPT_COMMENTED_CODE = set()
 # noqa and shebang lines are exempt.
 COMMENT_TAGS = ("# Why:", "# Invariant:", "# Contract:", "# Trap:", "# Decision:")
 EXEMPT_TAGGED = ("# noqa", "#!/", "# -*-")
-PY_GLOBS = ("scripts/*.py", "scripts/tamlib/*.py", "maintainer/*.py", "tests/*.py")
-LIVE_DOC_GLOBS = ("references/*.md", "docs/*.md")
+PY_GLOBS = ("scripts/*.py", "scripts/tamlib/*.py", "stacks/**/*.py",
+            "maintainer/*.py", "tests/*.py", "legacy/scripts/*.py")
+LIVE_DOC_GLOBS = ("references/*.md", "docs/*.md", "templates/*.md")
 LIVE_DOCS = (
     "SKILL.md", "README.md", "CONTRIBUTING.md", "RELEASE.md",
-    "The_Artifact_Method.md", "assets/AGENTS.template.md",
-    "assets/HANDOFF.template.md", "assets/stage-0-1-chat.prompt.md",
-    "SECURITY.md", "POSITIONING.md", "ROADMAP.md",
+    "The_Artifact_Method.md", "SECURITY.md", "POSITIONING.md", "ROADMAP.md",
 )
 
 
@@ -177,6 +176,8 @@ def changed_comment_tags():
             added[path] = nums
     out = []
     for rel, nums in added.items():
+        if rel.startswith("legacy/"):
+            continue
         p = ROOT / rel
         if not (ROOT / rel).is_file() or not rel.endswith(".py"):
             continue
@@ -205,8 +206,9 @@ def run_checks():
         p = ROOT / name
         if p.is_file():
             check_text(p, p.read_text(encoding="utf-8"), problems)
-    for p in sorted(ROOT.glob("scripts/*.sh")):
-        check_text(p, p.read_text(encoding="utf-8"), problems)
+    for pat in ("scripts/*.sh", "legacy/scripts/*.sh"):
+        for p in sorted(ROOT.glob(pat)):
+            check_text(p, p.read_text(encoding="utf-8"), problems)
     problems.extend(changed_comment_tags())
     return problems
 

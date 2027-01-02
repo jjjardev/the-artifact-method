@@ -80,6 +80,12 @@ check("uitap selftest" not in ok and any("duplicated" in p for p in problems),
 # with empty or garbage output (TQ-20).
 check(set(mr.STEP_RESULT) == {n for n, _ in mr.SWEEP},
       "STEP_RESULT covers every SWEEP step")
+check(bool(mr.VERSION_RE.match("1.0.0-rc.1"))
+      and bool(mr.VERSION_RE.match("1.2.3"))
+      and not mr.VERSION_RE.match("1.0.0-"),
+      "release version regex accepts semver prerelease")
+check(all((ROOT / f).is_file() for f in mr.ATTESTED_FILES),
+      "ATTESTED_FILES all exist on disk")
 
 # The post-build denylist rejects repo-only and credential files.
 check(mr.denied_shipped(["SKILL.md", "scripts/uitap.py"]) == [],

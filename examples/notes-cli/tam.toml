@@ -1,0 +1,10 @@
+[project]
+name = "notes-cli"
+stack = "python-cli"
+
+[commands]
+test = "python3 -m unittest -q"
+release = "python3 -c \"print('notes-cli release ready')\""
+
+[tests]
+runner = "unittest"

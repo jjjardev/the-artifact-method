@@ -120,7 +120,7 @@ import time
 import urllib.parse
 from typing import NoReturn
 
-VERSION = "0.19.0"
+VERSION = "1.0.0-rc.1"
 FLOW_INDEX_KEYS = ("passed", "failed", "steps_total", "steps")
 
 DEFAULT_CONFIG = {

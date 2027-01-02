@@ -51,8 +51,8 @@ CLI form automatically:
 
 Uitap positional keys mirror the above (`value`, `name`, `coords` for
 `swipe`, `name` for `shot`); where semantics differ (wait presence vs
-visibility, `--id`, multiple matches), see the parity table in
-`references/target-bridge.md`.
+visibility, `--id`, multiple matches), see [uitap.md](uitap.md) and
+[webtap.md](webtap.md).
 
 ## Assertion, upload, swipe steps (webtap)
 

@@ -19,8 +19,38 @@ consolidation-era additions.)
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2027-01-02
+
+### Changed
+- TAM vNext lean redesign (1.0.0-rc.1): six stages (Frame, Prove, Build,
+  Verify, Ship, Learn), per-change tiers (quick/normal/careful), one `tam`
+  entry point with `init`, `check`, `context`, `start`, `merge`, `verify`,
+  `approve`, `ship`, `learn`, `status`, `report`, and `migrate`.
+- New spec format: `tam.toml` plus `spec/core.md`, `spec/features/*.md`,
+  `spec/decisions.md`, `spec/changes/` deltas, and `spec/history/`; rules carry
+  one evidence link (test/flow/human/waived); documented budgets.
+- Method prose reduced to 4,228 live words (68.3% smaller than v0.19.0):
+  1,206-word SKILL, five reference files, six templates; the old reference is
+  archived under `legacy/`.
+- Drivers, `ac-runner.py` (`ac-mapping/1` unchanged), and `scope-check.py`
+  remain; legacy v0.x verifiers moved under `legacy/scripts/` and remain
+  callable through `tam check --legacy`.
+
+### Added
+- Evidence runs (`tam verify`) with pytest/unittest/command adapters,
+  multi-rule flows, structure gate, cache integrity, release checks, and
+  `.tam/evidence.json`.
+- Content-bound human/owner approvals, `security-review` gate for risky
+  changes, metrics log with honest `not metered`, and optional `tam report`.
+- `tam init` starters for python-cli, web, and flutter (flutter generation
+  only), a complete worked example, and mechanical non-destructive migration
+  with a 100%-AC-accounted coverage map.
+
 ### Fixed
-- Fresh-skill isolation: SKILL.md, `references/whats-next.md` and the AGENTS template now state that project state comes only from the target project's `HANDOFF.md`/`AGENTS.md`/`spec/` trio; repo-only TAM development files under `<SKILL_DIR>` (`spec/`, `HANDOFF.md`, `AGENTS.md`, `handoffs/`, `tests/`, `maintainer/`, `CHANGELOG.md`) are never read as project state, and a fresh project with no files returns the primer plus `interview me for a spec: <idea>`. README manual-install instructions point to the curated release zip instead of copying the repo root; prompt_sync pins the guard.
+- Fresh-skill isolation: project state is only the target project's files;
+  repo-only development files under `<SKILL_DIR>` are never read as state.
+- Docs/comparison protocol prepared without running the comparison study or
+  claiming independent validation; external adoption gaps remain open.
 
 ## [0.19.0] - 2026-12-27
 
@@ -914,7 +944,8 @@ links were added; detail lives in each compare link, not here. -->
 ### Added
 - docs: add skills.sh install badge (tag `v0.1.0`; see compare link below).
 
-[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/jjjardev/the-artifact-method/compare/v1.0.0-rc.1...HEAD
+[1.0.0-rc.1]: https://github.com/jjjardev/the-artifact-method/compare/v0.19.0...v1.0.0-rc.1
 [0.19.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/jjjardev/the-artifact-method/compare/v0.16.0...v0.17.0

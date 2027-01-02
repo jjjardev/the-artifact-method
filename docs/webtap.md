@@ -61,8 +61,8 @@ plus the `playwright` package.
   the console log either way. Never commit `"dialog": "accept"` in a repo
   `.webtap.json` — it would silently enable blind acceptance for every run
   in that checkout. Same verb names as uitap, some different semantics
-  (`wait` visibility, `scroll-to`, `--id`): see the parity table in
-  `references/target-bridge.md`.
+  (`wait` visibility, `scroll-to`, `--id`): see [uitap.md](uitap.md) and the
+  traps below.
 - Raw HTTP: `http <url> --method POST --expect-status 419` sends a request
   through the browser context (session cookies included, redirects not
   followed by default so the raw status is reported). Use it when the check

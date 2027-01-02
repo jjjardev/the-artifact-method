@@ -23,14 +23,17 @@ spec.loader.exec_module(mr)
 
 LINK_RE = re.compile(
     r'!?\[[^\]]*\]\((?:([^)#\s]*))?(?:#([^)\s]*))?\)|<img[^>]+src="([^"]+)"')
-TAG_RE = re.compile(r"/(?:blob|releases/download|releases/tag)/v\d+\.\d+\.\d+/|"
-                    r"raw\.githubusercontent\.com/jjjardev/the-artifact-method/v\d+\.\d+\.\d+/")
+TAG_RE = re.compile(
+    r"/(?:blob|releases/download|releases/tag)/v\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?/|"
+    r"raw\.githubusercontent\.com/jjjardev/the-artifact-method/"
+    r"v\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?/")
 GITHUB_BASE = "https://github.com/jjjardev/the-artifact-method"
 RAW_BASE = "https://raw.githubusercontent.com/jjjardev/the-artifact-method"
 
 
 def shipped_files():
-    cmd = ["git", "-C", str(ROOT), "ls-files", "-z", "--", ".", *mr.EXCLUDES]
+    cmd = ["git", "-C", str(ROOT), "ls-files", "-z", "--cached",
+           "--others", "--exclude-standard", "--", ".", *mr.EXCLUDES]
     proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0:
         print(f"ERROR: git ls-files failed: {proc.stderr.decode()[:200]}", file=sys.stderr)

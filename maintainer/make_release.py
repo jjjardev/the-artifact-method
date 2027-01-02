@@ -39,30 +39,53 @@ ROOT = Path(__file__).resolve().parent.parent
 # manifest, re-verified by download in --verify-published).
 ATTESTED_FILES = (
     "SKILL.md", "The_Artifact_Method.md", "README.md", "SECURITY.md",
-    "scripts/uitap.py", "scripts/webtap.py", "scripts/gate-check.py",
-    "scripts/ac-runner.py",
-    "scripts/spec-diff.py", "scripts/verify-spec-outputs.sh",
-    "scripts/scope-check.py", "scripts/tam-time.py", "scripts/beta-report.py",
-    "scripts/final-report.py",
-    "references/scribe-protocol.md", "references/target-bridge.md",
-    "references/gate-matrix.json", "references/spec-schema.json",
-    "assets/stage-0-1-chat.prompt.md", "assets/AGENTS.template.md",
-    "assets/HANDOFF.template.md", "assets/BETA-REPORT.template.md", "LICENSE",
+    "LICENSE", "scripts/tam.py",
+    "scripts/tamlib/__init__.py", "scripts/tamlib/actions.py",
+    "scripts/tamlib/approvals.py", "scripts/tamlib/check.py",
+    "scripts/tamlib/config.py", "scripts/tamlib/context.py",
+    "scripts/tamlib/flows.py", "scripts/tamlib/initcmd.py",
+    "scripts/tamlib/legacy.py", "scripts/tamlib/merge.py",
+    "scripts/tamlib/metrics.py", "scripts/tamlib/migrate.py",
+    "scripts/tamlib/report.py", "scripts/tamlib/ship.py",
+    "scripts/tamlib/spec.py", "scripts/tamlib/status.py",
+    "scripts/tamlib/testrun.py", "scripts/tamlib/verify.py",
+    "scripts/uitap.py", "scripts/webtap.py", "scripts/ac-runner.py",
+    "scripts/scope-check.py",
+    "references/spec-format.md", "references/tiers-and-review.md",
+    "references/security.md", "references/build-and-verify.md",
+    "references/migrate.md",
+    "templates/core.md", "templates/feature.md", "templates/delta.md",
+    "templates/decisions.md", "templates/AGENTS.md", "templates/HANDOFF.md",
+    "stacks/python-cli/main.py", "stacks/python-cli/tests/__init__.py",
+    "stacks/python-cli/tests/test_main.py", "stacks/web/src/index.html",
+    "stacks/web/tests/__init__.py", "stacks/web/tests/test_web.py",
+    "stacks/flutter/pubspec.yaml", "stacks/flutter/lib/main.dart",
+    "stacks/flutter/test/widget_test.dart",
     "docs/uitap.md", "docs/webtap.md", "docs/flow.md", "docs/quickstart.md",
+    "docs/comparison-protocol.md", "docs/STRUCTURE.md",
+    "legacy/scripts/verify-spec-outputs.sh", "legacy/scripts/spec-diff.py",
+    "legacy/references/spec-schema.json",
+    "examples/notes-cli/tam.toml", "examples/notes-cli/notes.py",
+    "examples/notes-cli/tests/__init__.py",
+    "examples/notes-cli/tests/test_notes.py",
+    "examples/notes-cli/spec/core.md",
+    "examples/notes-cli/spec/decisions.md",
+    "examples/notes-cli/spec/features/notes.md",
 )
 
-# Repo-only surfaces excluded from the install zip (the skill payload is
-# curated; D7/D8 of the repo spec). RELEASE.md points here as the source.
+# Contract: repo-only surfaces excluded from the install zip (curated skill payload).
 EXCLUDES = (
-    ":(exclude)assets/png/**", ":(exclude).github/**", ":(exclude)assets/demo/**",
-    ":(exclude)assets/social-preview.png", ":(exclude)brand/**", ":(exclude)spec/**",
-    ":(exclude)tests/**", ":(exclude)maintainer/**", ":(exclude)CHANGELOG.md",
-    ":(exclude)ROADMAP.md", ":(exclude)POSITIONING.md", ":(exclude)RELEASE.md",
-    ":(exclude)CONTRIBUTING.md", ":(exclude)docs/case-study-monofile.md",
+    ":(exclude).github/**", ":(exclude)spec/**", ":(exclude)tests/**",
+    ":(exclude)maintainer/**", ":(exclude)legacy/archive/**",
+    ":(exclude)legacy/spec/**", ":(exclude)legacy/handoffs/**",
+    ":(exclude)assets/demo/**", ":(exclude)assets/png/**",
+    ":(exclude)assets/social-preview.png", ":(exclude)assets/favicon.svg",
+    ":(exclude)CHANGELOG.md", ":(exclude)ROADMAP.md",
+    ":(exclude)POSITIONING.md", ":(exclude)RELEASE.md",
+    ":(exclude)CONTRIBUTING.md", ":(exclude)HANDOFF.md",
+    ":(exclude)AGENTS.md", ":(exclude)ruff.toml", ":(exclude)skills.sh.json",
+    ":(exclude).gitignore", ":(exclude)docs/case-study-monofile.md",
     ":(exclude)docs/case-study-cubbifile.md",
-    ":(exclude)docs/independent-case-study.md", ":(exclude)ruff.toml",
-    ":(exclude)skills.sh.json", ":(exclude).gitignore",
-    ":(exclude)HANDOFF.md", ":(exclude)handoffs/**", ":(exclude)AGENTS.md",
 )
 
 SWEEP = [
@@ -70,71 +93,68 @@ SWEEP = [
      [str(p) for p in sorted(ROOT.glob("scripts/*.py"))] +
      [str(p) for p in sorted(ROOT.glob("scripts/tamlib/*.py"))] +
      [str(p) for p in sorted(ROOT.glob("maintainer/*.py"))] +
-     [str(p) for p in sorted(ROOT.glob("tests/*.py"))]),
-    ("ruff", ["ruff", "check", "scripts", "maintainer", "tests"]),
+     [str(p) for p in sorted(ROOT.glob("tests/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("legacy/scripts/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("legacy/archive/scripts/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("stacks/**/*.py"))] +
+     [str(p) for p in sorted(ROOT.glob("examples/**/*.py"))]),
+    ("ruff", ["ruff", "check", "scripts", "maintainer", "tests",
+              "legacy/scripts", "legacy/archive/scripts", "stacks",
+              "examples"]),
     ("uitap selftest", [sys.executable, "scripts/uitap.py", "selftest"]),
     ("webtap selftest", [sys.executable, "scripts/webtap.py", "selftest"]),
-    ("gate-check selftest", [sys.executable, "scripts/gate-check.py", "selftest"]),
-    ("spec-diff selftest", [sys.executable, "scripts/spec-diff.py", "selftest"]),
     ("ac-runner selftest", [sys.executable, "scripts/ac-runner.py", "selftest"]),
     ("scope-check selftest", [sys.executable, "scripts/scope-check.py", "selftest"]),
-    ("tam-time selftest", [sys.executable, "scripts/tam-time.py", "selftest"]),
-    ("beta-report selftest", [sys.executable, "scripts/beta-report.py", "selftest"]),
-    ("final-report selftest", [sys.executable, "scripts/final-report.py", "selftest"]),
+    ("tam core tests", [sys.executable, "tests/tam_core_test.py"]),
+    ("tam verify tests", [sys.executable, "tests/tam_verify_test.py"]),
+    ("tam migrate tests", [sys.executable, "tests/tam_migrate_test.py"]),
+    ("tam e2e tests", [sys.executable, "tests/tam_e2e_test.py"]),
+    ("tam docs test", [sys.executable, "tests/tam_docs_test.py"]),
+    ("install manifest test", [sys.executable, "tests/install_manifest_test.py"]),
     ("uitap smoke (fake adb)", [sys.executable, "tests/uitap_smoke.py"]),
     ("webtap smoke (live)", [sys.executable, "tests/webtap_smoke.py"]),
     ("worked reference smoke (live)", [sys.executable, "tests/worked_reference_smoke.py"]),
-    ("verifier selftest", ["bash", "scripts/verify-spec-outputs.sh", "selftest"]),
-    ("verify brand/logo-spec", ["bash", "scripts/verify-spec-outputs.sh", "brand/logo-spec"]),
-    ("verify examples/minimal-spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/minimal-spec"]),
-    ("verify spec/", ["bash", "scripts/verify-spec-outputs.sh", "spec"]),
-    ("spec-diff brand/logo-spec", [sys.executable, "scripts/spec-diff.py", "brand/logo-spec"]),
-    ("spec-diff examples/minimal-spec", [sys.executable, "scripts/spec-diff.py", "examples/minimal-spec"]),
-    ("spec-diff spec/", [sys.executable, "scripts/spec-diff.py", "spec"]),
-    ("verify examples/worked-reference/spec", ["bash", "scripts/verify-spec-outputs.sh", "examples/worked-reference/spec"]),
-    ("spec-diff examples/worked-reference/spec", [sys.executable, "scripts/spec-diff.py", "examples/worked-reference/spec"]),
-    ("demo assets check", [sys.executable, "maintainer/make_demos.py", "--check"]),
+    ("legacy verifier selftest", ["bash", "legacy/scripts/verify-spec-outputs.sh", "selftest"]),
+    ("legacy verify spec/", ["bash", "legacy/scripts/verify-spec-outputs.sh", "legacy/spec"]),
+    ("legacy spec-diff spec/", [sys.executable, "legacy/scripts/spec-diff.py", "legacy/spec"]),
+    ("legacy verify minimal-spec", ["bash", "legacy/scripts/verify-spec-outputs.sh",
+                                    "legacy/archive/examples/minimal-spec"]),
+    ("legacy verify worked-reference", ["bash", "legacy/scripts/verify-spec-outputs.sh",
+                                        "legacy/archive/examples/worked-reference/spec"]),
+    ("ac-runner legacy coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "legacy/spec"]),
     ("make_release check", [sys.executable, "tests/make_release_check.py"]),
     ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
     ("hygiene check", [sys.executable, "tests/hygiene_check.py"]),
-    ("spec AC coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "spec"]),
-    ("tam core tests", [sys.executable, "tests/tam_core_test.py"]),
-    ("tam verify tests", [sys.executable, "tests/tam_verify_test.py"]),
 ]
 
 STEP_RESULT = {
-    # Contract: py_compile is silent on success; require an empty body (TQ-20).
     "py_compile": r"\A\s*\Z",
     "ruff": r"All checks passed!",
     "uitap selftest": r"selftest ok \(\d+ checks\)",
     "webtap selftest": r"selftest ok \(\d+ checks\)",
-    "gate-check selftest": r"selftest ok \(\d+ checks\)",
-    "spec-diff selftest": r"selftest ok \(\d+ checks\)",
     "ac-runner selftest": r"selftest ok \(\d+ checks\)",
     "scope-check selftest": r"selftest ok \(\d+ checks\)",
-    "tam-time selftest": r"selftest ok \(\d+ checks\)",
-    "beta-report selftest": r"selftest ok \(\d+ checks\)",
-    "final-report selftest": r"selftest ok \(\d+ checks\)",
+    "tam core tests": r"tam core tests ok \(\d+ checks\)",
+    "tam verify tests": r"tam verify tests ok \(\d+ checks\)",
+    "tam migrate tests": r"tam migrate tests ok \(\d+ checks\)",
+    "tam e2e tests": r"tam e2e tests ok \(\d+ checks\)",
+    "tam docs test": r"tam docs test ok \(\d+ checks\)",
+    "install manifest test": r"install manifest test ok \(\d+ checks\)",
     "uitap smoke (fake adb)": r"uitap smoke ok",
     "webtap smoke (live)": r"webtap smoke ok",
     "worked reference smoke (live)": r"worked reference smoke ok",
-    "verifier selftest": r"verify selftest: \d+/\d+ cases pass",
-    "verify brand/logo-spec": r"result: PASS",
-    "verify examples/minimal-spec": r"result: PASS",
-    "verify spec/": r"result: PASS",
-    "verify examples/worked-reference/spec": r"result: PASS",
-    "spec-diff brand/logo-spec": r"result: PASS",
-    "spec-diff examples/minimal-spec": r"result: PASS",
-    "spec-diff spec/": r"result: PASS",
-    "spec-diff examples/worked-reference/spec": r"result: PASS",
-    "demo assets check": r"demo check ok",
+    "legacy verifier selftest": r"verify selftest: \d+/\d+ cases pass",
+    "legacy verify spec/": r"result: PASS",
+    "legacy spec-diff spec/": r"result: PASS",
+    "legacy verify minimal-spec": r"result: PASS",
+    "legacy verify worked-reference": r"result: PASS",
+    "ac-runner legacy coverage": r"result: PASS",
     "make_release check": r"make_release check ok",
     "shipped links check": r"shipped links check ok",
     "hygiene check": r"hygiene check ok",
-    "spec AC coverage": r"result: PASS",
-    "tam core tests": r"tam core tests ok \(\d+ checks\)",
-    "tam verify tests": r"tam verify tests ok \(\d+ checks\)",
 }
+
+VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
 
 BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
 
@@ -142,8 +162,9 @@ BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
 # file must never ship just because the denylist did not name its dir (P17).
 DENY_SHIPPED = (
     r"(^|/)(\.env(\..*)?|\.webtap\.json|state\.json|last\.json|audit\.jsonl|"
-    r"vault\.db|HANDOFF\.md|sweep\.log|credentials\.json|cookies\.txt|id_rsa|"
+    r"vault\.db|sweep\.log|credentials\.json|cookies\.txt|id_rsa|"
     r"id_ed25519|\.netrc|tokens\.sqlite|adbkey|[a-zA-Z0-9_-]+\.(pem|key|jks|p12))$",
+    r"^HANDOFF\.md$",
     r"(^|/)(\.webtap|\.uitap|outbound_data|handoffs)/",
 )
 
@@ -299,7 +320,7 @@ def main(argv=None):
             return 2
         else:
             version = a; j += 1
-    if version is None or not re.match(r"^\d+\.\d+\.\d+$", version):
+    if version is None or not VERSION_RE.match(version):
         print("usage: make_release.py <X.Y.Z> [--dry-run] [--publish] "
               "[--verify-published] [--from-sweep-log FILE] [--out-dir DIR]",
               file=sys.stderr)
@@ -309,7 +330,7 @@ def main(argv=None):
     ev = out / "evidence"
 
     # Contract: preflight requires a clean tree and matching tag
-    skill_m = re.search(r"(?m)^\s+version:\s*(\d+\.\d+\.\d+)\s*$",
+    skill_m = re.search(r"(?m)^\s+version:\s*(\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)\s*$",
                         (ROOT / "SKILL.md").read_text(encoding="utf-8"))
     if not skill_m or skill_m.group(1) != version:
         return fail2(f"SKILL.md version is {skill_m.group(1) if skill_m else '?'} != {version}")

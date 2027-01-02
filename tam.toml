@@ -1,0 +1,16 @@
+[project]
+name = "the-artifact-method"
+stack = "python-cli"
+
+[commands]
+test = "python3 tests/tam_core_test.py"
+lint = "ruff check scripts scripts/tamlib maintainer tests legacy/scripts"
+release = "python3 -c \"print('release via maintainer/make_release.py')\""
+
+[tests]
+runner = "command"
+command = "python3 {node}"
+timeout_s = 600
+
+[structure]
+max_lines = 6000

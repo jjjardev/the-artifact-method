@@ -4,7 +4,7 @@
   "groupings": [
     {
       "title": "Software factory pipeline",
-      "description": "The Artifact Method (TAM): a spec-driven software factory pipeline with forced-choice interview, frozen contract, gated build, device/browser acceptance and evidence-based release.",
+      "description": "The Artifact Method (TAM): a lean spec-driven software factory pipeline with evidence-linked rules, per-change review tiers, verified deltas, device/browser flows, and human-owned release gates.",
       "skills": ["the-artifact-method"]
     }
   ]
