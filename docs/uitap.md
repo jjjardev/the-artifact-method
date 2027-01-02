@@ -7,14 +7,15 @@ this page collects the traps found in field use.
 Paths below use `scripts/` from a repo clone; with the skill installed,
 substitute `<skill-dir>/scripts/` (see [docs/quickstart.md](quickstart.md)).
 
-Black-box UI driver for Android device acceptance (stage 7). It talks to the
+Black-box UI driver for Android acceptance during Stage 4 Verify. It talks to the
 OS, not to the app: `uiautomator dump` reads the accessibility tree, and
 `input tap` sends taps. One file, python3 plus adb only.
 
 - Android only, framework agnostic. Works with any app that exposes
   accessibility labels: Flutter, Jetpack Compose, native Views, React Native.
-  Falls back to raw coordinates for canvas only apps. Setup: see
-  Requirements in the README.
+  Falls back to raw coordinates for canvas only apps. Setup: python3 3.10+,
+  `adb` on PATH (or `ADB`), a device/emulator (`ANDROID_SERIAL`); see
+  [quickstart.md](quickstart.md).
 - Selectors: label substring by default, plus flags (`--exact`, `--regex`,
   `--id`, …) — full list in `uitap.py --help`.
 - Reliability: taps land on the nearest clickable ancestor (the labeled node is

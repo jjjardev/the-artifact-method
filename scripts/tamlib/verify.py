@@ -2,6 +2,7 @@
 import json
 import os
 import shlex
+import tempfile
 import subprocess
 import time
 from pathlib import Path
@@ -284,6 +285,7 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
         "commit": commit_after,
         "clean_tree": clean_after,
         "spec_hash": spec.compute_live_hash(root),
+        "state_hash": spec.project_state_hash(root),
         "change_fingerprint": change_fp,
         "timestamp": metrics.timestamp(),
         "duration_s": duration,
@@ -300,8 +302,11 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
     try:
         target = root / ".tam" / "evidence.json"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n",
-                          encoding="utf-8")
+        fd, tmp = tempfile.mkstemp(prefix=".tam-", dir=str(target.parent))
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+        os.replace(tmp, target)
     except OSError as exc:
         return {"exit": 1, "lines": [f"tam verify: FAIL (cannot write evidence: {exc})"],
                 "evidence": evidence}

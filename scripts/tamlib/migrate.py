@@ -35,6 +35,18 @@ def _extract(spec_dir):
     return items
 
 
+def _count_legacy_decisions(spec_dir):
+    path = spec_dir / "decisions.md"
+    if not path.is_file():
+        return 0
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return 0
+    return sum(1 for line in text.splitlines()
+               if re.match(r"^\s*- D\d+\b", line))
+
+
 def _mapping_cases(spec_dir):
     path = spec_dir / "acceptance-flows.json"
     if not path.is_file():
@@ -115,6 +127,7 @@ def migrate_spec(old_dir, out_dir):
     except (OSError, UnicodeDecodeError) as exc:
         raise MigrateError(f"cannot read legacy spec: {exc}") from None
     cases = _mapping_cases(old_dir)
+    legacy_decisions = _count_legacy_decisions(old_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for sub in ("features", "changes", "history", "flows"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -224,9 +237,13 @@ def migrate_spec(old_dir, out_dir):
         "merged": sum(1 for e in entries if e["status"] == "merged"),
         "needs_review": sum(1 for e in entries if e["status"] == "needs-review"),
         "rules": len(rules),
+        "legacy_decisions_total": legacy_decisions,
+        "legacy_decisions_migrated": 0,
     }
     coverage = {"tool": "tam-migration/1", "source": str(old_dir),
                 "summary": summary, "entries": entries,
+                "legacy_decisions": {"total": legacy_decisions, "migrated": 0,
+                                     "status": "manual-review"},
                 "flows_copied": sorted(flow_copies)}
     (out_dir / "migration-coverage.json").write_text(
         json.dumps(coverage, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

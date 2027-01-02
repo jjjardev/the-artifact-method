@@ -9,10 +9,13 @@ reduced to `SKILL.md` frontmatter, `scripts/tam.py VERSION`, the two driver
 
 1. Full sweep green (`SWEEP` in `maintainer/make_release.py`).
 2. Changelog section `## [<version>] - YYYY-MM-DD` filled in.
-3. Commit locally; never tag before the sweep and clean tree.
-4. Build assets from the tagged tree: `python3 maintainer/make_release.py
-   <version> --dry-run`; after tag: `python3 maintainer/make_release.py
-   <version>`; then publish and verify with `--verify-published`.
+3. Commit locally; generate `1.0.0-rc.1` notes/changelog and run the full sweep
+   before tagging. `make_release.py --dry-run` preflights the tag/tree, so tag
+   (`git tag -a v<version>`) only after the release commit is final, then run
+   `python3 maintainer/make_release.py <version> --dry-run`, then
+   `python3 maintainer/make_release.py <version> --publish`, and finally
+   `--verify-published`. Prerelease versions automatically pass
+   `--prerelease --latest=false` to `gh release create`.
 
 The install payload is curated by `make_release.EXCLUDES`: repo-only surfaces
 (spec, tests, maintainer, legacy archive/spec, dev docs) stay out; legacy
@@ -45,6 +48,7 @@ runtime verifiers ship under `legacy/` for `tam check --legacy`.
 # step: make_release check
 # step: shipped links check
 # step: hygiene check
+# step: secret audit
 ```
 
 Run the exact list from the single source of truth:

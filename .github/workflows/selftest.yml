@@ -46,6 +46,7 @@ jobs:
           python3 tests/make_release_check.py
           python3 tests/shipped_links_check.py
           python3 tests/hygiene_check.py
+          python3 tests/secret_audit_check.py
       - name: Legacy verifiers
         run: |
           bash legacy/scripts/verify-spec-outputs.sh selftest

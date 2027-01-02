@@ -1,10 +1,24 @@
 """`tam status` summary over the spec, evidence, and metrics."""
 import json
+import subprocess
 from pathlib import Path
 
 from . import metrics, spec
 from .check import validate_project
 from .config import ConfigError, load_config
+
+
+def _git_state(root):
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+                              capture_output=True, text=True, check=False)
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=root,
+                                capture_output=True, text=True, check=False)
+    except OSError:
+        return None, None
+    if head.returncode != 0 or status.returncode != 0:
+        return None, None
+    return head.stdout.strip() or None, status.stdout.strip() == ""
 
 
 def _read_evidence(root):
@@ -42,24 +56,33 @@ def status_lines(root):
     if latest_change and latest_change not in open_ids:
         lines.append(f"last change: {latest_change} ({latest_tier})")
     evidence = _read_evidence(root)
-    stale = False
+    evidence_state = None
     if evidence is not None:
-        stored_spec = evidence.get("spec_hash")
-        current_spec = spec.compute_live_hash(root)
-        if stored_spec and stored_spec != current_spec:
-            stale = True
-        stored_change = evidence.get("change")
-        current_change = open_ids[0] if len(open_ids) == 1 else (
-            latest_change if not open_ids else None)
-        if stored_change != current_change:
-            stale = True
+        if evidence.get("mode") != "full":
+            evidence_state = "partial"
+        elif evidence.get("state_hash") != spec.project_state_hash(root):
+            evidence_state = "stale"
+        else:
+            current_change = open_ids[0] if len(open_ids) == 1 else (
+                latest_change if not open_ids else None)
+            if evidence.get("change") != current_change:
+                evidence_state = "stale"
+            else:
+                head, clean = _git_state(root)
+                if head is not None and (
+                        evidence.get("commit") != head
+                        or evidence.get("clean_tree") is not True or clean is not True):
+                    evidence_state = "stale"
     if check_errors:
         lines.append(f"open blockers: {len(check_errors)}")
         for item in check_errors:
             lines.append(f"  - check: {item}")
     elif evidence is None:
         lines.append("open blockers: unknown (no verify evidence)")
-    elif stale:
+    elif evidence_state == "partial":
+        mode = evidence.get("mode")
+        lines.append(f"open blockers: unknown (verify evidence is partial: {mode})")
+    elif evidence_state == "stale":
         lines.append("open blockers: unknown (verify evidence is stale)")
     else:
         blockers = evidence.get("blockers")
@@ -71,7 +94,7 @@ def status_lines(root):
                 lines.append(f"  - {item}")
         else:
             lines.append("open blockers: none")
-    if evidence is None or stale:
+    if evidence is None or evidence_state:
         lines.append("pending human checks: unknown")
     else:
         pending = [r.get("id") for r in evidence.get("rules", [])

@@ -33,12 +33,14 @@ def main():
     readme_words = words(readme)
     agents_words = words(agents)
     total = skill_words + ref_words + readme_words + agents_words
+    baseline = 13229
     check(skill_words <= 1300, f"SKILL.md <= 1300 words ({skill_words})")
     check(ref_words <= 3000, f"references <= 3000 words ({ref_words})")
     check(readme_words <= 400, f"README.md <= 400 words ({readme_words})")
     check(agents_words <= 150, f"AGENTS.md <= 150 words ({agents_words})")
-    check(total <= 5339, f"live prose <= 5339 words ({total})")
-    reduction = 100.0 * (1 - total / 13348)
+    check(total <= int(baseline * 0.4),
+          f"live prose at least 60% smaller than v0.19.0 ({total} vs {baseline})")
+    reduction = 100.0 * (1 - total / baseline)
     check(reduction >= 60.0, f"live prose reduced at least 60% ({reduction:.1f}%)")
     pointer_words = words(ROOT / "The_Artifact_Method.md")
     check(pointer_words <= 50, f"The_Artifact_Method.md is a short pointer ({pointer_words})")
@@ -63,7 +65,7 @@ def main():
     brace = re.search(r"\{([a-z,]+)\}", help_out.stdout)
     cli_commands = set(brace.group(1).split(",")) if brace else set()
     readme_text = readme.read_text(encoding="utf-8")
-    readme_commands = set(re.findall(r"\btam ([a-z]+)", readme_text))
+    readme_commands = set(re.findall(r"\btam\s+([a-z]+)", readme_text))
     check(bool(cli_commands), "CLI subcommand list readable from --help")
     check(cli_commands <= readme_commands,
           f"README lists every tam subcommand (missing {sorted(cli_commands - readme_commands)})")
@@ -81,9 +83,32 @@ def main():
         templates_text += path.read_text(encoding="utf-8")
     check(old_terms.search(templates_text) is None, "plain terminology only in templates")
 
+    sentences = {}
+    for path in [skill] + refs:
+        text = path.read_text(encoding="utf-8").replace("\n", " ")
+        for sent in re.split(r"(?<=[.!?])\s+", text):
+            sent = " ".join(sent.split())
+            if len(sent.split()) < 8:
+                continue
+            key = sent.lower()
+            if key in sentences and sentences[key] != path.name:
+                check(False, f"duplicate method sentence in {sentences[key]} and {path.name}: {sent[:60]}")
+            sentences[key] = path.name
+    stale_markers = ("assets/AGENTS.template.md", "references/target-bridge.md",
+                     "references/security-axis.md", "independent-case-study",
+                     "interview me for a spec", "gate-check.py")
+    for path in [skill, readme, ROOT / "SECURITY.md"] + refs + sorted(
+            (ROOT / "docs").glob("*.md")):
+        if path.name == "migration-pilot.md" or path.name == "case-studies.md":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for marker in stale_markers:
+            check(marker not in text,
+                  f"no stale reference {marker!r} in {path.relative_to(ROOT)}")
+
     print(f"live prose: {total} words (SKILL {skill_words}, refs {ref_words}, "
           f"README {readme_words}, AGENTS {agents_words}); "
-          f"{reduction:.1f}% smaller than 13348")
+          f"{reduction:.1f}% smaller than v0.19.0 ({baseline})")
     if failures:
         print("tam docs test FAILED:")
         for item in failures:

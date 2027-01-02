@@ -12,8 +12,10 @@ HANDOFF.md, AGENTS.md) stay immutable (D174). Stdlib only; run from anywhere:
 Exit: 0 ok, 1 violations, 2 usage error.
 """
 import ast
+import io
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -130,6 +132,18 @@ def check_python(path, problems):
         problems.append(f"{rel(path)}:{msg}")
 
 
+def python_comment_lines(text):
+    """Return real Python COMMENT token line numbers (not # in strings)."""
+    lines = set()
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type == tokenize.COMMENT:
+                lines.add(tok.start[0])
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        pass
+    return lines
+
+
 def added_line_numbers(diff_text):
     """Map repo-relative paths to added 1-based line numbers in the current file."""
     added = {}
@@ -181,14 +195,18 @@ def changed_comment_tags():
         p = ROOT / rel
         if not (ROOT / rel).is_file() or not rel.endswith(".py"):
             continue
-        lines = p.read_text(encoding="utf-8").splitlines()
+        text = p.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        comment_lines = python_comment_lines(text)
         for n in sorted(nums):
+            if n not in comment_lines:
+                continue
             body = lines[n - 1].strip() if n <= len(lines) else ""
             if not body.startswith("#") or body.startswith(EXEMPT_TAGGED):
                 continue
             # Contract: first line of a contiguous comment block carries the tag.
             prev = lines[n - 2].strip() if n >= 2 else ""
-            if prev.startswith("#"):
+            if prev.startswith("#") and (n - 1) in comment_lines:
                 continue
             if not any(body.startswith(tag) for tag in COMMENT_TAGS):
                 out.append(f"{rel}:{n}: new comment lacks a D170 tag: {body[:70]}")
@@ -249,12 +267,14 @@ def main(argv=None):
         check(not dead_imports(clean, ct), "clean module falsely flagged for imports")
         check(not duplicate_bodies(ct), "clean module falsely flagged for duplication")
         check(not bare_asserts(ct, Path("tests/sample.py")), "clean module falsely flagged for asserts")
+        check(python_comment_lines('x = """\n## not a comment\n"""\n# real\n') == {4},
+              "comment tokenizer ignores # inside strings")
         if failures:
             print("selftest FAILED:")
             for f in failures:
                 print(f"  - {f}")
             return 1
-        print("selftest ok (9 checks)")
+        print("selftest ok (10 checks)")
         return 0
     if argv:
         print(f"ERROR: unexpected argument(s): {' '.join(argv)}", file=sys.stderr)

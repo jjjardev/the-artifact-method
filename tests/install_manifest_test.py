@@ -47,7 +47,8 @@ def main():
               f"repo-only prefix absent: {bad_prefix}")
     for bad_file in ("HANDOFF.md", "AGENTS.md", "CHANGELOG.md", "ROADMAP.md",
                      "POSITIONING.md", "RELEASE.md", "CONTRIBUTING.md",
-                     "ruff.toml", "skills.sh.json", ".gitignore"):
+                     "ruff.toml", "skills.sh.json", ".gitignore", "tam.toml",
+                     "docs/migration-pilot.md"):
         check(bad_file not in path_set, f"repo-only file absent: {bad_file}")
     check(not any(p.endswith(".png") for p in paths), "no PNGs in install payload")
     check(not mr.denied_shipped(paths), "denylist finds no repo-only/credential files")

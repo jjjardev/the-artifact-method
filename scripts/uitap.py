@@ -2459,7 +2459,7 @@ def _parity_hint():
     if os.environ.get("TAM_PARITY_HINT", "").strip().lower() in ("1", "true", "yes"):
         print("parity reminder: wait=presence|visibility, scroll-to loop|one-shot, "
               "--id resource-id|CSS, multi-match first|strict — see "
-              "references/target-bridge.md", file=sys.stderr)
+              "docs/uitap.md and docs/webtap.md", file=sys.stderr)
 
 
 def parse_notification_counts(text):

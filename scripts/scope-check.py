@@ -9,7 +9,7 @@ Usage: scope-check.py PARTITION.json --diff-paths FILE [--receipt FILE] [--json]
 PARTITION.json (tam-partition/1):
   {"tool": "tam-partition/1", "lane": "brownfield-extension",
    "subagents": [{"id": "A", "module": "spec tools",
-                  "write_scope": ["scripts/gate-check.py", "scripts/spec-diff.py"],
+                  "write_scope": ["scripts/tam.py", "scripts/ac-runner.py"],
                   "interfaces": ["references/gate-matrix.json",
                                  "scripts/spec-diff.py::parse_spec"]}]}
 

@@ -46,7 +46,7 @@ def _ci_text(stack):
         return (
             "name: ci\non: [push, pull_request]\njobs:\n  test:\n"
             "    runs-on: ubuntu-latest\n    steps:\n"
-            "      - uses: actions/checkout@v4\n"
+            "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n"
             "      - uses: subosito/flutter-action@v2\n"
             "        with:\n          channel: stable\n"
             "      - run: flutter test\n"
@@ -54,8 +54,8 @@ def _ci_text(stack):
     return (
         "name: ci\non: [push, pull_request]\njobs:\n  test:\n"
         "    runs-on: ubuntu-latest\n    steps:\n"
-        "      - uses: actions/checkout@v4\n"
-        "      - uses: actions/setup-python@v5\n"
+        "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n"
+        "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065\n"
         "        with:\n          python-version: '3.12'\n"
         "      - run: python3 -m unittest -q\n"
     )
@@ -72,10 +72,14 @@ def init_project(root, stack="python-cli"):
     source = SKILL_ROOT / "stacks" / stack
     if not source.is_dir():
         raise InitError(f"stack starter missing: {source}")
+    skip_dirs = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
     for path in sorted(source.rglob("*")):
         if path.is_dir():
             continue
         rel = path.relative_to(source)
+        if any(part in skip_dirs for part in rel.parts) \
+                or path.suffix in (".pyc", ".pyo") or path.name == ".DS_Store":
+            continue
         target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, target)

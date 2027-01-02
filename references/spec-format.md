@@ -79,6 +79,7 @@ stop: choice resets
 riskiest_unknown: storage quota
 test_author: reviewer
 base: <sha256 of live core+features>
+spike: <optional prove-stage spike result or documentation reference>
 downgrade_reason: optional when downgrading a risk flag
 
 ## Why
@@ -90,11 +91,14 @@ downgrade_reason: optional when downgrading a risk flag
 ## Out of scope
 ```
 
+- Sections must appear in the order shown; out-of-order or missing sections
+  fail check. `## Tier` is rationale only; the header `tier` is authoritative.
 - `change`, `tier`, `owner`, and `base` are required. `normal` and `careful`
   also require `user`, `outcome`, `stop`, `riskiest_unknown`, and `test_author`;
   `careful` requires a non-empty `Risk` failure/threat model; `normal` deltas
   are capped at 600 words. `quick` needs only the four required metadata keys
-  and a non-empty `Why`.
+  and a non-empty `Why`. `spike` is optional metadata documented in the delta
+  template.
 - `base` must match the live hash of `spec/core.md` and `spec/features/*.md`;
   a mismatch is a stale delta and is refused by check and merge. Decisions are
   edited directly and are not part of the base.

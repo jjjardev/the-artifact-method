@@ -27,10 +27,11 @@ CLI form automatically:
   or cleanup, e.g. `{"cmd": "shell", "command": ["rm", "-f", "/sdcard/x"]}`.
   `command` must be a non-empty list of non-empty strings; pass shell
   operators through `["sh", "-c", "..."]`.
-- Freeze-gate label rule: every selector label (`label`, `into`, `target`) in
-  `<spec-dir>/flows/*.json` must appear in the active spec text after
-  case-insensitive whitespace-collapsed matching. Mark an OS or system-dialog
-  step `"_external": true` or a regex-based step `"regex": true` to opt out.
+- vNext flow rules: flows live at `spec/flows/<name>.json`; a step may add
+  `"rules": ["feature.slug", ...]` to name the rules it proves. A rule passes
+  only when every step naming it ran and passed (see
+  [../references/build-and-verify.md](../references/build-and-verify.md)).
+  Legacy v0.x flow-label freeze checks remain in the archived legacy tools.
 
 ## Positional keys by verb
 
@@ -89,5 +90,6 @@ position flag disambiguates).
 Per run: `index.json` (verdict + environment), `TEST_NOTES.md`, and
 `step-NN/` per step (screenshot, `receipt.json`, step artifacts).
 `latest-flow` in the evidence root symlinks to the newest run directory.
-Keep bundles outside the repo working tree and attach the zip to the
-release (Stage 9); do not commit screenshots or runtime state.
+Keep bundles outside the repo working tree; scrub secrets and attach the
+desired evidence zip to the release (Stage 5 Ship); do not commit screenshots
+or runtime state.

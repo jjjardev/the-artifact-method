@@ -11,7 +11,7 @@ depth lives in `references/`; templates in `templates/`; stack starters in
 | `templates/` | Target project files | core, feature, delta, decisions, AGENTS, HANDOFF |
 | `stacks/` | Starters | `python-cli`, `web`, `flutter` (generation only for flutter) |
 | `scripts/` | Runtime tools | `tam.py` + `tamlib/`, `uitap.py`, `webtap.py`, `ac-runner.py`, `scope-check.py` |
-| `docs/` | Walkthroughs | quickstart, drivers, comparison protocol, case studies |
+| `docs/` | Walkthroughs | quickstart, drivers, comparison protocol, case-studies pointer |
 | `examples/` | Complete vNext example | runnable with `tam check`/`tam verify` |
 | `legacy/` | v0.x compatibility | `legacy/scripts/` verifiers, `legacy/references/spec-schema.json`, archived v0.x material under `legacy/archive/` |
 | `maintainer/` | Repo-only tooling | `make_release.py`, `bump-version.py`, `make_demos.py` |

@@ -260,6 +260,14 @@ def git_init(root):
         subprocess.run(cmd, cwd=root, capture_output=True, check=False)
 
 
+def git_commit(root, message):
+    subprocess.run(["git", "-C", str(root), "add", "-A"],
+                   capture_output=True, text=True, check=False)
+    subprocess.run(["git", "-C", str(root), "-c", "user.email=t@t",
+                    "-c", "user.name=t", "commit", "-q", "-m", message],
+                   capture_output=True, text=True, check=False)
+
+
 def evidence(root):
     return json.loads((root / ".tam" / "evidence.json").read_text(encoding="utf-8"))
 
@@ -283,6 +291,9 @@ def main():
               "evidence records commit, per-rule status, command, duration")
         check(all(r["kind"] == "test" for r in ev["rules"]),
               "test rules recorded as test kind")
+        check(((root / ".tam/evidence.json").stat().st_mode & 0o777) == 0o600
+              and ((root / ".tam/metrics.jsonl").stat().st_mode & 0o777) == 0o600,
+              "evidence and metrics files are owner-only 0600")
 
         root = base_project(
             td, rules_core=rule("core.ok", "Core works.", "test tests/test_fail.py"))
@@ -579,6 +590,12 @@ driver_path = "tools/fake_driver.py"
         p = run_tam(root, "verify", "--full")
         check(p.returncode == 1 and status_map(evidence(root))["settings.theme"] == "fail",
               "full includes unrelated failing feature rule")
+        p = run_tam(root, "verify", "--affected")
+        check(p.returncode == 0, "affected reverify passes")
+        p = run_tam(root, "status")
+        check("verify evidence is partial: affected" in p.stdout
+              and "pending human checks: unknown" in p.stdout,
+              "status refuses to call affected evidence green")
 
     with tempfile.TemporaryDirectory() as td:
         struct_cfg = BASE_CONFIG.replace(
@@ -771,6 +788,26 @@ driver_path = "tools/fake_driver.py"
         p = run_tam(root, "learn", "stop", "--outcome", "")
         check(p.returncode == 1, "learn empty outcome rejected")
 
+        state_stale = base_project(td)
+        p = run_tam(state_stale, "verify", "--full")
+        check(p.returncode == 0, "state-stale project verify passes")
+        cfg_path = state_stale / "tam.toml"
+        cfg_path.write_text(cfg_path.read_text(encoding="utf-8").replace(
+            'name = "demo"', 'name = "renamed"'), encoding="utf-8")
+        p = run_tam(state_stale, "status")
+        check("verify evidence is stale" in p.stdout,
+              "status marks evidence stale when project files change")
+
+        secret = "ghp_" + "A" * 24
+        with (state_stale / ".tam/metrics.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"change": "release-1", "tier": "normal",
+                                 "stage": "learn", "timestamp": "2026-01-02T00:00:00Z",
+                                 "decision": "continue", "outcome": secret}) + "\n")
+        p = run_tam(state_stale, "report")
+        check(p.returncode == 0 and secret not in p.stdout
+              and "[REDACTED]" in p.stdout,
+              "tam report redacts known token patterns")
+
         fresh = base_project(td)
         p = run_tam(fresh, "learn", "continue", "--outcome", "x")
         check(p.returncode == 1 and "requires a recorded ship" in out_of(p),
@@ -819,6 +856,29 @@ driver_path = "tools/fake_driver.py"
         p = run_tam(root, "verify", "--full", "--release")
         check(p.returncode == 1 and "approvals" in p.stdout,
               "corrupt approvals store fails release")
+
+    with tempfile.TemporaryDirectory() as td:
+        root = base_project(
+            td, changes={"add-note": delta(
+                "add-note", added=rule("notes.one", "One note.", "test tests/test_core.py"))},
+            extra_files={"tests/test_core.py": "import unittest\n\n"
+                         "class T(unittest.TestCase):\n"
+                         "    def test_ok(self):\n        self.assertTrue(True)\n"})
+        git_init(root)
+        p = run_tam(root, "merge", "add-note")
+        check(p.returncode == 0, "delta merges before live-edit approval test")
+        git_commit(root, "merge")
+        p = run_tam(root, "approve", "--scope", "--acceptance", "--release", "--by", "owner")
+        check(p.returncode == 0, "gates approved after merge")
+        p = run_tam(root, "verify", "--full", "--release")
+        check(p.returncode == 0, "release passes with approvals bound to live spec")
+        core_path = root / "spec/core.md"
+        core_path.write_text(core_path.read_text(encoding="utf-8").replace(
+            "Core works.", "Core still works."), encoding="utf-8")
+        git_commit(root, "edit live rule")
+        p = run_tam(root, "verify", "--full", "--release")
+        check(p.returncode == 1 and "missing or stale" in p.stdout,
+              "editing live spec after merge invalidates owner gates")
 
     with tempfile.TemporaryDirectory() as td:
         root = base_project(

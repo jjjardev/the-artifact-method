@@ -8,6 +8,7 @@ stop: <condition that means stop>
 riskiest_unknown: <riskiest assumption>
 test_author: <reviewer or builder>
 base: <live hash from tam start>
+spike: <optional spike result or documentation reference>
 downgrade_reason: <only when downgrading a risk flag>
 
 ## Why

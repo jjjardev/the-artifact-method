@@ -276,7 +276,8 @@ def _cmd_migrate(args):
     print(f"tam migrate: wrote {result['out']} ({s['rules']} candidate rules; "
           f"ACs {s['ac_total']}, normative {s['normative_total']}; "
           f"mapped {s['mapped']}, merged {s['merged']}, "
-          f"needs-review {s['needs_review']})")
+          f"needs-review {s['needs_review']}; "
+          f"legacy decisions manual-review {s['legacy_decisions_total']})")
     return 0
 
 

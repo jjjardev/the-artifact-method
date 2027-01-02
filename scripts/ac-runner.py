@@ -311,7 +311,7 @@ def load_mapping(path):
 
 def _fail2(msg, as_json=False):
     """Uniform exit-2 surface: ERROR on stderr, {"error": ...} on stdout
-    when --json (parity with gate-check.py/spec-diff.py envelopes)."""
+    when --json (parity with spec-diff.py envelopes)."""
     print(f"ERROR: {msg}", file=sys.stderr)
     if as_json:
         print(json.dumps({"error": msg}, ensure_ascii=False))

@@ -1,5 +1,6 @@
 """Stage-transition metrics log and summary helpers (stdlib only)."""
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,7 +41,9 @@ def append_event(root, config, change, tier, stage, **extra):
     path = metrics_path(root, config)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as fh:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        os.chmod(path, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(event, ensure_ascii=False) + "\n")
     except OSError as exc:
         raise MetricsError(f"cannot append metrics log: {exc}") from None

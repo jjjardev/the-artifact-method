@@ -576,6 +576,28 @@ def main():
               and not (root / "spec/history/rb.md").exists(),
               "merge rolls back files when the archive move fails")
 
+    with tempfile.TemporaryDirectory() as td:
+        root = new_project(td, changes={
+            "a": delta("a", added=rule("notes.a", "A rule.", "human owner")),
+            "b": delta("b", added=rule("notes.b", "B rule.", "human owner")),
+        })
+        p = run_tam(root, "check")
+        check(p.returncode == 1 and "only one open change is allowed" in p.stdout,
+              "check rejects multiple open changes")
+        p = run_tam(root, "merge", "a")
+        check(p.returncode == 1
+              and (root / "spec/changes/a.md").is_file()
+              and (root / "spec/changes/b.md").is_file(),
+              "merge rejects a project with another open change")
+
+        unordered = delta("unordered", sections={
+            "Why": "Why.", "Risk": "Low.", "Tier": "Normal.", "ADDED": "",
+            "MODIFIED": "", "REMOVED": "", "Out of scope": "None."})
+        root = new_project(td, changes={"unordered": unordered})
+        p = run_tam(root, "check")
+        check(p.returncode == 1 and "out of order" in p.stdout,
+              "delta sections must appear in order")
+
     if failures:
         print("tam core tests FAILED:")
         for f in failures:

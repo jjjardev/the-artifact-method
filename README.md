@@ -19,19 +19,26 @@ Pin a release and verify `SHA256SUMS` from the evidence zip
 `~/.config/opencode/skills/` so `SKILL.md` sits at the folder root; do not copy
 the repo root. Start a fresh agent session after installing.
 
+Below, `tam` means `python3 <skill-dir>/scripts/tam.py` (or add an alias).
+`<skill-dir>` is the installed skill folder, e.g.
+`.agents/skills/the-artifact-method`.
+
 ## Quick start
 
 ```bash
+git init -q
 tam init --stack python-cli     # or web / flutter
+git add -A && git commit -m "init"
 tam start add-theme --tier normal
+# fill spec/changes/add-theme.md, tests, and code; commit them
 tam check
-tam context add-theme
 tam verify --affected
 tam merge add-theme
-tam verify --full
-tam approve --scope --acceptance --release
+git add -A && git commit -m "merge add-theme"
+tam approve --scope --acceptance --release --by owner
 tam verify --full --release
 tam ship --dry-run
+tam ship
 tam learn continue --outcome "not metered"
 ```
 

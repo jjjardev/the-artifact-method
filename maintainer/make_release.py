@@ -24,6 +24,7 @@ both `--flag value` and `--flag=value`.
 """
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,7 @@ EXCLUDES = (
     ":(exclude)AGENTS.md", ":(exclude)ruff.toml", ":(exclude)skills.sh.json",
     ":(exclude).gitignore", ":(exclude)docs/case-study-monofile.md",
     ":(exclude)docs/case-study-cubbifile.md",
+    ":(exclude)docs/migration-pilot.md", ":(exclude)tam.toml",
 )
 
 SWEEP = [
@@ -125,6 +127,7 @@ SWEEP = [
     ("make_release check", [sys.executable, "tests/make_release_check.py"]),
     ("shipped links check", [sys.executable, "tests/shipped_links_check.py"]),
     ("hygiene check", [sys.executable, "tests/hygiene_check.py"]),
+    ("secret audit", [sys.executable, "tests/secret_audit_check.py"]),
 ]
 
 STEP_RESULT = {
@@ -152,13 +155,14 @@ STEP_RESULT = {
     "make_release check": r"make_release check ok",
     "shipped links check": r"shipped links check ok",
     "hygiene check": r"hygiene check ok",
+    "secret audit": r"secret audit ok",
 }
 
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
 
 BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
 
-# Belt-and-braces on top of EXCLUDES: a force-added repo-only or credential
+# Contract: belt-and-braces on top of EXCLUDES: a force-added repo-only or credential
 # file must never ship just because the denylist did not name its dir (P17).
 DENY_SHIPPED = (
     r"(^|/)(\.env(\..*)?|\.webtap\.json|state\.json|last\.json|audit\.jsonl|"
@@ -233,6 +237,15 @@ def run(cmd, **kw):
 def fail2(msg):
     print(f"ERROR: {msg}", file=sys.stderr)
     return 2
+
+
+def release_create_args(version, title, notes_md, skill_zip, ev_zip):
+    args = ["gh", "release", "create", f"v{version}",
+            "-R", "jjjjardev/the-artifact-method", "--verify-tag",
+            "--title", title, "--notes-file", str(notes_md)]
+    if "-" in version:
+        args += ["--prerelease", "--latest=false"]
+    return args + [str(skill_zip), str(ev_zip)]
 
 
 def build_evidence_zip(ev, ev_zip):
@@ -343,6 +356,19 @@ def main(argv=None):
     dirty = run(["git", "status", "--porcelain"]).stdout.strip()
     if dirty and not dry:
         return fail2("working tree is dirty; commit the release first")
+    for required in ATTESTED_FILES:
+        if run(["git", "cat-file", "-e", f"{tag}:{required}"]).returncode != 0:
+            return fail2(f"required core file missing from tag: {required}")
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    section_match = re.search(
+        rf"(?m)^## \[{re.escape(version)}\] - .*$", changelog)
+    if section_match is None:
+        return fail2(f"CHANGELOG.md has no section for {version}")
+    rest_text = changelog[section_match.start():]
+    nxt = re.search(r"(?m)^## \[", rest_text[len(rest_text.splitlines()[0]):])
+    section = rest_text[: len(rest_text.splitlines()[0])
+                         + (nxt.start() if nxt else len(rest_text))] \
+        if nxt else rest_text
 
     print(f"release {tag}: core {len(ATTESTED_FILES)} files; "
           f"sweep {'parsed from log' if sweep_log else 'running'}; "
@@ -446,48 +472,33 @@ def main(argv=None):
     ev_zip = out / f"tam-{tag}-test-evidence.zip"
     build_evidence_zip(ev, ev_zip)
 
-    # Contract: derive release notes from the matching CHANGELOG section
-    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(rf"(?m)^## \[{re.escape(version)}\] - .*$", changelog)
-    section = ""
-    if m:
-        rest_text = changelog[m.start():]
-        nxt = re.search(r"(?m)^## \[", rest_text[len(rest_text.splitlines()[0]):])
-        section = rest_text[: len(rest_text.splitlines()[0]) + (nxt.start() if nxt else len(rest_text))] \
-            if nxt else rest_text
     notes_md = out / "release-notes.md"
     title = f"The Artifact Method {tag}"
-    if not notes_md.exists():
-        notes_md.write_text(
-            f"## {title}\n\n"
-            f"Release {tag} of the spec-driven skill, built from the tagged tree "
-            "with a full pre-push sweep and checksum chain.\n\n"
-            f"{section.strip()}\n\n"
-            "### Install\n```\nnpx skills@1.5.6 add jjjardev/the-artifact-method\n```\n"
-            f"Pin to {tag} and verify `SHA256SUMS` from the evidence zip before use.\n\n"
-            "Requires Node 22.20+ for the latest skills CLI (below that: "
-            "`npx skills@1.5.6 add ...`; below Node 18, upgrade Node first). "
-            "Start a fresh agent session, then say: "
-            "`interview me for a spec: <idea>`.\n\n"
-            "### Assets\n"
-            f"- `the-artifact-method.zip`: the curated skill folder at this tag "
-            "(repo-only surfaces stay in the repo: brand/, spec/, case studies, "
-            "tests/, maintainer tooling, demo and logo PNG assets, `.github/`).\n"
-            f"- `tam-{tag}-test-evidence.zip`: selftest output, test notes, SHA256SUMS.\n\n"
-            "### Honest limits\n"
-            "Self-hosting is not independent proof; see CHANGELOG.md.\n",
-            encoding="utf-8")
+    notes_md.write_text(
+        f"## {title}\n\n"
+        f"Release {tag} of the spec-driven skill, built from the tagged tree "
+        "with a full pre-push sweep and checksum chain.\n\n"
+        f"{section.strip()}\n\n"
+        "### Install\n```\nnpx skills@1.5.6 add jjjardev/the-artifact-method\n```\n"
+        f"Pin to {tag} and verify `SHA256SUMS` from the evidence zip before use.\n\n"
+        "Requires Node 22.20+ for the latest skills CLI (below that: "
+        "`npx skills@1.5.6 add ...`; below Node 18, upgrade Node first). "
+        "Start a fresh agent session, then see `SKILL.md` and run "
+        "`tam init --stack python-cli` (or `web`/`flutter`).\n\n"
+        "### Assets\n"
+        f"- `the-artifact-method.zip`: the curated skill folder at this tag "
+        "(repo-only surfaces stay in the repo: spec/, tests/, maintainer/, "
+        "legacy archive/spec, dev docs, demo/brand PNGs, `.github/`).\n"
+        f"- `tam-{tag}-test-evidence.zip`: selftest output, test notes, SHA256SUMS.\n\n"
+        "### Honest limits\n"
+        "Self-hosting is not independent proof; see CHANGELOG.md.\n",
+        encoding="utf-8")
     print(f"built: {skill_zip}\nbuilt: {ev_zip}\nnotes: {notes_md}")
-    gh_cmd = (f"gh release create {tag} -R jjjardev/the-artifact-method --verify-tag "
-              f"--title \"{title}\" --notes-file {notes_md} "
-              f"{skill_zip} {ev_zip}")
-    print(f"publish command:\n  {gh_cmd}")
+    gh_args = release_create_args(version, title, notes_md, skill_zip, ev_zip)
+    print(f"publish command:\n  {shlex.join(gh_args)}")
     if publish:
-        proc = subprocess.run(
-            ["gh", "release", "create", tag, "-R", "jjjardev/the-artifact-method",
-             "--verify-tag", "--title", title,
-             "--notes-file", str(notes_md), str(skill_zip), str(ev_zip)],
-            cwd=ROOT, capture_output=True, text=True, check=False)
+        proc = subprocess.run(gh_args, cwd=ROOT, capture_output=True,
+                              text=True, check=False)
         print(proc.stdout, proc.stderr, file=sys.stderr if proc.returncode else sys.stdout)
         if proc.returncode != 0:
             return 1

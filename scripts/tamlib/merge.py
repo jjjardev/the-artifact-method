@@ -45,7 +45,7 @@ def merge_change(root, change_id):
         config = load_config(root)
     except ConfigError as exc:
         raise MergeError(str(exc)) from None
-    result = validate_project(root, config, only_change=change_id)
+    result = validate_project(root, config)
     if not result["ok"]:
         raise MergeError("; ".join(result["errors"]))
     delta = result["deltas"].get(change_id)

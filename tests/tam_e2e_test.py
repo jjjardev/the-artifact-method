@@ -55,6 +55,14 @@ def main():
                   and (root / "AGENTS.md").is_file()
                   and (root / ".github" / "workflows" / "ci.yml").is_file(),
                   f"init writes config, spec, AGENTS and CI for {stack}")
+            check(not any("__pycache__" in p.parts or p.suffix == ".pyc"
+                          for p in root.rglob("*")),
+                  f"init skips bytecode/cache artifacts for {stack}")
+            ci_text = (root / ".github" / "workflows" / "ci.yml").read_text(
+                encoding="utf-8")
+            check("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683" in ci_text
+                  and "actions/checkout@v4" not in ci_text,
+                  f"init pins checkout action for {stack}")
             p = run_tam(root, "check")
             check(p.returncode == 0 and "tam check: ok" in p.stdout,
                   f"{stack} starter passes tam check")
@@ -91,6 +99,9 @@ def main():
 
         example = base / "example"
         shutil.copytree(EXAMPLE, example)
+        check((example / ".gitignore").is_file()
+              and ".tam/" in (example / ".gitignore").read_text(encoding="utf-8"),
+              "worked example gitignores .tam and caches")
         p = run_tam(example, "check")
         check(p.returncode == 0, "worked example passes check")
         p = run_tam(example, "verify", "--full")
@@ -106,7 +117,6 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "notes-change"
         shutil.copytree(EXAMPLE, work)
-        (work / ".gitignore").write_text(".tam/\n__pycache__/\n", encoding="utf-8")
         git_init(work)
         p = run_tam(work, "start", "add-remove", "--tier", "normal")
         check(p.returncode == 0 and (work / "spec" / "changes" / "add-remove.md").is_file(),
@@ -205,7 +215,6 @@ def main():
         cfg = cfg.replace("print('notes-cli release ready')",
                           "import sys; sys.exit(1)")
         (work / "tam.toml").write_text(cfg, encoding="utf-8")
-        (work / ".gitignore").write_text(".tam/\n__pycache__/\n", encoding="utf-8")
         git_init(work)
         p = run_tam(work, "approve", "--scope", "--acceptance", "--release")
         check(p.returncode == 0, "gates approved for failing release project")

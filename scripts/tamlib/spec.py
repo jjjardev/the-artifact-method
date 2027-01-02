@@ -8,6 +8,7 @@ Contract: rules are `- [feature.slug] text` blocks with exactly one indented
 """
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -355,6 +356,7 @@ def parse_delta(root, change_id, errors):
     sections = {}
     current = None
     header_done = False
+    last_section_index = -1
     for _idx, lineno, line in active:
         hm = HEADING_RE.match(line)
         if hm:
@@ -366,6 +368,10 @@ def parse_delta(root, change_id, errors):
                 continue
             if name in sections:
                 errors.append(f"{rel}:{lineno}: duplicate delta section {name!r}")
+            idx = DELTA_SECTIONS.index(name)
+            if idx < last_section_index:
+                errors.append(f"{rel}:{lineno}: delta section {name!r} is out of order")
+            last_section_index = max(last_section_index, idx)
             sections[name] = []
             current = name
             continue
@@ -462,17 +468,33 @@ def compute_live_hash(root):
 
 
 def change_fingerprint(root, change_id, raw_text=None):
-    """Stable hash for approvals: delta text when open/archived, else live spec."""
-    if raw_text is not None:
-        return hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
-    if change_id and change_id != "project":
-        hist = Path(root) / "spec" / "history" / f"{change_id}.md"
-        if hist.is_file():
-            try:
-                return hashlib.sha256(hist.read_bytes()).hexdigest()
-            except OSError:
+    """State fingerprint for approvals: live spec + change identity + open delta."""
+    live = compute_live_hash(root)
+    delta = hashlib.sha256(raw_text.encode("utf-8")).hexdigest() if raw_text is not None else ""
+    payload = f"{change_id or 'project'}\0{live}\0{delta}".encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def project_state_hash(root):
+    """Hash project files that affect verify evidence (excludes runtime state)."""
+    root = Path(root)
+    entries = []
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs
+                         if not d.startswith(".") and d not in {
+                             "__pycache__", "node_modules", "dist", "build",
+                             "target", "verify"})
+        for name in sorted(files):
+            full = Path(base) / name
+            rel = full.relative_to(root).as_posix()
+            if rel in (".gitignore",):
                 pass
-    return compute_live_hash(root)
+            try:
+                data = full.read_bytes()
+            except OSError:
+                continue
+            entries.append(rel.encode("utf-8") + b"\0" + data + b"\0")
+    return hashlib.sha256(b"".join(entries)).hexdigest()
 
 
 def load_flow_steps(root, rel):

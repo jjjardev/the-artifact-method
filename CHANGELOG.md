@@ -29,9 +29,10 @@ consolidation-era additions.)
 - New spec format: `tam.toml` plus `spec/core.md`, `spec/features/*.md`,
   `spec/decisions.md`, `spec/changes/` deltas, and `spec/history/`; rules carry
   one evidence link (test/flow/human/waived); documented budgets.
-- Method prose reduced to 4,228 live words (68.3% smaller than v0.19.0):
-  1,206-word SKILL, five reference files, six templates; the old reference is
-  archived under `legacy/`.
+- Live method prose reduced to 3,701 words (SKILL 714 + references 2,527 +
+  README 325 + AGENTS 135), 72.0% smaller than v0.19.0's 13,229 words;
+  templates live under `templates/` and the old reference is archived under
+  `legacy/`.
 - Drivers, `ac-runner.py` (`ac-mapping/1` unchanged), and `scope-check.py`
   remain; legacy v0.x verifiers moved under `legacy/scripts/` and remain
   callable through `tam check --legacy`.
@@ -40,8 +41,9 @@ consolidation-era additions.)
 - Evidence runs (`tam verify`) with pytest/unittest/command adapters,
   multi-rule flows, structure gate, cache integrity, release checks, and
   `.tam/evidence.json`.
-- Content-bound human/owner approvals, `security-review` gate for risky
-  changes, metrics log with honest `not metered`, and optional `tam report`.
+- Content-bound human/owner approvals (rule hash + live-spec/change
+  fingerprints), `security-review` gate for risky changes, metrics log with
+  honest `not metered`, and optional `tam report` with secret redaction.
 - `tam init` starters for python-cli, web, and flutter (flutter generation
   only), a complete worked example, and mechanical non-destructive migration
   with a 100%-AC-accounted coverage map.

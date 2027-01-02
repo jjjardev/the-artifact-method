@@ -61,8 +61,9 @@ def ship_project(root, dry_run=False):
     summary = evidence.get("summary") or {}
     if summary.get("fail") or summary.get("pending"):
         raise ShipError("verify evidence has failed or pending checks")
-    if evidence.get("spec_hash") != spec.compute_live_hash(root):
-        raise ShipError("verify evidence is stale (spec changed); re-run verify")
+    if evidence.get("spec_hash") != spec.compute_live_hash(root) \
+            or evidence.get("state_hash") != spec.project_state_hash(root):
+        raise ShipError("verify evidence is stale (files changed); re-run verify")
     events = metrics.read_events(root, config)
     current_change, latest_tier = metrics.latest_change(events)
     current_fp = spec.change_fingerprint(root, current_change or "project")

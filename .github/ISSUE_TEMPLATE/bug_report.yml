@@ -1,5 +1,5 @@
 name: Bug report
-description: A driver, checker, or protocol defect with a reproduction. Suspected vulnerabilities belong in Security Advisories, not here.
+description: A driver, tam tool, or method defect with a reproduction. Suspected vulnerabilities belong in Security Advisories, not here.
 title: "Bug: "
 labels: ["bug"]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **Suspected vulnerability?** Stop — report privately via
-        [GitHub Security Advisories](https://github.com/jjjarder/the-artifact-method/security/advisories/new)
+        [GitHub Security Advisories](https://github.com/jjjardev/the-artifact-method/security/advisories/new)
         (see SECURITY.md). Never paste real credentials, tokens, or unscrubbed
         screenshots into an issue; use placeholder values.
   - type: dropdown
@@ -17,9 +17,8 @@ body:
       options:
         - uitap.py (Android driver)
         - webtap.py (web driver)
-        - gate-check.py / spec-diff.py
-        - verify-spec-outputs.sh / spec trio
-        - Scribe protocol / chat edition
+        - tam.py / tamlib (spec, verify, ship, migrate, report)
+        - template / starter / example
         - docs / install
     validations:
       required: true

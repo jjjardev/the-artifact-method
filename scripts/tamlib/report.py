@@ -7,16 +7,25 @@ from . import metrics, spec
 from .check import validate_project
 from .config import ConfigError, load_config
 
-SECRET_RE = re.compile(
-    r"(api[_-]?key|secret|token|password)\s*[:=]\s*['\"]?[^\s'\"]{8,}|"
-    r"[A-Z][A-Z0-9_]*(TOKEN|SECRET|KEY)=[A-Za-z0-9._~+/=-]{12,}|"
-    r"Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{12,}|"
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+SECRET_PATTERNS = (
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"authorization:\s*bearer\s+[A-Za-z0-9._~+/=-]{12,}", re.IGNORECASE),
+    re.compile(
+        r"\b(?:api[_-]?key|secret|token|password)\s*[:=]\s*['\"]?"
+        r"[A-Za-z0-9._~+/=-]{6,}", re.IGNORECASE),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"),
+    re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+)
 REGULAR_FIELDS = ("human_minutes", "tokens", "review_rounds", "blockers")
 
 
 def _redact(text):
-    return SECRET_RE.sub("[REDACTED]", text)
+    for pattern in SECRET_PATTERNS:
+        text = pattern.sub("[REDACTED]", text)
+    return text
 
 
 def build_report(root):
