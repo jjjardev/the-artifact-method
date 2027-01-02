@@ -16,3 +16,4 @@ verify/
 
 tests/.fakeadb-state/
 assets/demo/_stitch/
+.tam/
