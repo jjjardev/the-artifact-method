@@ -88,6 +88,10 @@ def _check_delta(root, state, config, delta, errors, warnings, flow_count, flow_
     if delta.tier == "normal" and delta.word_count > spec.DELTA_MAX_WORDS_NORMAL:
         errors.append(f"{rel}: delta has {delta.word_count} words; normal tier max is "
                       f"{spec.DELTA_MAX_WORDS_NORMAL}")
+    if config["risk"]["flags"] and delta.tier != "careful" \
+            and not delta.meta.get("downgrade_reason"):
+        errors.append(f"{rel}: risk flags {', '.join(config['risk']['flags'])} require careful "
+                      "tier unless downgrade_reason is recorded")
     if delta.meta.get("base"):
         if delta.meta["base"] != spec.compute_live_hash(root):
             errors.append(f"{rel}: stale delta: base hash does not match the live spec")

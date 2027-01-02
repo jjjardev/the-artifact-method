@@ -102,6 +102,6 @@ def merge_change(root, change_id):
             except OSError:
                 pass
     changed = len(delta.added) + len(delta.modified) + len(delta.removed)
-    return {"change": change_id, "changed": changed,
+    return {"change": change_id, "tier": delta.tier, "changed": changed,
             "added": len(delta.added), "modified": len(delta.modified),
             "removed": len(delta.removed), "files": sorted(texts)}

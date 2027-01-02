@@ -104,6 +104,7 @@ SWEEP = [
     ("hygiene check", [sys.executable, "tests/hygiene_check.py"]),
     ("spec AC coverage", [sys.executable, "scripts/ac-runner.py", "coverage", "spec"]),
     ("tam core tests", [sys.executable, "tests/tam_core_test.py"]),
+    ("tam verify tests", [sys.executable, "tests/tam_verify_test.py"]),
 ]
 
 STEP_RESULT = {
@@ -142,6 +143,7 @@ STEP_RESULT = {
     "hygiene check": r"hygiene check ok",
     "spec AC coverage": r"result: PASS",
     "tam core tests": r"tam core tests ok \(\d+ checks\)",
+    "tam verify tests": r"tam verify tests ok \(\d+ checks\)",
 }
 
 BLOCK_RE = re.compile(r"^=== (.+?) \(exit (-?\d+)\) ===$", re.MULTILINE)
