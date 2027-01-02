@@ -13,7 +13,7 @@ depth lives in `references/`; templates in `templates/`; stack starters in
 | `scripts/` | Runtime tools | `tam.py` + `tamlib/`, `uitap.py`, `webtap.py`, `ac-runner.py`, `scope-check.py` |
 | `docs/` | Walkthroughs | quickstart, drivers, comparison protocol, case-studies pointer |
 | `examples/` | Complete vNext example | runnable with `tam check`/`tam verify` |
-| `legacy/` | v0.x compatibility | `legacy/scripts/` verifiers, `legacy/references/spec-schema.json`, archived v0.x material under `legacy/archive/` |
+| `legacy/` | v0.x compatibility | `legacy/scripts/` verifiers, `legacy/references/spec-schema.json`, archived v0.x material (including the old `make_demos.py`) under `legacy/archive/` |
 | `maintainer/` | Repo-only tooling | `make_release.py`, `bump-version.py`, `make_demos.py` |
 | `tests/` | Repo-only gates | tam tests, drivers selftests/smokes, hygiene, links, manifest |
 
