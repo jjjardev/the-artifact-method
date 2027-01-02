@@ -12,10 +12,16 @@ class MergeError(ValueError):
     """Merge refused (stale, unknown, invalid, or IO failure)."""
 
 
-def _write_temp(path, data):
+def _write_temp(path, data, mode=None):
     path.parent.mkdir(parents=True, exist_ok=True)
+    if mode is None:
+        try:
+            mode = path.stat().st_mode & 0o777
+        except OSError:
+            mode = 0o644
     fd, tmp = tempfile.mkstemp(prefix=".tam-", dir=str(path.parent))
     try:
+        os.fchmod(fd, mode)
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
     except Exception:
@@ -66,8 +72,12 @@ def merge_change(root, change_id):
         history_dir.mkdir(parents=True, exist_ok=True)
         for rel, text in sorted(texts.items()):
             target = root / rel
-            originals[rel] = target.read_bytes() if target.is_file() else None
-            temps[rel] = _write_temp(target, text.encode("utf-8"))
+            if target.is_file():
+                originals[rel] = (target.read_bytes(), target.stat().st_mode & 0o777)
+            else:
+                originals[rel] = (None, 0o644)
+            temps[rel] = _write_temp(target, text.encode("utf-8"),
+                                     originals[rel][1])
         replaced = []
         try:
             for rel in sorted(temps):
@@ -77,12 +87,12 @@ def merge_change(root, change_id):
         except OSError as exc:
             for rel in replaced:
                 target = root / rel
-                orig = originals.get(rel)
+                orig, mode = originals.get(rel, (None, 0o644))
                 try:
                     if orig is None:
                         target.unlink(missing_ok=True)
                     else:
-                        tmp = _write_temp(target, orig)
+                        tmp = _write_temp(target, orig, mode)
                         os.replace(tmp, target)
                 except OSError:
                     pass

@@ -92,9 +92,10 @@ def _check_delta(root, state, config, delta, errors, warnings, flow_count, flow_
             and not delta.meta.get("downgrade_reason"):
         errors.append(f"{rel}: risk flags {', '.join(config['risk']['flags'])} require careful "
                       "tier unless downgrade_reason is recorded")
-    if delta.meta.get("base"):
-        if delta.meta["base"] != spec.compute_live_hash(root):
-            errors.append(f"{rel}: stale delta: base hash does not match the live spec")
+    if not delta.meta.get("base"):
+        errors.append(f"{rel}: base hash is required (create deltas with tam start)")
+    elif delta.meta["base"] != spec.compute_live_hash(root):
+        errors.append(f"{rel}: stale delta: base hash does not match the live spec")
 
     ids_ok = True
     used_ids = ([r.id for r in delta.added] + [r.id for r in delta.modified]
@@ -120,41 +121,40 @@ def _check_delta(root, state, config, delta, errors, warnings, flow_count, flow_
             errors.append(f"{rel}: unknown removed rule id {item['id']!r} (stale or unknown)")
             ids_ok = False
 
-    if delta.tier != "quick":
-        budgets = config["budgets"]
-        for r in delta.added + delta.modified:
-            if r.word_count > budgets["rule_words"]:
-                errors.append(f"{rel}: rule {r.id} has {r.word_count} words "
-                              f"(budget {budgets['rule_words']})")
-        effective = _effective_rules(state, delta)
-        humans = sum(1 for r in effective.values() if r.check_kind == "human")
-        if humans > budgets["human_checks"]:
-            errors.append(f"{rel}: projected {humans} human checks exceeds budget "
-                          f"{budgets['human_checks']}")
-        if flow_count > budgets["flows"]:
-            errors.append(f"{rel}: {flow_count} flows exceeds budget {budgets['flows']}")
-        if ids_ok:
-            try:
-                projected = spec.apply_delta_to_texts(state, delta)
-            except spec.SpecError:
-                projected = None
-            if projected is not None:
-                core_text = projected.get("spec/core.md", state.core_text)
-                if _words(core_text) > budgets["core_words"]:
-                    errors.append(f"{rel}: projected spec/core.md has {_words(core_text)} "
-                                  f"words exceeding budget {budgets['core_words']}")
-                projected_features = {}
-                for relpath, text in list(projected.items()):
-                    if relpath.startswith("spec/features/") and relpath.endswith(".md"):
-                        projected_features[relpath.rsplit("/", 1)[-1][:-3]] = text
-                for name, text in sorted(state.feature_texts.items()):
-                    if name not in projected_features:
-                        projected_features[name] = text
-                for name, text in sorted(projected_features.items()):
-                    if _words(text) > budgets["feature_words"]:
-                        errors.append(f"{rel}: projected spec/features/{name}.md has "
-                                      f"{_words(text)} words exceeding budget "
-                                      f"{budgets['feature_words']}")
+    budgets = config["budgets"]
+    for r in delta.added + delta.modified:
+        if r.word_count > budgets["rule_words"]:
+            errors.append(f"{rel}: rule {r.id} has {r.word_count} words "
+                          f"(budget {budgets['rule_words']})")
+    effective = _effective_rules(state, delta)
+    humans = sum(1 for r in effective.values() if r.check_kind == "human")
+    if humans > budgets["human_checks"]:
+        errors.append(f"{rel}: projected {humans} human checks exceeds budget "
+                      f"{budgets['human_checks']}")
+    if flow_count > budgets["flows"]:
+        errors.append(f"{rel}: {flow_count} flows exceeds budget {budgets['flows']}")
+    if ids_ok:
+        try:
+            projected = spec.apply_delta_to_texts(state, delta)
+        except spec.SpecError:
+            projected = None
+        if projected is not None:
+            core_text = projected.get("spec/core.md", state.core_text)
+            if _words(core_text) > budgets["core_words"]:
+                errors.append(f"{rel}: projected spec/core.md has {_words(core_text)} "
+                              f"words exceeding budget {budgets['core_words']}")
+            projected_features = {}
+            for relpath, text in list(projected.items()):
+                if relpath.startswith("spec/features/") and relpath.endswith(".md"):
+                    projected_features[relpath.rsplit("/", 1)[-1][:-3]] = text
+            for name, text in sorted(state.feature_texts.items()):
+                if name not in projected_features:
+                    projected_features[name] = text
+            for name, text in sorted(projected_features.items()):
+                if _words(text) > budgets["feature_words"]:
+                    errors.append(f"{rel}: projected spec/features/{name}.md has "
+                                  f"{_words(text)} words exceeding budget "
+                                  f"{budgets['feature_words']}")
 
 
 def validate_project(root, config, only_change=None):
@@ -169,7 +169,6 @@ def validate_project(root, config, only_change=None):
     flows_dir = root / "spec" / "flows"
     flow_paths = sorted(flows_dir.glob("*.json")) if flows_dir.is_dir() else []
     flow_count = len(flow_paths)
-    known_ids = set(state.rules_by_id)
     if only_change is None:
         deltas = spec.parse_all_deltas(root, errors)
     else:
@@ -180,7 +179,16 @@ def validate_project(root, config, only_change=None):
             delta = spec.parse_delta(root, only_change, errors)
             if delta is not None:
                 deltas[only_change] = delta
-    for delta in deltas.values():
+    if only_change is None and len(deltas) > 1:
+        errors.append("only one open change is allowed (found "
+                      + ", ".join(sorted(deltas)) + ")")
+    for cid in sorted(deltas):
+        if (root / "spec" / "history" / f"{cid}.md").exists():
+            errors.append(f"change id {cid!r} is already archived in spec/history")
+    known_ids = set(state.rules_by_id)
+    for delta in sorted(deltas.values(), key=lambda d: d.id):
+        for item in delta.removed:
+            known_ids.discard(item["id"])
         for r in delta.added + delta.modified:
             known_ids.add(r.id)
 
@@ -205,14 +213,7 @@ def validate_project(root, config, only_change=None):
         if m:
             warnings.append(f"{where}: rule {rule.id} uses history language {m.group(0)!r}")
 
-    enforce_live = (not deltas) or any(d.tier != "quick" for d in deltas.values())
-    if enforce_live:
-        _check_live_budgets(root, state, config, flow_count, errors)
-    else:
-        for rule in state.rules:
-            if rule.word_count > config["budgets"]["rule_words"]:
-                warnings.append(f"{rule.source}:{rule.line}: quick tier bypasses budget for "
-                                f"rule {rule.id} ({rule.word_count} words)")
+    _check_live_budgets(root, state, config, flow_count, errors)
     for delta in deltas.values():
         _check_delta(root, state, config, delta, errors, warnings, flow_count, flow_steps)
 

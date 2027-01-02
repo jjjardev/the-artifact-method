@@ -11,6 +11,7 @@ Subcommands:
   tam start <change> [--tier quick|normal|careful] [--owner NAME]
                                 Scaffold a delta and record the Frame event
   tam approve <rule-id...> [--scope] [--acceptance] [--release]
+              [--security-review] [--by NAME]
                                 Record a human check or owner gate approval
   tam learn <continue|change|stop> --outcome TEXT
                                 Record the post-release outcome decision
@@ -28,10 +29,8 @@ if str(HERE) not in sys.path:
 from tamlib.actions import (  # noqa: E402
     ActionError, approve_items, record_learn, start_change)
 from tamlib.check import run_check  # noqa: E402
-from tamlib.config import ConfigError, load_config  # noqa: E402
 from tamlib.context import ContextError, build_context  # noqa: E402
 from tamlib.merge import MergeError, merge_change  # noqa: E402
-from tamlib.metrics import MetricsError, append_event, read_events  # noqa: E402
 from tamlib.status import status_lines  # noqa: E402
 from tamlib.verify import run_verify  # noqa: E402
 
@@ -71,6 +70,9 @@ def build_parser():
     approve.add_argument("--scope", action="store_true", help="owner scope approval")
     approve.add_argument("--acceptance", action="store_true", help="owner acceptance approval")
     approve.add_argument("--release", action="store_true", help="owner release approval")
+    approve.add_argument("--security-review", action="store_true",
+                         help="adversarial security review approval for risky changes")
+    approve.add_argument("--by", default="owner", help="approver name (default: owner)")
     learn = sub.add_parser("learn", help="Record the post-release outcome decision.")
     learn.add_argument("decision", choices=["continue", "change", "stop"])
     learn.add_argument("--outcome", required=True, help="measured outcome or honest not metered")
@@ -91,18 +93,6 @@ def _cmd_check():
     print(f"tam check: ok ({s['rules']} rules, {s['features']} features, "
           f"{s['decisions']} decisions, {s['flows']} flows, "
           f"{s['open_changes']} open change(s))")
-    deltas = result.get("deltas") or {}
-    if deltas:
-        try:
-            config = load_config(Path.cwd())
-            latest = max(sorted(deltas), key=lambda cid: (
-                Path(deltas[cid].path).stat().st_mtime_ns, cid))
-            events = read_events(Path.cwd(), config)
-            last_for_change = [e for e in events if e.get("change") == latest]
-            if not last_for_change or last_for_change[-1].get("stage") != "prove":
-                append_event(Path.cwd(), config, latest, deltas[latest].tier, "prove")
-        except (ConfigError, MetricsError, OSError):
-            pass
     return 0
 
 
@@ -122,11 +112,6 @@ def _cmd_merge(change):
     except MergeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    try:
-        config = load_config(Path.cwd())
-        append_event(Path.cwd(), config, result["change"], result["tier"], "build")
-    except (ConfigError, MetricsError):
-        pass
     print(f"tam merge: merged {result['change']} "
           f"({result['added']} added, {result['modified']} modified, "
           f"{result['removed']} removed; archived to spec/history/)")
@@ -155,9 +140,10 @@ def _cmd_verify(args):
 
 
 def _cmd_status():
-    for line in status_lines(Path.cwd()):
+    lines, code = status_lines(Path.cwd())
+    for line in lines:
         print(line)
-    return 0
+    return code
 
 
 def _cmd_start(args):
@@ -176,18 +162,20 @@ def _cmd_start(args):
 def _cmd_approve(args):
     gates = [g for g, flag in (("scope", args.scope),
                                ("acceptance", args.acceptance),
-                               ("release", args.release)) if flag]
+                               ("release", args.release),
+                               ("security-review", args.security_review)) if flag]
     if not args.rule_ids and not gates:
-        print("ERROR: pass rule ids and/or --scope/--acceptance/--release",
+        print("ERROR: pass rule ids and/or approval flags",
               file=sys.stderr)
         return 2
     try:
-        result = approve_items(Path.cwd(), args.rule_ids, gates)
+        result = approve_items(Path.cwd(), args.rule_ids, gates, by=args.by)
     except ActionError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     print(f"tam approve: recorded {len(result['rules'])} rule(s)"
-          + (f", gates {', '.join(result['gates'])}" if result["gates"] else ""))
+          + (f", gates {', '.join(result['gates'])}" if result["gates"] else "")
+          + f", by {args.by}")
     return 0
 
 

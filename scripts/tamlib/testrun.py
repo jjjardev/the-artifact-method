@@ -1,4 +1,9 @@
-"""Run evidence-linked tests for pytest, unittest, or a command template."""
+"""Run evidence-linked tests for pytest, unittest, or a command template.
+
+The command template runner gets one raw test node in `{node}` and must exit
+zero only when that test ran and passed (skipped or zero-collected tests must
+exit non-zero in the project's runner).
+"""
 import re
 import shlex
 import subprocess
@@ -114,6 +119,10 @@ def run_test_node(root, config, node):
         if re.search(r"skipped=", out) or re.search(r"\.\.\. skipped\b", out):
             return {"status": "fail", "command": command, "duration_s": duration,
                     "error": "skipped test(s)"}
+        if re.search(r"expected failures=", out) \
+                or re.search(r"unexpected successes=", out):
+            return {"status": "fail", "command": command, "duration_s": duration,
+                    "error": "expected-failure or unexpected-success outcome"}
         if "OK" not in out:
             return {"status": "fail", "command": command, "duration_s": duration,
                     "error": "unittest did not report OK"}

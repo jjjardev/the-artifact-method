@@ -47,6 +47,9 @@ def _tree_hash(root, extra=()):
     return hashlib.sha256(b"".join(entries)).hexdigest()
 
 
+FLOW_CACHE_TOOL = "tam-flow-cache/2"
+
+
 def _flow_cache_path(root):
     return Path(root) / ".tam" / "cache" / "flows.json"
 
@@ -79,7 +82,7 @@ class FlowRunner:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError):
             return
-        if isinstance(data, dict) and data.get("tool") == "tam-flow-cache/1":
+        if isinstance(data, dict) and data.get("tool") == FLOW_CACHE_TOOL:
             entries = data.get("entries")
             if isinstance(entries, dict):
                 self._cache = entries
@@ -90,7 +93,7 @@ class FlowRunner:
         path = _flow_cache_path(self.root)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            payload = {"tool": "tam-flow-cache/1", "entries": self._cache}
+            payload = {"tool": FLOW_CACHE_TOOL, "entries": self._cache}
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
                            encoding="utf-8")
@@ -103,7 +106,7 @@ class FlowRunner:
             driver_bytes = self.driver_path.read_bytes() if self.driver_path else b""
         except OSError:
             driver_bytes = b""
-        extra = [flow_rel, self.driver, self.timeout_s,
+        extra = [FLOW_CACHE_TOOL, flow_rel, self.driver, self.timeout_s,
                  json.dumps(self.driver_options), driver_bytes]
         return _tree_hash(self.root, extra)
 
@@ -160,10 +163,12 @@ class FlowRunner:
             raw = m.group(1)
             evidence = raw if os.path.isabs(raw) else str(self.root / raw)
         index = None
+        index_bytes = None
         idx_errs = ["evidence path missing"]
         if evidence and os.path.isfile(os.path.join(evidence, "index.json")):
             try:
-                index = json.loads(Path(evidence, "index.json").read_text(encoding="utf-8-sig"))
+                index_bytes = Path(evidence, "index.json").read_bytes()
+                index = json.loads(index_bytes.decode("utf-8-sig"))
             except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
                 idx_errs = [f"index.json unreadable: {exc}"]
             else:
@@ -193,23 +198,59 @@ class FlowRunner:
             failed_entry = next((s for s in steps if s["exit"] != 0), None)
             error = (failed_entry.get("error") or "step failed") if failed_entry \
                 else (err.strip().splitlines()[-1] if err.strip() else f"flow exit {rc}")
+        digest = hashlib.sha256(index_bytes or b"").hexdigest()
         return {"flow": flow_rel, "status": status, "steps": steps,
                 "steps_total": len(flow_steps), "evidence": evidence,
                 "duration_s": duration, "cached": False,
-                "command": command, "error": error}
+                "command": command, "error": error, "index_sha256": digest}
+
+    def _cache_valid(self, cached, flow_rel, flow_steps):
+        if not isinstance(cached, dict) or cached.get("flow") != flow_rel \
+                or cached.get("status") != "pass":
+            return False
+        evidence = cached.get("evidence")
+        if not isinstance(evidence, str) or not os.path.isfile(
+                os.path.join(evidence, "index.json")):
+            return False
+        steps = cached.get("steps")
+        if not isinstance(steps, list) or not steps:
+            return False
+        for entry in steps:
+            if not isinstance(entry, dict) or not isinstance(entry.get("step"), int) \
+                    or isinstance(entry.get("step"), bool) \
+                    or not isinstance(entry.get("exit"), int) \
+                    or isinstance(entry.get("exit"), bool):
+                return False
+        try:
+            raw = Path(evidence, "index.json").read_bytes()
+        except OSError:
+            return False
+        if hashlib.sha256(raw).hexdigest() != cached.get("index_sha256"):
+            return False
+        ac = _ac_runner()
+        try:
+            index = json.loads(raw.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return False
+        if ac.index_schema_errors(index):
+            return False
+        if index.get("failed") != 0 or index.get("passed") != len(flow_steps) \
+                or index.get("steps_total") != len(flow_steps):
+            return False
+        expected = [(s.get("step"), s.get("exit")) for s in index.get("steps", [])
+                    if isinstance(s, dict)]
+        actual = [(s.get("step"), s.get("exit")) for s in steps]
+        return expected == actual
 
     def run_flow(self, flow_rel, flow_steps):
         key = None
         if self.use_cache:
             key = self._cache_key(flow_rel)
             cached = self._cache.get(key)
-            if isinstance(cached, dict) and cached.get("flow") == flow_rel \
-                    and cached.get("status") == "pass":
-                evidence = cached.get("evidence")
-                if evidence and os.path.isdir(evidence):
-                    result = dict(cached)
-                    result["cached"] = True
-                    return result
+            if self._cache_valid(cached, flow_rel, flow_steps):
+                result = dict(cached)
+                result["cached"] = True
+                return result
         result = self._driver_result(flow_rel, flow_steps)
         if self.use_cache and key and result["status"] == "pass":
             self._cache[key] = result

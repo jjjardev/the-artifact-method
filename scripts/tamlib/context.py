@@ -10,13 +10,21 @@ class ContextError(ValueError):
 
 
 def _render_decisions(decisions, features):
+    relevant = set(features) | {"core"}
     selected = [d for d in decisions
-                if not d.features or set(d.features) & set(features)]
+                if not d.features or set(d.features) & relevant]
     lines = []
     for d in selected:
         lines.append(f"- [{d.id}] {d.text}")
         if d.features:
             lines.append(f"  features: {', '.join(d.features)}")
+    return "\n".join(lines)
+
+
+def _body(text):
+    lines = text.rstrip().splitlines()
+    if lines and lines[0].startswith("# "):
+        return "\n".join(lines[1:]).lstrip("\n")
     return "\n".join(lines)
 
 
@@ -36,19 +44,20 @@ def build_context(root, target):
         if target not in deltas:
             raise ContextError(f"cannot parse change {target!r}")
         delta = deltas[target]
-        touched = set()
+        raw_touched = set()
         for rule in delta.added + delta.modified:
-            touched.add(rule.feature)
+            raw_touched.add(rule.feature)
         for item in delta.removed:
-            touched.add(item["id"].split(".", 1)[0])
-        touched = {f for f in touched if f != "core" and f in state.feature_texts}
-        blocks = [f"# Context: change {target}", "## Core", state.core_text.rstrip()]
-        for name in sorted(touched):
+            raw_touched.add(item["id"].split(".", 1)[0])
+        rendered = sorted(f for f in raw_touched
+                          if f != "core" and f in state.feature_texts)
+        blocks = [f"# Context: change {target}", "## Core", _body(state.core_text)]
+        for name in rendered:
             blocks.append(f"## Feature: {name}")
-            blocks.append(state.feature_texts[name].rstrip())
+            blocks.append(_body(state.feature_texts[name]))
         blocks.append(f"## Change: {target}")
-        blocks.append(delta.raw_text.rstrip())
-        decisions = _render_decisions(state.decisions, touched or {"core"})
+        blocks.append(_body(delta.raw_text))
+        decisions = _render_decisions(state.decisions, raw_touched or {"core"})
         if decisions:
             blocks.append("## Decisions")
             blocks.append(decisions)
@@ -56,17 +65,17 @@ def build_context(root, target):
 
     if target not in state.features:
         raise ContextError(f"unknown feature or change {target!r}")
-    blocks = [f"# Context: feature {target}", "## Core", state.core_text.rstrip()]
+    blocks = [f"# Context: feature {target}", "## Core", _body(state.core_text)]
     if target != "core":
         blocks.append(f"## Feature: {target}")
-        blocks.append(state.feature_texts[target].rstrip())
+        blocks.append(_body(state.feature_texts[target]))
     for cid in sorted(deltas):
         delta = deltas[cid]
         ids = ([r.id for r in delta.added] + [r.id for r in delta.modified]
                + [item["id"] for item in delta.removed])
         if any(i.split(".", 1)[0] == target for i in ids):
             blocks.append(f"## Change: {cid}")
-            blocks.append(delta.raw_text.rstrip())
+            blocks.append(_body(delta.raw_text))
     decisions = _render_decisions(state.decisions, {target})
     if decisions:
         blocks.append("## Decisions")

@@ -18,6 +18,10 @@ CHANGE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 DECISION_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 CHECK_KINDS = ("test", "flow", "human", "waived")
 DELTA_SECTIONS = ("Why", "Tier", "Risk", "ADDED", "MODIFIED", "REMOVED", "Out of scope")
+DELTA_META_KEYS = {
+    "change", "tier", "owner", "user", "outcome", "stop", "riskiest_unknown",
+    "test_author", "spike", "downgrade_reason", "base",
+}
 TIERS = ("quick", "normal", "careful")
 DELTA_MAX_WORDS_NORMAL = 600
 HISTORY_WORDS_RE = re.compile(
@@ -373,6 +377,8 @@ def parse_delta(root, change_id, errors):
                 errors.append(f"{rel}:{lineno}: expected delta metadata 'key: value'")
                 continue
             key = mm.group(1)
+            if key not in DELTA_META_KEYS:
+                errors.append(f"{rel}:{lineno}: unknown delta metadata key {key!r}")
             if key in meta:
                 errors.append(f"{rel}:{lineno}: duplicate metadata key {key!r}")
             meta[key] = mm.group(2).strip()
@@ -404,14 +410,25 @@ def parse_delta(root, change_id, errors):
 
     added = parse_rules(sections.get("ADDED", []), f"{rel}#ADDED", errors)
     modified = parse_rules(sections.get("MODIFIED", []), f"{rel}#MODIFIED", errors)
+    for sec_name, rules in (("ADDED", added), ("MODIFIED", modified)):
+        consumed = set()
+        for r in rules:
+            consumed.update(range(r.line_start, r.line_end))
+        for idx, lineno, line in sections.get(sec_name, []):
+            if line.strip() and idx not in consumed:
+                errors.append(f"{rel}:{lineno}: unexpected non-rule line in {sec_name} section")
     removed = []
     for _idx, lineno, line in sections.get("REMOVED", []):
+        if not line.strip():
+            continue
         rm = RULE_START_RE.match(line)
-        if rm:
-            rid = rm.group(1).strip()
-            if not ID_RE.match(rid):
-                errors.append(f"{rel}:{lineno}: invalid removed rule id {rid!r}")
-            removed.append({"id": rid, "line": lineno, "line_start": _idx})
+        if not rm or not line.startswith("- ["):
+            errors.append(f"{rel}:{lineno}: REMOVED lines must be rule ids like '- [feature.slug]'")
+            continue
+        rid = rm.group(1).strip()
+        if not ID_RE.match(rid):
+            errors.append(f"{rel}:{lineno}: invalid removed rule id {rid!r}")
+        removed.append({"id": rid, "line": lineno, "line_start": _idx})
     delta = Delta(change_id, tier, meta.get("owner", ""), meta, path, text,
                   sections, added, modified, removed, len(text.split()))
     return delta
@@ -433,7 +450,7 @@ def parse_all_deltas(root, errors):
 def compute_live_hash(root):
     root = Path(root)
     entries = []
-    paths = [Path("spec/core.md"), Path("spec/decisions.md")]
+    paths = [Path("spec/core.md")]
     features_dir = root / "spec" / "features"
     if features_dir.is_dir():
         paths.extend(Path("spec/features") / p.name for p in sorted(features_dir.glob("*.md")))
@@ -442,6 +459,20 @@ def compute_live_hash(root):
         data = full.read_bytes() if full.is_file() else b""
         entries.append(str(rel).replace("\\", "/").encode("utf-8") + b"\0" + data + b"\0")
     return hashlib.sha256(b"".join(entries)).hexdigest()
+
+
+def change_fingerprint(root, change_id, raw_text=None):
+    """Stable hash for approvals: delta text when open/archived, else live spec."""
+    if raw_text is not None:
+        return hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+    if change_id and change_id != "project":
+        hist = Path(root) / "spec" / "history" / f"{change_id}.md"
+        if hist.is_file():
+            try:
+                return hashlib.sha256(hist.read_bytes()).hexdigest()
+            except OSError:
+                pass
+    return compute_live_hash(root)
 
 
 def load_flow_steps(root, rel):

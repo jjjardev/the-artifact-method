@@ -30,7 +30,7 @@ EXEMPT_COMMENTED_CODE = set()
 # noqa and shebang lines are exempt.
 COMMENT_TAGS = ("# Why:", "# Invariant:", "# Contract:", "# Trap:", "# Decision:")
 EXEMPT_TAGGED = ("# noqa", "#!/", "# -*-")
-PY_GLOBS = ("scripts/*.py", "maintainer/*.py", "tests/*.py")
+PY_GLOBS = ("scripts/*.py", "scripts/tamlib/*.py", "maintainer/*.py", "tests/*.py")
 LIVE_DOC_GLOBS = ("references/*.md", "docs/*.md")
 LIVE_DOCS = (
     "SKILL.md", "README.md", "CONTRIBUTING.md", "RELEASE.md",

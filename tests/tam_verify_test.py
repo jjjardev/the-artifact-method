@@ -7,6 +7,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from tamlib import spec  # noqa: E402
 TAM = ROOT / "scripts" / "tam.py"
 checks = 0
 failures = []
@@ -48,6 +50,13 @@ UNITTEST_EMPTY = """import unittest
 
 class T(unittest.TestCase):
     pass
+"""
+UNITTEST_EXPECTED_FAILURE = """import unittest
+
+class T(unittest.TestCase):
+    @unittest.expectedFailure
+    def test_expected(self):
+        self.assertTrue(False)
 """
 
 FAKE_DRIVER = """import contextlib
@@ -176,6 +185,8 @@ def delta(cid="change", tier="normal", extra="", added="", modified="",
         risk = "Threat model: local storage."
     else:
         risk = "Low."
+    if "base:" not in extra:
+        header.append("base: {BASE}")
     if extra:
         header.append(extra)
     body = "\n".join(header)
@@ -185,6 +196,10 @@ def delta(cid="change", tier="normal", extra="", added="", modified="",
     for name, value in secs:
         body += f"\n\n## {name}\n{value}"
     return body + "\n"
+
+
+def stamp_base(root, text):
+    return text.replace("{BASE}", spec.compute_live_hash(root))
 
 
 def run_tam(root, *args):
@@ -220,6 +235,7 @@ def base_project(td, config=None, core=None, features=None, rules_core=None,
     write(root, "tests/test_fail.py", UNITTEST_FAIL)
     write(root, "tests/test_skip.py", UNITTEST_SKIP)
     write(root, "tests/test_empty.py", UNITTEST_EMPTY)
+    write(root, "tests/test_expected_fail.py", UNITTEST_EXPECTED_FAILURE)
     write(root, "tests/pass.py", "pass_code = 1\n")
     write(root, "tests/fail.py", "pass_code = 1\n")
     write(root, "tests/skip.py", "pass_code = 1\n")
@@ -227,10 +243,11 @@ def base_project(td, config=None, core=None, features=None, rules_core=None,
     write(root, ".gitignore", ".tam/\n__pycache__/\n")
     for rel, text in (extra_files or {}).items():
         write(root, rel, text)
-    for cid, text in (changes or {}).items():
-        write(root, f"spec/changes/{cid}.md", text)
     for name, steps in (flows or {}).items():
         write(root, f"spec/flows/{name}", json.dumps(steps))
+    base_hash = spec.compute_live_hash(root)
+    for cid, text in (changes or {}).items():
+        write(root, f"spec/changes/{cid}.md", text.replace("{BASE}", base_hash))
     return root
 
 
@@ -289,6 +306,13 @@ def main():
         p = run_tam(root, "verify", "--full")
         check(p.returncode == 1 and "zero tests collected" in p.stdout,
               "zero-collected unittest fails verify")
+
+        root = base_project(
+            td, rules_core=rule("core.ok", "Core works.",
+                                "test tests/test_expected_fail.py"))
+        p = run_tam(root, "verify", "--full")
+        check(p.returncode == 1 and "expected-failure" in p.stdout,
+              "unittest expected failure is not a pass")
 
     with tempfile.TemporaryDirectory() as td:
         pytest_config = BASE_CONFIG.replace(
@@ -374,6 +398,40 @@ driver_path = "tools/fake_driver.py"
         check(p.returncode == 0 and all(r["cached"] for r in flow_rows)
               and len(runs_file.read_text(encoding="utf-8").splitlines()) == 1,
               "flow cache hits on unchanged rerun")
+        ev_dir = root / flow_rows[0]["evidence"]
+        (ev_dir / "index.json").unlink()
+        p = run_tam(root, "verify", "--full")
+        ev = evidence(root)
+        flow_rows = [r for r in ev["rules"] if r["kind"] == "flow"]
+        check(p.returncode == 0 and not any(r["cached"] for r in flow_rows)
+              and len(runs_file.read_text(encoding="utf-8").splitlines()) == 2,
+              "cache miss reruns when cached evidence index is missing")
+        cache_path = root / ".tam/cache/flows.json"
+        cache_data = json.loads(cache_path.read_text(encoding="utf-8"))
+        for entry in cache_data["entries"].values():
+            entry["steps"] = "malformed"
+        cache_path.write_text(json.dumps(cache_data), encoding="utf-8")
+        p = run_tam(root, "verify", "--full")
+        ev = evidence(root)
+        flow_rows = [r for r in ev["rules"] if r["kind"] == "flow"]
+        check(p.returncode == 0 and not any(r["cached"] for r in flow_rows)
+              and len(runs_file.read_text(encoding="utf-8").splitlines()) == 3,
+              "malformed cached steps are ignored and rerun")
+
+        broken_serve = FAKE_DRIVER.replace(
+            'if len(sys.argv) > 1 and sys.argv[1] == "serve":\n    for line in sys.stdin:',
+            'if len(sys.argv) > 1 and sys.argv[1] == "serve":\n'
+            '    sys.stdout.write("not json\\n")\n    sys.stdout.flush()\n'
+            '    sys.exit(0)\n    for line in sys.stdin:')
+        solo_rules = ("# Core\n\n"
+                      + rule("core.solo", "Solo flow.", "flow spec/flows/solo.json"))
+        root = base_project(td, config=flow_config, core=solo_rules, features="",
+                            extra_files={"tools/fake_driver.py": broken_serve},
+                            flows={"solo.json": [
+                                {"cmd": "wait", "rules": ["core.solo"]}]})
+        p = run_tam(root, "verify", "--full")
+        check(p.returncode == 0 and status_map(evidence(root))["core.solo"] == "pass",
+              "flow serve failure falls back to one-shot run")
 
         partial = [{"cmd": "wait", "label": "One", "rules": ["core.partial"]},
                    {"cmd": "wait", "label": "Two", "rules": ["reader.partial"],
@@ -434,7 +492,8 @@ driver_path = "tools/fake_driver.py"
 
     with tempfile.TemporaryDirectory() as td:
         root = base_project(td)
-        write(root, "spec/changes/quick.md", delta("quick", tier="quick", why="Small."))
+        write(root, "spec/changes/quick.md",
+              stamp_base(root, delta("quick", tier="quick", why="Small.")))
         git_init(root)
         p = run_tam(root, "verify", "--full")
         check(p.returncode == 0, "quick delta verify full passes")
@@ -473,6 +532,19 @@ driver_path = "tools/fake_driver.py"
         p = run_tam(root, "verify", "--full", "--release")
         check(p.returncode == 0 and status_map(evidence(root))["core.feel"] == "pass",
               "release passes after human check and gates approved")
+        write(root, "spec/core.md", pending.replace(
+            "Feels good.", "Feels great."))
+        subprocess.run(["git", "-C", str(root), "add", "-A"],
+                       capture_output=True, check=False)
+        subprocess.run(["git", "-C", str(root), "-c", "user.email=t@t",
+                        "-c", "user.name=t", "commit", "-q", "-m", "edit rule"],
+                       capture_output=True, check=False)
+        p = run_tam(root, "verify", "--full", "--release")
+        check(p.returncode == 1 and "pending human" in p.stdout,
+              "editing an approved human rule invalidates its approval")
+        check("approval:scope missing or stale" in p.stdout
+              or "approval:release missing or stale" in p.stdout,
+              "editing the spec invalidates owner gate approvals")
 
         waived_core = ("# Core\n\n"
                        + rule("core.ok", "Core works.", "test tests/test_core.py")
@@ -496,9 +568,9 @@ driver_path = "tools/fake_driver.py"
                        modified=rule("reader.back", "Back works better.",
                                      "test tests/test_reader.py"))
         root = base_project(td, config=affected_config, rules_core=rules_core,
-                            rules_reader=rules_reader,
-                            changes={"touch-reader": change})
+                            rules_reader=rules_reader)
         write(root, "spec/features/settings.md", settings)
+        write(root, "spec/changes/touch-reader.md", stamp_base(root, change))
         p = run_tam(root, "verify", "--affected")
         ev = evidence(root)
         check(p.returncode == 0
@@ -522,13 +594,26 @@ driver_path = "tools/fake_driver.py"
               and ev["structure"]["files_over_limit"],
               "structure max_lines gate fails normal verify")
         root = base_project(td, config=struct_cfg,
-                            extra_files={"src/big.py": big},
+                            extra_files={"src/big.py": big,
+                                         ".agents/skills/x/big.py": big},
                             changes={"quick": delta("quick", tier="quick",
                                                     why="Small fix.")})
         p = run_tam(root, "verify", "--full")
         ev = evidence(root)
         check(p.returncode == 0 and ev["structure"]["checked"] is False,
               "structure gate is off for quick tier")
+        p = run_tam(root, "merge", "quick")
+        check(p.returncode == 0, "quick delta merges")
+        p = run_tam(root, "verify", "--full")
+        ev = evidence(root)
+        check(p.returncode == 1 and ev["structure"]["checked"] is True
+              and any("src/big.py" in f["file"] for f in ev["structure"]["files_over_limit"]),
+              "post-merge full verify restores normal structure gate")
+        root = base_project(td, extra_files={
+            ".agents/skills/the-artifact-method/scripts/webtap.py": "x = 1\n" * 900})
+        p = run_tam(root, "verify", "--full")
+        check(p.returncode == 0 and evidence(root)["structure"]["checked"] is True,
+              "structure gate skips dot-directories like .agents")
 
         lint_cfg = BASE_CONFIG.replace(
             "lint = \"\"",
@@ -564,46 +649,72 @@ driver_path = "tools/fake_driver.py"
         p = run_tam(root, "start", "auth-work")
         check(p.returncode == 1 and "already exists" in out_of(p),
               "start refuses duplicate change")
-        p = run_tam(root, "start", "downgraded", "--tier", "normal")
+        root2 = base_project(td, config=risk_cfg)
+        p = run_tam(root2, "start", "downgraded", "--tier", "normal")
         check(p.returncode == 1 and "downgrade-reason" in out_of(p),
               "downgrade without reason is refused at start")
-        p = run_tam(root, "start", "downgraded", "--tier", "normal",
+        p = run_tam(root2, "start", "downgraded", "--tier", "normal",
                     "--downgrade-reason", "owner accepts risk")
         check(p.returncode == 0, "downgrade with reason is recorded")
-        content = (root / "spec/changes/downgraded.md").read_text(encoding="utf-8")
+        content = (root2 / "spec/changes/downgraded.md").read_text(encoding="utf-8")
         check("downgrade_reason: owner accepts risk" in content,
               "downgrade reason recorded in delta")
-        p = run_tam(root, "start", "../escape")
+        p = run_tam(root2, "start", "another")
+        check(p.returncode == 1 and "open change already exists" in out_of(p),
+              "start refuses a second open change")
+        root3 = base_project(td, config=risk_cfg)
+        p = run_tam(root3, "start", "../escape")
         check(p.returncode == 1, "start path traversal rejected")
         check_root = base_project(td, config=risk_cfg)
         write(check_root, "spec/changes/manual.md",
-              delta("manual", tier="normal", why="Manual."))
+              stamp_base(check_root, delta("manual", tier="normal", why="Manual.")))
         p = run_tam(check_root, "check")
         check(p.returncode == 1 and "downgrade_reason" in p.stdout,
               "check enforces downgrade reason for risky deltas")
         write(check_root, "spec/changes/manual.md",
-              delta("manual", tier="normal", why="Manual.",
-                    extra="downgrade_reason: owner accepts risk"))
+              stamp_base(check_root, delta("manual", tier="normal", why="Manual.",
+                                          extra="downgrade_reason: owner accepts risk")))
         p = run_tam(check_root, "check")
         check(p.returncode == 0, "downgrade with recorded reason passes check")
-        write(check_root, "spec/changes/auth-clear.md", delta("auth-clear", tier="careful"))
-        p = run_tam(check_root, "check")
+        check_root2 = base_project(td, config=risk_cfg)
+        write(check_root2, "spec/changes/auth-clear.md",
+              stamp_base(check_root2, delta("auth-clear", tier="careful")))
+        p = run_tam(check_root2, "check")
         check(p.returncode == 0, "careful tier passes risk-flag check")
 
         root = base_project(td)
         p = run_tam(root, "start", "plain")
         check(p.returncode == 0 and "tier normal" in p.stdout,
               "start proposes normal without risk flags")
-        p = run_tam(root, "start", "plain", "--tier", "bogus")
+        p = run_tam(root, "start", "plain2", "--tier", "bogus")
         check(p.returncode == 2, "start invalid tier is usage error")
+
+        risky_quick = base_project(td, config=risk_cfg)
+        write(risky_quick, "spec/changes/risky-quick.md",
+              stamp_base(risky_quick, delta(
+                  "risky-quick", tier="quick",
+                  extra="downgrade_reason: owner accepts risk",
+                  why="Small but risky auth copy fix.")))
+        git_init(risky_quick)
+        p = run_tam(risky_quick, "approve", "--scope", "--acceptance", "--release")
+        check(p.returncode == 0, "gates approved for risky quick change")
+        p = run_tam(risky_quick, "verify", "--full", "--release")
+        check(p.returncode == 1 and "approval:security-review missing or stale" in p.stdout,
+              "risky downgrade requires a recorded security review")
+        p = run_tam(risky_quick, "approve", "--security-review", "--by", "reviewer")
+        check(p.returncode == 0, "security review approval recorded")
+        p = run_tam(risky_quick, "verify", "--full", "--release")
+        check(p.returncode == 0, "risky quick change releases after security review")
 
     with tempfile.TemporaryDirectory() as td:
         root = base_project(td)
         p = run_tam(root, "status")
         check(p.returncode == 0 and "current change: none" in p.stdout
               and "pending Learn decision: none" in p.stdout
-              and "tokens=not metered" in p.stdout,
-              "status shows no change, no pending learn, not metered metrics")
+              and "tokens=not metered" in p.stdout
+              and "open blockers: unknown (no verify evidence)" in p.stdout
+              and "pending human checks: unknown" in p.stdout,
+              "status shows no change, unknown evidence, not metered metrics")
         p = run_tam(root, "verify", "--full", "--tokens", "120",
                     "--human-minutes", "5", "--review-rounds", "2")
         check(p.returncode == 0, "verify with optional metric flags passes")
@@ -622,13 +733,26 @@ driver_path = "tools/fake_driver.py"
         check(p.returncode == 2, "negative metric flag rejected as usage error")
         p = run_tam(root, "verify", "--affected", "--full")
         check(p.returncode == 2, "affected and full are mutually exclusive")
+        p = run_tam(root, "verify", "--full")
+        verify_events = [json.loads(x) for x in (root / ".tam/metrics.jsonl").read_text(
+            encoding="utf-8").splitlines() if json.loads(x)["stage"] == "verify"]
+        check(len(verify_events) == 1,
+              "repeated verify does not append duplicate stage transition")
+        write(root, "spec/features/reader.md",
+              "# Feature: reader\n\n" + rule("reader.back", "Back changed.",
+                                              "test tests/test_reader.py"))
+        p = run_tam(root, "status")
+        check(p.returncode == 0 and "verify evidence is stale" in p.stdout,
+              "status marks evidence stale after spec changes")
 
         with (root / ".tam/metrics.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"change": "release-1", "tier": "normal",
                                  "stage": "ship", "timestamp": "2026-01-01T00:00:00Z"}) + "\n")
+            fh.write(json.dumps({"change": "release-1", "tier": "normal",
+                                 "stage": "verify", "timestamp": "2026-01-01T00:01:00Z"}) + "\n")
         p = run_tam(root, "status")
         check("pending Learn decision: release-1" in p.stdout,
-              "status shows pending Learn decision after ship")
+              "status shows pending Learn decision after ship despite later verify")
         p = run_tam(root, "learn", "continue", "--outcome", "not metered")
         check(p.returncode == 0, "learn records outcome decision")
         p = run_tam(root, "status")
@@ -646,6 +770,55 @@ driver_path = "tools/fake_driver.py"
         check(p.returncode == 2, "learn missing outcome is usage error")
         p = run_tam(root, "learn", "stop", "--outcome", "")
         check(p.returncode == 1, "learn empty outcome rejected")
+
+        fresh = base_project(td)
+        p = run_tam(fresh, "learn", "continue", "--outcome", "x")
+        check(p.returncode == 1 and "requires a recorded ship" in out_of(p),
+              "learn before ship is rejected")
+        empty = Path(td) / "empty-status"
+        empty.mkdir()
+        p = run_tam(empty, "status")
+        check(p.returncode == 1, "status missing config exits nonzero")
+        bad_spec = base_project(td)
+        write(bad_spec, "spec/core.md", "# Core\n\n- [bad] no check\n")
+        p = run_tam(bad_spec, "status")
+        check(p.returncode == 1 and "open blockers:" in p.stdout,
+              "status spec errors exit nonzero and surface blockers")
+
+        check_pure = base_project(td)
+        write(check_pure, "spec/changes/pure.md",
+              stamp_base(check_pure, delta("pure", tier="quick", why="Small.")))
+        p1 = run_tam(check_pure, "check")
+        exists_after_first = (check_pure / ".tam" / "metrics.jsonl").exists()
+        p2 = run_tam(check_pure, "check")
+        check(p1.returncode == 0 and p2.returncode == 0
+              and not exists_after_first and p1.stdout == p2.stdout,
+              "tam check is read-only and idempotent")
+
+    with tempfile.TemporaryDirectory() as td:
+        mutate = ("import unittest\nfrom pathlib import Path\n\n"
+                  "class T(unittest.TestCase):\n"
+                  "    def test_mutate(self):\n"
+                  "        Path('mutated.txt').write_text('x')\n")
+        root = base_project(
+            td, rules_core=rule("core.ok", "Core works.", "test tests/test_mutate.py"),
+            extra_files={"tests/test_mutate.py": mutate})
+        git_init(root)
+        p = run_tam(root, "approve", "--scope", "--acceptance", "--release")
+        check(p.returncode == 0, "gates approved before mutation release")
+        p = run_tam(root, "verify", "--full", "--release")
+        check(p.returncode == 1 and "working tree changed during verify" in p.stdout,
+              "release fails when tests mutate the tree during verify")
+        check("clean_tree" in evidence(root) and evidence(root)["clean_tree"] is False,
+              "post-run dirty tree recorded in evidence")
+
+        root = base_project(td)
+        git_init(root)
+        (root / ".tam").mkdir(exist_ok=True)
+        (root / ".tam" / "approvals.json").write_text("{corrupt", encoding="utf-8")
+        p = run_tam(root, "verify", "--full", "--release")
+        check(p.returncode == 1 and "approvals" in p.stdout,
+              "corrupt approvals store fails release")
 
     with tempfile.TemporaryDirectory() as td:
         root = base_project(

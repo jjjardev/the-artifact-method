@@ -1,4 +1,5 @@
-"""Human-check and owner-gate approvals stored in .tam/approvals.json."""
+"""Human-check and owner-gate approvals bound to content fingerprints."""
+import hashlib
 import json
 import os
 import tempfile
@@ -6,7 +7,8 @@ from pathlib import Path
 
 from .metrics import timestamp
 
-GATES = ("scope", "acceptance", "release")
+GATES = ("scope", "acceptance", "release", "security-review")
+APPROVALS_TOOL = "tam-approvals/2"
 
 
 class ApprovalError(ValueError):
@@ -17,21 +19,26 @@ def approvals_path(root):
     return Path(root) / ".tam" / "approvals.json"
 
 
+def rule_hash(rule):
+    payload = f"{rule.id}\n{rule.text}\n{rule.check_raw}".encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
 def load_approvals(root):
     path = approvals_path(root)
     if not path.is_file():
-        return {"tool": "tam-approvals/1", "rules": {}, "gates": {}}
+        return {"tool": APPROVALS_TOOL, "rules": {}, "gates": {}}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ApprovalError(f"cannot read .tam/approvals.json: {exc}") from None
-    if not isinstance(data, dict):
-        raise ApprovalError(".tam/approvals.json must be an object")
+    if not isinstance(data, dict) or data.get("tool") != APPROVALS_TOOL:
+        raise ApprovalError(".tam/approvals.json has unsupported or missing schema")
     rules = data.get("rules")
     gates = data.get("gates")
     if not isinstance(rules, dict) or not isinstance(gates, dict):
         raise ApprovalError(".tam/approvals.json needs rules and gates objects")
-    return {"tool": "tam-approvals/1", "rules": dict(rules), "gates": dict(gates)}
+    return {"tool": APPROVALS_TOOL, "rules": dict(rules), "gates": dict(gates)}
 
 
 def save_approvals(root, data):
@@ -47,24 +54,28 @@ def save_approvals(root, data):
         raise ApprovalError(f"cannot write .tam/approvals.json: {exc}") from None
 
 
-def approve(root, rule_ids=(), gates=()):
+def approve(root, rule_entries=(), gates=(), change=None, fingerprint=None, by="owner"):
     data = load_approvals(root)
     stamp = timestamp()
-    for rid in rule_ids:
-        data["rules"][rid] = {"timestamp": stamp}
+    for rid, digest in rule_entries:
+        data["rules"][rid] = {"hash": digest, "change": change,
+                              "by": by, "timestamp": stamp}
     for gate in gates:
         if gate not in GATES:
             raise ApprovalError(f"unknown approval gate {gate!r}")
-        data["gates"][gate] = {"timestamp": stamp}
+        data["gates"][gate] = {"change": change, "fingerprint": fingerprint,
+                               "by": by, "timestamp": stamp}
     save_approvals(root, data)
     return data
 
 
-def rule_approved(data, rule_id):
-    entry = data.get("rules", {}).get(rule_id)
-    return isinstance(entry, dict) and bool(entry.get("timestamp"))
+def rule_approved(data, rule):
+    entry = data.get("rules", {}).get(rule.id)
+    return isinstance(entry, dict) and entry.get("hash") == rule_hash(rule) \
+        and bool(entry.get("by")) and bool(entry.get("timestamp"))
 
 
-def gate_approved(data, gate):
+def gate_approved(data, gate, fingerprint):
     entry = data.get("gates", {}).get(gate)
-    return isinstance(entry, dict) and bool(entry.get("timestamp"))
+    return isinstance(entry, dict) and entry.get("fingerprint") == fingerprint \
+        and bool(entry.get("by")) and bool(entry.get("timestamp"))

@@ -38,15 +38,17 @@ def _git_state(root):
     return commit_proc.stdout.strip() or None, status_proc.stdout.strip() == ""
 
 
-def _determine_change(deltas, events):
+def _determine_change(root, deltas, events):
     if deltas:
         ids = sorted(deltas)
-        latest = max(ids, key=lambda cid: (
-            Path(deltas[cid].path).stat().st_mtime_ns, cid))
-        tier = max((d.tier for d in deltas.values()), key=lambda t: TIER_RANK.get(t, 1))
-        return latest, tier, ids
-    change, tier = metrics.latest_change(events)
-    return change, tier or "normal", []
+        latest = ids[0]
+        tier = deltas[latest].tier
+        fingerprint = spec.change_fingerprint(root, latest, deltas[latest].raw_text)
+        return latest, tier, ids, fingerprint
+    change, _hist_tier = metrics.latest_change(events)
+    if change:
+        return change, "normal", [], spec.change_fingerprint(root, change)
+    return None, "normal", [], spec.change_fingerprint(root, "project")
 
 
 def _effective_rules(state, deltas):
@@ -83,7 +85,8 @@ def _structure_gate(root, config, tier):
     max_lines = config["structure"]["max_lines"]
     over = []
     for base, dirs, files in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        dirs[:] = sorted(d for d in dirs
+                         if d not in SKIP_DIRS and not d.startswith("."))
         for name in sorted(files):
             path = Path(base) / name
             if path.suffix.lower() not in TEXT_EXTENSIONS:
@@ -160,7 +163,7 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
             "tam verify: FAIL (--release requires a clean git tree)"],
             "evidence": None}
     events = metrics.read_events(root, config)
-    change, tier, open_changes = _determine_change(deltas, events)
+    change, tier, open_changes, change_fp = _determine_change(root, deltas, events)
     effective = _effective_rules(state, deltas)
     selected = _select_rules(effective, deltas, mode)
 
@@ -219,7 +222,7 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
                     "flow": flow_rel,
                 })
             elif rule.check_kind == "human":
-                approved = approvals.rule_approved(approval_data, rule.id)
+                approved = approvals.rule_approved(approval_data, rule)
                 results.append({
                     "id": rule.id, "kind": "human", "check": rule.check_raw,
                     "status": "pass" if approved else "pending",
@@ -243,16 +246,25 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
             blockers.append(f"rule {res['id']}: fail"
                             + (f" ({res['error']})" if res.get("error") else ""))
     blockers.extend(structure_issues)
+    commit_after = commit
+    clean_after = clean
     if release:
+        commit_after, clean_after = _git_state(root)
+        if clean_after is not True or commit_after != commit:
+            blockers.append("release: working tree changed during verify")
         for res in results:
             if res["status"] == "pending":
                 blockers.append(f"rule {res['id']}: pending human check")
         if approval_error:
             blockers.append(f"approvals: {approval_error}")
         else:
-            for gate in approvals.GATES:
-                if not approvals.gate_approved(approval_data, gate):
-                    blockers.append(f"approval:{gate} missing")
+            required = [g for g in approvals.GATES
+                        if g != "security-review"]
+            if config["risk"]["flags"]:
+                required.append("security-review")
+            for gate in required:
+                if not approvals.gate_approved(approval_data, gate, change_fp):
+                    blockers.append(f"approval:{gate} missing or stale")
     summary = {
         "rules": len(results),
         "pass": sum(1 for r in results if r["status"] == "pass"),
@@ -269,8 +281,10 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
         "tier": tier,
         "mode": mode,
         "release": release,
-        "commit": commit,
-        "clean_tree": clean,
+        "commit": commit_after,
+        "clean_tree": clean_after,
+        "spec_hash": spec.compute_live_hash(root),
+        "change_fingerprint": change_fp,
         "timestamp": metrics.timestamp(),
         "duration_s": duration,
         "cache": {"disabled": bool(release), "used": any(r.get("cached") for r in results)},
@@ -291,16 +305,17 @@ def run_verify(root, mode="full", release=False, tokens=None, human_minutes=None
     except OSError as exc:
         return {"exit": 1, "lines": [f"tam verify: FAIL (cannot write evidence: {exc})"],
                 "evidence": evidence}
-    metrics_change = change or "project"
-    try:
-        metrics.append_event(
-            root, config, metrics_change, tier, "verify",
-            tokens=tokens, human_minutes=human_minutes,
-            review_rounds=review_rounds, blockers=len(blockers))
-    except metrics.MetricsError as exc:
-        return {"exit": 1, "lines": [f"tam verify: FAIL (cannot record metrics: {exc})"],
-                "evidence": evidence}
     ok = not blockers and (not release or summary["pending"] == 0)
+    if ok:
+        metrics_change = change or "project"
+        try:
+            metrics.record_transition(
+                root, config, metrics_change, tier, "verify",
+                tokens=tokens, human_minutes=human_minutes,
+                review_rounds=review_rounds, blockers=len(blockers))
+        except metrics.MetricsError as exc:
+            return {"exit": 1, "lines": [f"tam verify: FAIL (cannot record metrics: {exc})"],
+                    "evidence": evidence}
     verdict = "PASS" if ok else "FAIL"
     lines = [
         f"tam verify: {verdict} ({summary['rules']} rules: {summary['pass']} pass, "

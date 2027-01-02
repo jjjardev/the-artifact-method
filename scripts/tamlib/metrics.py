@@ -69,6 +69,15 @@ def read_events(root, config):
     return events
 
 
+def record_transition(root, config, change, tier, stage, **extra):
+    events = read_events(root, config)
+    for event in events:
+        if event.get("change") == change and event.get("stage") == stage:
+            return dict(event, recorded=False)
+    event = append_event(root, config, change, tier, stage, **extra)
+    return dict(event, recorded=True)
+
+
 def summarize(events):
     summary = {
         "events": len(events),
@@ -89,24 +98,22 @@ def latest_change(events):
     for event in reversed(events):
         if event.get("change") and event["change"] != "project":
             return event.get("change"), event.get("tier")
-    if events:
-        return events[-1].get("change"), events[-1].get("tier")
     return None, None
 
 
 def pending_learn(events):
-    last = {}
-    order = []
-    for event in events:
+    shipped = {}
+    learned = {}
+    for idx, event in enumerate(events):
         change = event.get("change")
         if not change:
             continue
-        last[change] = event
-        if change not in order:
-            order.append(change)
-    pending = []
-    for change in order:
-        event = last[change]
         if event.get("stage") == "ship":
-            pending.append((change, event.get("tier")))
+            shipped[change] = (idx, event.get("tier"))
+        elif event.get("stage") == "learn":
+            learned[change] = idx
+    pending = []
+    for change, (idx, tier) in shipped.items():
+        if learned.get(change, -1) < idx:
+            pending.append((change, tier))
     return pending

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from . import metrics, spec
+from .check import validate_project
 from .config import ConfigError, load_config
 
 
@@ -22,11 +23,13 @@ def status_lines(root):
     try:
         config = load_config(root)
     except ConfigError as exc:
-        return [f"tam status: {exc}"]
+        return [f"tam status: {exc}"], 1
     errors = []
     state, live_errors = spec.parse_live(root)
     errors.extend(live_errors)
     deltas = spec.parse_all_deltas(root, errors)
+    result = validate_project(root, config)
+    check_errors = list(result.get("errors") or [])
     events = metrics.read_events(root, config)
     lines = []
     open_ids = sorted(deltas)
@@ -39,9 +42,25 @@ def status_lines(root):
     if latest_change and latest_change not in open_ids:
         lines.append(f"last change: {latest_change} ({latest_tier})")
     evidence = _read_evidence(root)
-    if evidence is None:
-        lines.append("open blockers: none (no verify evidence)")
-        lines.append("pending human checks: none")
+    stale = False
+    if evidence is not None:
+        stored_spec = evidence.get("spec_hash")
+        current_spec = spec.compute_live_hash(root)
+        if stored_spec and stored_spec != current_spec:
+            stale = True
+        stored_change = evidence.get("change")
+        current_change = open_ids[0] if len(open_ids) == 1 else (
+            latest_change if not open_ids else None)
+        if stored_change != current_change:
+            stale = True
+    if check_errors:
+        lines.append(f"open blockers: {len(check_errors)}")
+        for item in check_errors:
+            lines.append(f"  - check: {item}")
+    elif evidence is None:
+        lines.append("open blockers: unknown (no verify evidence)")
+    elif stale:
+        lines.append("open blockers: unknown (verify evidence is stale)")
     else:
         blockers = evidence.get("blockers")
         if not isinstance(blockers, list):
@@ -52,6 +71,9 @@ def status_lines(root):
                 lines.append(f"  - {item}")
         else:
             lines.append("open blockers: none")
+    if evidence is None or stale:
+        lines.append("pending human checks: unknown")
+    else:
         pending = [r.get("id") for r in evidence.get("rules", [])
                    if isinstance(r, dict) and r.get("status") == "pending"]
         lines.append("pending human checks: "
@@ -74,6 +96,6 @@ def status_lines(root):
         f"human_minutes={_value('human_minutes')} "
         f"review_rounds={_value('review_rounds')} "
         f"blockers={_value('blockers')}")
-    if errors:
+    if errors and not check_errors:
         lines.append(f"spec errors: {len(errors)}")
-    return lines
+    return lines, (1 if errors or check_errors else 0)
